@@ -1,10 +1,10 @@
 // Service worker de Taller Eléctrico: red primero con copia de respaldo, así las
 // actualizaciones llegan solas y sin señal (el taller no siempre tiene) se usa lo último guardado.
-const VERSION = 'te-v12';
+const VERSION = 'te-v13';
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js',
   'conocimiento/formato.js', 'conocimiento/modelos.js', 'conocimiento/circuitos.js',
-  'conocimiento/componentes.js', 'conocimiento/mediciones.js', 'conocimiento/normas.js', 'js/diagrama.js', 'js/escaner.js', 'conocimiento/vin.js', 'js/nhtsa.js', 'conocimiento/vin-confirmados.js',
+  'conocimiento/componentes.js', 'conocimiento/mediciones.js', 'conocimiento/normas.js', 'js/diagrama.js', 'js/escaner.js', 'conocimiento/vin.js', 'js/nhtsa.js', 'conocimiento/vin-confirmados.js', 'js/levantados.js', 'js/editor.js', 'js/distribucion.js',
   'icons/icon-192.png',
 ];
 self.addEventListener('install', e => {

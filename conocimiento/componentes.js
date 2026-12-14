@@ -51,6 +51,17 @@ export const COMPONENTES = [
     confianza: 'alta',
   },
   {
+    id: 'conmutador', nombre: 'Conmutador', categoria: 'control', pines: ['C', '1', '2'],
+    desc: 'Interruptor de dos posiciones: une el borne común (C) con la salida 1 o con la salida 2. Así funcionan el botón de alzavidrios, el cambio de luces bajas y altas y la palanca de intermitentes.',
+    comoProbar: [
+      'Fuera del circuito: continuidad entre C y la salida que corresponde a cada posición, y circuito abierto con la otra.',
+      'En el circuito: accionarlo y medir voltaje en la salida que debería quedar energizada.',
+      'Algunos tienen una posición central en que C no queda unido a ninguna salida (palanca de intermitentes).',
+    ],
+    fallasTipicas: ['Contactos gastados o sulfatados', 'Funciona en una posición y en la otra no', 'Conector con falso contacto'],
+    confianza: 'alta',
+  },
+  {
     id: 'ampolleta', nombre: 'Ampolleta', categoria: 'carga', pines: ['+', '-'],
     desc: 'Filamento que se calienta y da luz. Las de doble filamento (posición y freno) tienen tres contactos.',
     comoProbar: [

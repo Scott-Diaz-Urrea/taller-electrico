@@ -229,6 +229,11 @@ ol.recorrido li { margin: 2px 0; }
 .esquema-svg .halo.amarillo { stroke: #ffd400; opacity: .75; }
 .esquema-svg .halo.rosado { stroke: #ff5fa2; opacity: .8; }
 .esquema-svg .union { fill: #222; }
+.esquema-svg .cable.real .borde-real { fill: none; stroke: #222; stroke-width: 4.6; stroke-linejoin: miter; }
+.esquema-svg .cable.real .trazo { stroke-width: 2.8; }
+.esquema-svg .cable .franja { fill: none; stroke-width: 2.8; stroke-dasharray: 5 7; }
+.esquema-svg .etq-cable { font-size: 9px; font-weight: 800; fill: #222; text-anchor: middle; paint-order: stroke; stroke: #fbfbf8; stroke-width: 3px; pointer-events: none; }
+.muestra-cable { display: inline-block; width: 26px; height: 10px; border-radius: 5px; border: 1px solid #222; vertical-align: middle; }
 .esquema-svg .comp { cursor: pointer; outline: none; }
 .esquema-svg .hit { fill: transparent; }
 .esquema-svg .comp.activo .hit { fill: rgba(255, 212, 0, .28); }
@@ -286,3 +291,61 @@ dl.datos dd { margin: 0; }
 .confirmar { margin-top: 14px; }
 .confirmar h3 { margin: 0 0 4px; }
 .confirmar select.buscador { margin: 0; }
+
+/* ---- Editor de circuitos levantados (js/editor.js) ---- */
+.campo { display: block; font-size: .85rem; font-weight: 650; color: var(--suave); margin: 8px 0; }
+.campo small { font-weight: 500; }
+.campo input, .campo select, .campo textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 1rem; color: var(--tinta);
+  padding: 9px 10px; border: 2px solid var(--linea); border-radius: 8px; background: #fff; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--acento); }
+.campos-2, .campos-3 { display: grid; gap: 0 10px; grid-template-columns: 1fr 1fr; }
+.campos-3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 520px) { .campos-3 { grid-template-columns: 1fr 1fr; } }
+.campos-2[hidden], .campo[hidden] { display: none; }
+.par { display: grid; grid-template-columns: 1fr minmax(90px, .5fr); gap: 6px; }
+.sin-margen { margin-top: 0; }
+h2 small.fuente { font-weight: 600; }
+.lista-ed { display: grid; gap: 6px; }
+.fila-ed { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 9px 12px; box-shadow: var(--sombra); }
+.fila-ed .txt { flex: 1; min-width: 0; }
+.fila-ed small { display: block; color: var(--suave); font-size: .82rem; }
+.fila-ed .num { flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--tinta); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .8rem; }
+.fila-ed .linea { display: inline-block; width: 16px; height: 4px; border-radius: 2px; vertical-align: middle; }
+.boton.chico { padding: 7px 12px; font-size: .88rem; }
+.boton[disabled] { opacity: .45; cursor: not-allowed; }
+label.boton { cursor: pointer; }
+.form-ed { background: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 0 0 2px var(--acento), var(--sombra); }
+
+/* ---- Diagrama de distribución de fusibles (js/distribucion.js) ---- */
+.dist-hojas { display: grid; gap: 14px; margin-top: 10px; }
+.dist-hoja { margin: 0; background: #c9d0d7; border-radius: var(--radio); padding: 8px; box-shadow: var(--sombra); }
+.dist-svg { display: block; width: 100%; max-width: 760px; margin: 0 auto; background: #fbfbf8; border-radius: 4px; }
+.dist-svg .marco-ext { fill: none; stroke: #4a5560; stroke-width: 1.4; }
+.dist-svg .d-tit { font-size: 14px; font-weight: 800; fill: var(--tinta); }
+.dist-svg .d-sub, .dist-svg .d-nota { font-size: 9.5px; fill: #5b6675; }
+.dist-svg .d-sec { font-size: 12px; font-weight: 800; fill: var(--tinta); }
+.dist-svg .d-barra { stroke: var(--potencia); stroke-width: 4; }
+.dist-svg .d-barra-txt { font-size: 11px; font-weight: 700; fill: #37414b; }
+.dist-svg .d-union { fill: #222; }
+.dist-svg .d-cable { stroke: var(--potencia); stroke-width: 2; }
+.dist-svg .d-cable.fino { stroke: #78909c; stroke-dasharray: 4 3; }
+.dist-svg .d-flecha { fill: var(--potencia); }
+.dist-svg .d-fus { fill: #fff; stroke: #222; stroke-width: 1.6; }
+.dist-svg .d-fus-c { stroke: #222; stroke-width: 1; }
+.dist-svg .d-rele { fill: rgba(255,255,255,.6); stroke: #555; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dist-svg .d-amp { font-size: 10px; font-weight: 800; fill: #111; text-anchor: middle; }
+.dist-svg .d-pos { font-size: 11px; font-weight: 800; fill: #111; }
+.dist-svg .d-circ { font-size: 10.5px; fill: #37414b; }
+.dist-svg .d-circ.vacio { font-style: italic; fill: #8a94a0; }
+.dist-svg .d-fila { cursor: pointer; outline: none; }
+.dist-svg .d-hit { fill: transparent; }
+.dist-svg .d-fila:hover .d-hit, .dist-svg .d-fila:focus .d-hit { fill: rgba(255, 212, 0, .18); }
+.dist-svg .d-fila.activo .d-hit { fill: rgba(255, 212, 0, .45); }
+.dist-svg .d-fila.elegido .d-hit { fill: rgba(255, 95, 162, .28); }
+.con-busqueda .d-fila:not(.activo) { opacity: .35; }
+.dist-svg .cajetin { fill: #fff; stroke: #4a5560; stroke-width: 1.2; }
+.dist-svg .d-cajetin-linea { stroke: #4a5560; stroke-width: 1; }
+.dist-svg .d-caj-tit { font-size: 11.5px; font-weight: 800; fill: var(--tinta); }
+.dist-svg .d-caj-txt { font-size: 9px; fill: #4a5560; }
+.dist-info { position: sticky; bottom: 70px; max-width: 760px; margin: 8px auto 0; background: #fff4f8; border-left: 5px solid #e0438a; border-radius: 8px; padding: 8px 10px; box-shadow: var(--sombra); }
+.dist-cuenta { margin: 4px 0 0; }

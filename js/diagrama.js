@@ -13,6 +13,22 @@
 // coordenadas; buscador; zoom con botones, rueda, pellizco y arrastre.
 
 import { COMPONENTES } from '../conocimiento/componentes.js';
+import { COLORES_CABLE } from '../conocimiento/normas.js';
+
+const COLOR = Object.fromEntries(COLORES_CABLE.map(c => [c.id, c]));
+const numCL = n => String(n).replace('.', ',');
+// Rótulo corto de un cable levantado: "RD/WH 0,5" (abreviatura IEC, o el nombre si no tiene).
+export function rotuloCable(d) {
+  if (!d) return '';
+  const ab = id => id ? (COLOR[id]?.iec || id) : '';
+  const col = [ab(d.color), ab(d.franja)].filter(Boolean).join('/');
+  return [col, d.seccion ? numCL(d.seccion) : ''].filter(Boolean).join(' ');
+}
+export function textoCable(d) {
+  if (!d) return '';
+  const col = d.color ? d.color + (d.franja ? ' con franja ' + d.franja : '') : '';
+  return [col, d.seccion ? numCL(d.seccion) + ' mm²' : ''].filter(Boolean).join(', ');
+}
 
 const NS = 'http://www.w3.org/2000/svg';
 const H = 72;            // alto de un componente (de su pin de arriba al de abajo)
@@ -21,10 +37,10 @@ const COL = 56;          // separación de pines en relés y componentes de caja
 const PIST = 11;         // separación entre pistas de cables
 const M = 46;            // margen interior del marco
 
-const LETRA = { fusible: 'F', interruptor: 'S', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V' };
-const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo']);
+const LETRA = { fusible: 'F', interruptor: 'S', conmutador: 'S', empalme: 'X', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V' };
+const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo', 'conmutador']);
 const INTERNO = {
-  fusible: [['entrada', 'salida']], interruptor: [['entrada', 'salida']],
+  fusible: [['entrada', 'salida']], interruptor: [['entrada', 'salida']], conmutador: [['C', '1'], ['C', '2']], empalme: [['entradas', 'salidas']], diodo: [['ánodo', 'cátodo']],
   ampolleta: [['+', '-']], led: [['+', '-']], motor: [['+', '-']], bocina: [['+', '-']], solenoide: [['+', '-']],
   rele: [['30', '87'], ['86', '85']],
   motor_partida: [['30', 'masa'], ['50', 'masa']],
@@ -53,7 +69,7 @@ function armar(circuitos) {
       if (k.tipo === 'bateria' || k.tipo === 'masa') continue;
       const L = LETRA[k.tipo] || 'X';
       contador[L] = (contador[L] || 0) + 1;
-      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: L + contador[L], pines: {} };
+      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || L + contador[L], amperes: k.amperes, ubicacion: k.ubicacion, pines: {} };
       comps.push(o); porGid[o.gid] = o;
     }
     c.conexiones.forEach((x, k) => {
@@ -66,7 +82,8 @@ function armar(circuitos) {
         neg.refs.push({ ci, k });
         return;
       }
-      cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }] });
+      const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota } : null;
+      cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos });
     });
   });
 
@@ -312,6 +329,12 @@ function simboloCaja(g, c) {
     el('line', { x1: x1, y1: 6, x2: x1, y2: 24 }, g); el('line', { x1: x1, y1: 46, x2: x1, y2: H - 6 }, g);
     el('line', { x1: x1, y1: 46, x2: x1 - 9, y2: 26 }, g);
     el('line', { x1: x0 + 6, y1: 35, x2: x1 - 5, y2: 35, class: 'fino' }, g);
+  } else if (c.tipo === 'conmutador') {
+    const cx = w / 2, cy = H / 2;
+    el('circle', { cx: cx - 12, cy, r: 2.6, class: 'lleno' }, g);
+    el('circle', { cx: cx + 12, cy: cy - 9, r: 2.6, class: 'lleno' }, g);
+    el('circle', { cx: cx + 12, cy: cy + 9, r: 2.6, class: 'lleno' }, g);
+    el('line', { x1: cx - 12, y1: cy, x2: cx + 10, y2: cy - 8 }, g);
   } else {
     const cx = w / 2;
     el('circle', { cx, cy: H / 2, r: 13 }, g);
@@ -321,7 +344,7 @@ function simboloCaja(g, c) {
   return w;
 }
 
-function dibujar(mod, titulo) {
+function dibujar(mod, titulo, cajetin) {
   const { comps, cables, yBus, yMasa, yBat, xBat, anchoHoja, altoHoja } = mod;
   const svg = el('svg', { viewBox: `0 0 ${anchoHoja} ${altoHoja}`, class: 'esquema-svg', role: 'img', 'aria-label': 'Esquema eléctrico' });
   const raiz = el('g', { class: 'raiz' }, svg);
@@ -350,8 +373,9 @@ function dibujar(mod, titulo) {
   el('rect', { x: cx0, y: cy0, width: cw, height: ch, class: 'cajetin' }, marco);
   el('line', { x1: cx0, y1: cy0 + 26, x2: cx0 + cw, y2: cy0 + 26 }, marco);
   texto(marco, titulo, cx0 + 8, cy0 + 18, 'cajetin-tit');
-  texto(marco, 'Circuitos tipo · Hoja 1 de 1', cx0 + 8, cy0 + 42, 'cajetin-txt');
-  texto(marco, 'Genérico: no corresponde a un vehículo real', cx0 + 8, cy0 + 57, 'cajetin-txt');
+  const [c1, c2] = cajetin || ['Circuitos tipo · Hoja 1 de 1', 'Genérico: no corresponde a un vehículo real'];
+  texto(marco, String(c1).slice(0, 46), cx0 + 8, cy0 + 42, 'cajetin-txt');
+  texto(marco, String(c2).slice(0, 46), cx0 + 8, cy0 + 57, 'cajetin-txt');
 
   // ---- barras ----
   const xsBus = cables.filter(w => w.f.de[0] === 'BAT' && w.pts.length > 2).map(w => w.pts[2][0]);
@@ -372,8 +396,22 @@ function dibujar(mod, titulo) {
     const d = 'M' + w.pts.map(p => p.map(v => Math.round(v * 10) / 10).join(',')).join(' L');
     const halo = el('path', { d, class: 'halo' }, capaHalo);
     const g = el('g', { class: 'cable rol-' + w.rol, 'data-n': w.n }, capaCables);
+    const real = w.datos?.color && COLOR[w.datos.color];
+    if (real) { g.classList.add('real'); el('path', { d, class: 'borde-real' }, g); }
     const tr = el('path', { d, class: 'trazo' }, g);
+    if (real) tr.style.stroke = real.hex;
     if (w.f.de[0] !== w.a) tr.classList.add('inverso');
+    if (real && COLOR[w.datos.franja]) { const fr = el('path', { d, class: 'franja' }, g); fr.style.stroke = COLOR[w.datos.franja].hex; }
+    const rot = rotuloCable(w.datos);
+    if (rot && w.pts.length > 1) {
+      // en el tramo más largo
+      let mejor = 0, i0 = 0;
+      for (let i = 1; i < w.pts.length; i++) { const l = Math.abs(w.pts[i][0] - w.pts[i - 1][0]) + Math.abs(w.pts[i][1] - w.pts[i - 1][1]); if (l > mejor) { mejor = l; i0 = i; } }
+      const [x1, y1] = w.pts[i0 - 1], [x2, y2] = w.pts[i0];
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const t = x1 === x2 ? el('text', { x: mx - 5, y: my, class: 'etq-cable', transform: `rotate(-90 ${mx - 5} ${my})` }, g) : el('text', { x: mx, y: my - 5, class: 'etq-cable' }, g);
+      t.textContent = rot;
+    }
     el('path', { d, class: 'toque' }, g);
     return { g, halo };
   });
@@ -422,7 +460,7 @@ function dibujar(mod, titulo) {
     }
     const lns = lineas(c.nombre, 17);
     const y0 = H / 2 - (lns.length * 12) / 2 + 2;
-    texto(g, c.codigo, xr, y0, 'codigo');
+    texto(g, c.codigo + (c.amperes ? '  ' + numCL(c.amperes) + ' A' : ''), xr, y0, 'codigo');
     lns.forEach((ln, i) => texto(g, ln, xr, y0 + 13 + i * 12, 'nombre'));
     nodosComp[c.gid] = g;
     coordDe[c.gid] = coord(c.x + 22, c.y + H / 2);
@@ -436,7 +474,7 @@ function dibujar(mod, titulo) {
 export function crearVisor(cont, circuitos, opciones = {}) {
   const mod = armar(circuitos);
   const titulo = opciones.titulo || (circuitos.length === 1 ? circuitos[0].nombre : 'Circuitos tipo');
-  const { svg, raiz, nodosCable, nodosComp, coordDe } = dibujar(mod, titulo);
+  const { svg, raiz, nodosCable, nodosComp, coordDe } = dibujar(mod, titulo, opciones.cajetin);
   const { comps, porGid, cables, rangoDe } = mod;
   const varios = circuitos.length > 1;
 
@@ -545,7 +583,9 @@ export function crearVisor(cont, circuitos, opciones = {}) {
     if (st.sel?.tipo === 'cable' && resumen) {
       const w = resumen.w;
       html += `<div class="sel-caja"><h3><span class="linea-mini rol-${esc(w.rol)}"></span> Cable de ${esc(ROL[w.rol].toLowerCase())}</h3>
-        <p>${esc(nombreDe(w.a))}${pinTxt(w.a, w.pa)} → ${esc(nombreDe(w.b))}${pinTxt(w.b, w.pb)}</p>
+        <p>${esc(nombreDe(w.a))}${pinTxt(w.a, w.pa)}${w.datos?.pinDesde ? ` <span class="chip">pin ${esc(w.datos.pinDesde)}</span>` : ''} → ${esc(nombreDe(w.b))}${pinTxt(w.b, w.pb)}${w.datos?.pinHasta ? ` <span class="chip">pin ${esc(w.datos.pinHasta)}</span>` : ''}</p>
+        ${w.datos && (w.datos.color || w.datos.seccion) ? `<p>${w.datos.color && COLOR[w.datos.color] ? `<span class="muestra-cable" style="background:${COLOR[w.datos.color].hex}${COLOR[w.datos.franja] ? `;box-shadow:inset 0 -4px 0 ${COLOR[w.datos.franja].hex}` : ''}"></span> ` : ''}<b>${esc(textoCable(w.datos))}</b></p>` : ''}
+        ${w.datos?.nota ? `<p class="fuente">${esc(w.datos.nota)}</p>` : ''}
         <p><b>Recorrido de la corriente</b></p><ol class="recorrido">${resumen.recorrido.map(g => `<li>${esc(nombreDe(g))} <span class="coord">${esc(coordDe[g] || '')}</span></li>`).join('')}<li>Masa de carrocería</li></ol>
         <p class="fuente">Para revisar este tramo con el circuito funcionando: caída de voltaje entre sus dos extremos (casi 0 V si está bien).</p></div>`;
     } else if (st.sel?.tipo === 'comp') {
@@ -553,6 +593,7 @@ export function crearVisor(cont, circuitos, opciones = {}) {
       const ficha = COMPONENTES.find(t => t.id === (c ? c.tipo : 'bateria'));
       const propios = cables.filter(w => w.a === g || w.b === g);
       html += `<div class="sel-caja"><h3>${esc(nombreDe(g))} <span class="coord">${esc(coordDe[g] || '')}</span></h3>
+        ${c?.amperes || c?.ubicacion ? `<p>${c.amperes ? `<b>${numCL(c.amperes)} A</b>` : ''}${c.amperes && c.ubicacion ? ' · ' : ''}${c.ubicacion ? esc(c.ubicacion) : ''}</p>` : ''}
         ${ficha ? `<p>${esc(ficha.desc)}</p><p><b>Cómo probarlo</b></p><ul class="limpia">${ficha.comoProbar.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
         <p><b>Conexiones</b></p>${propios.map(w => `<div class="cx"><span class="linea rol-${esc(w.rol)}"></span>${esc(nombreDe(w.a))}${pinTxt(w.a, w.pa)} → ${esc(nombreDe(w.b))}${pinTxt(w.b, w.pb)}</div>`).join('')}</div>`;
     }
@@ -574,7 +615,7 @@ export function crearVisor(cont, circuitos, opciones = {}) {
   }
   function leyenda() {
     return `<h4>Colores de cable y símbolos</h4><div class="leyenda">${Object.entries(ROL).map(([r, nm]) => `<span><i class="rol-${r}"></i>${nm}</span>`).join('')}</div>
-      <p class="fuente">En los circuitos tipo el color indica la función del cable, no su color real: ese cambia en cada modelo. Códigos: F fusible, S interruptor, K relé, E ampolleta, M motor, G alternador, H bocina, A módulo.</p>`;
+      <p class="fuente">${cables.some(w => w.datos?.color) ? 'Los cables con rótulo (ej. RD/WH 0,5) van en su color real, con la sección en mm²; los demás, en el color de su función.' : 'En los circuitos tipo el color indica la función del cable, no su color real: ese cambia en cada modelo.'} Códigos: F fusible, S interruptor o conmutador, K relé, E ampolleta, M motor, G alternador, H bocina, A módulo.</p>`;
   }
 
   // ---------- eventos del panel ----------

@@ -163,6 +163,17 @@ Abre o cierra un circuito a mano o por un mecanismo (pedal, puerta, palanca).
 
 **Fallas típicas:** Contactos gastados o sulfatados; Mal ajustado (ej. interruptor de freno); Conector con falso contacto.
 
+### Conmutador
+
+Interruptor de dos posiciones: une el borne común (C) con la salida 1 o con la salida 2. Así funcionan el botón de alzavidrios, el cambio de luces bajas y altas y la palanca de intermitentes.
+
+**Cómo probar:**
+- Fuera del circuito: continuidad entre C y la salida que corresponde a cada posición, y circuito abierto con la otra.
+- En el circuito: accionarlo y medir voltaje en la salida que debería quedar energizada.
+- Algunos tienen una posición central en que C no queda unido a ninguna salida (palanca de intermitentes).
+
+**Fallas típicas:** Contactos gastados o sulfatados; Funciona en una posición y en la otra no; Conector con falso contacto.
+
 ### Ampolleta
 
 Filamento que se calienta y da luz. Las de doble filamento (posición y freno) tienen tres contactos.
@@ -445,6 +456,134 @@ Al presionar el botón, se cierra la masa de la bobina del relé de bocina y el 
 **Variantes:**
 - En algunos autos el botón conmuta el positivo y no la masa.
 - En autos recientes el botón le avisa a un módulo (BCM), que activa la bocina; la alarma también puede usarla.
+
+### Luces bajas y altas
+
+El interruptor de luces alimenta la palanca de cambio de luces, que activa el relé de luces bajas (posición 1) o el de altas (posición 2). Cada relé alimenta los dos faros desde su propio fusible.
+
+**Componentes:** Batería, Fusible del interruptor de luces, Interruptor de luces, Palanca bajas / altas, Relé de luces bajas, Relé de luces altas, Fusible de luces bajas, Fusible de luces altas, Luz baja izquierda, Luz baja derecha, Luz alta izquierda, Luz alta derecha, Masa delantera.
+
+**Diagnóstico:**
+1. ¿Falla un solo faro, las dos bajas, las dos altas o todo? Esperado: Si falla un solo faro, ir a su ampolleta, portalámparas y masa (último paso). Si fallan las dos de un tipo, el problema es común: fusible, relé o palanca.
+2. Fusible de la luz que falla. Medir *voltaje (respecto a masa)* en ambos lados del fusible (luces encendidas). Esperado: 12 V en ambos lados. Si no: Fusible cortado: reemplazar por el mismo amperaje y buscar el corto si se vuelve a quemar.
+3. Mando del relé (bobina). Medir *voltaje (respecto a masa)* en borne 86 del relé (luces encendidas, palanca en la posición que falla). Esperado: 12 V. Si no: No llega mando: revisar el fusible del interruptor, el interruptor de luces y la palanca.
+4. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (luces encendidas). Esperado: 12 V. Si no: Con mando en 86, masa en 85 y 12 V en 30, el relé está dañado.
+5. Alimentación en el faro. Medir *voltaje (respecto a masa)* en positivo del conector del faro (luces encendidas). Esperado: 12 V. Si no: Corte en el cable entre el relé y el faro.
+6. Masa del faro y ampolleta. Medir *caída de voltaje* en masa del conector del faro a negativo de batería (luces encendidas). Esperado: Casi 0 V. Si no: Masa deficiente; si está bien, revisar la ampolleta y el portalámparas.
+
+**Variantes:**
+- Muchos autos no usan relés: la palanca lleva la corriente de los faros directamente.
+- Las ampolletas H4 tienen la baja y la alta en la misma ampolleta (tres patas, una de masa común).
+- Algunos autos tienen un fusible por lado; otros conmutan la masa en vez del positivo.
+- En autos recientes la palanca le avisa a un módulo (BCM) que enciende las luces; con faros LED la falla puede estar dentro del faro.
+
+### Alzavidrios eléctrico
+
+El motor gira hacia un lado o hacia el otro según qué borne recibe 12 V. En reposo, los dos botones unen los bornes del motor a masa (posición 1); al apretar uno, ese borne pasa a 12 V (posición 2) y el otro queda a masa.
+
+**Componentes:** Batería, Fusible del alzavidrios, Botón subir, Botón bajar, Motor del alzavidrios, Masa de la puerta.
+
+**Diagnóstico:**
+1. ¿No funciona hacia ningún lado o solo hacia uno? Esperado: Si funciona hacia un lado y no hacia el otro, el motor y el fusible están bien: revisar el botón de ese lado (paso 3).
+2. Fusible del alzavidrios. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto según el auto). Esperado: 12 V en ambos lados. Si no: Fusible cortado: un motor trabado o un vidrio duro también lo cortan.
+3. Bornes del motor al apretar el botón. Medir *voltaje (respecto a masa)* en entre los dos bornes del conector del motor (apretando subir y luego bajar). Esperado: 12 V con un signo al subir y con el signo contrario al bajar. Si no: No llega al motor: botón (contactos sulfatados), cables que pasan por la bisagra de la puerta o masa del botón.
+4. Motor directo. Esperado: Gira hacia ambos lados al alimentarlo directo con cables con fusible desde la batería, invirtiendo la polaridad. Si no: Motor dañado, o el mecanismo (regulador) trabado: si el motor zumba y no gira, revisar el mecanismo.
+5. Masa de los botones. Medir *caída de voltaje* en masa del botón a negativo de batería (apretando el botón). Esperado: Casi 0 V. Si no: Masa deficiente del botón: el motor gira lento o no gira.
+
+**Variantes:**
+- En la puerta del acompañante, la masa de reposo suele pasar por el botón del conductor: si el botón del conductor falla, el del acompañante tampoco funciona.
+- Muchos autos alimentan el fusible desde el contacto o un relé, y los recientes usan módulos de puerta conectados por red (LIN o CAN) con subida de un toque.
+- Los cables que pasan por la bisagra de la puerta se cortan con el uso: es una falla muy común.
+
+### Bomba de combustible
+
+Al dar contacto, el computador del motor activa el relé de la bomba por unos segundos para dar presión; con el motor en marcha lo mantiene activado.
+
+**Componentes:** Batería, Fusible de la bomba, Fusible de mando (contacto), Relé de la bomba, Bomba de combustible, Computador del motor, Masa.
+
+**Diagnóstico:**
+1. Escuchar la bomba al dar contacto. Esperado: Se escucha funcionar unos segundos al dar contacto (cerca del estanque o bajo el asiento trasero). Si no: Seguir con los pasos siguientes.
+2. Fusible de la bomba. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: una bomba gastada que consume de más puede cortarlo.
+3. Mando del relé. Medir *voltaje (respecto a masa)* en borne 85 del relé (los primeros segundos después de dar contacto). Esperado: Baja a casi 0 V mientras el computador activa el relé. Si no: El computador no activa el relé: revisar su alimentación y masa, el inmovilizador y los códigos de falla.
+4. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (los primeros segundos después de dar contacto). Esperado: 12 V. Si no: Relé dañado.
+5. Alimentación y masa en la bomba. Medir *caída de voltaje* en del borne 87 al positivo del conector de la bomba, y de la masa de la bomba al negativo de batería (bomba funcionando (relé puenteado con un cable con fusible)). Esperado: Casi 0 V en ambos tramos. Si no: Cable o conector deficiente (es común que el conector de la bomba se queme).
+6. Consumo de la bomba. Medir *corriente (amperes)* en en serie con la bomba (bomba funcionando). Esperado: Parecido al valor del fabricante y estable. Si no: Consumo alto o que salta: bomba gastada o filtro tapado.
+
+**Variantes:**
+- Algunos autos tienen un interruptor de inercia que corta la bomba en un choque y hay que rearmarlo.
+- Los autos recientes pueden usar un módulo de control de bomba que regula su velocidad, en vez de un relé.
+- Si el inmovilizador no reconoce la llave, el computador no activa la bomba aunque todo el circuito esté bien.
+
+### Luces de dirección (intermitentes)
+
+El destellador corta y da corriente a ritmo; la palanca la envía a las luces del lado izquierdo (posición 1) o del derecho (posición 2).
+
+**Componentes:** Batería, Fusible de luces de dirección, Destellador, Palanca de dirección, Izquierda delantera, Izquierda trasera, Derecha delantera, Derecha trasera, Masa.
+
+**Diagnóstico:**
+1. ¿Destella más rápido de un lado? Esperado: Con los destelladores que miden la carga, destellar rápido de un lado indica una ampolleta quemada o una masa mala de ese lado.
+2. ¿Fallan los dos lados o uno solo? Esperado: Si fallan los dos lados, revisar el fusible y el destellador; si falla uno solo, la palanca o las luces de ese lado.
+3. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado.
+4. Salida del destellador. Medir *voltaje (respecto a masa)* en salida del destellador (palanca accionada). Esperado: Pulsos de 12 V. Si no: Si tiene alimentación y masa, el destellador está dañado.
+5. Palanca. Medir *voltaje (respecto a masa)* en salida de la palanca hacia el lado que falla (palanca accionada a ese lado). Esperado: Los mismos pulsos de 12 V. Si no: Palanca dañada.
+6. Ampolleta y masa. Medir *caída de voltaje* en masa del portalámparas a negativo de batería (destellando). Esperado: Casi 0 V. Si no: Masa deficiente; si está bien, revisar ampolleta y portalámparas.
+
+**Variantes:**
+- El botón de balizas (emergencia) alimenta los dos lados a la vez, normalmente desde un fusible directo de batería.
+- En autos recientes el destellador está dentro de un módulo (BCM).
+- Al poner luces LED, el destellador puede destellar rápido porque mide menos consumo: se usa un destellador para LED o resistencias.
+
+### Embrague del compresor del aire acondicionado
+
+El botón A/C le pide al computador del motor que active el compresor, pasando por el presostato, que corta si la presión del gas no es la correcta. El computador activa el relé y este alimenta el embrague magnético del compresor.
+
+**Componentes:** Batería, Fusible del compresor, Fusible de mando (contacto), Botón A/C, Presostato, Computador del motor, Relé del compresor, Embrague del compresor, Masa.
+
+**Diagnóstico:**
+1. Ver si el embrague se pega. Esperado: Con el motor en marcha y el A/C encendido, el centro de la polea del compresor gira junto con ella. Si no: Seguir con los pasos siguientes.
+2. Embrague directo. Esperado: Se pega con un clic al alimentarlo directo con un cable con fusible desde la batería. Si no: Bobina del embrague cortada, o entrehierro (separación) demasiado grande.
+3. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (motor en marcha, A/C encendido). Esperado: 12 V. Si no: Si el borne 85 baja a casi 0 V, el relé está dañado; si no baja, el computador no da la orden (pasos siguientes).
+4. Presostato. Medir *voltaje (respecto a masa)* en salida del presostato (A/C encendido). Esperado: 12 V. Si no: Presostato abierto: puede faltar gas o estar dañado. Medir las presiones con manómetros antes de cambiar nada, y no puentearlo con el sistema sin gas, porque se daña el compresor.
+5. Botón A/C. Medir *voltaje (respecto a masa)* en salida del botón A/C (A/C encendido). Esperado: 12 V. Si no: Botón o panel de control dañado.
+
+**Variantes:**
+- En muchos autos el panel del climatizador le avisa al computador por la red (CAN), sin un cable directo del botón.
+- El presostato de tres niveles también pide el electroventilador cuando la presión es alta.
+- Algunos compresores no tienen embrague: regulan su cilindrada con una válvula de control eléctrica.
+- El computador puede no activar el compresor con el motor muy caliente, al acelerar a fondo o con la temperatura exterior muy baja.
+
+### Luces de retroceso
+
+Con el contacto dado, el interruptor de la caja de cambios se cierra al poner la marcha atrás y enciende las luces de retroceso.
+
+**Componentes:** Batería, Contacto (15), Fusible de luces de retroceso, Interruptor de retroceso (en la caja), Luz de retroceso izquierda, Luz de retroceso derecha, Masa trasera.
+
+**Diagnóstico:**
+1. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado (suele compartirse con otros consumos del contacto).
+2. Entrada del interruptor de la caja. Medir *voltaje (respecto a masa)* en conector del interruptor de retroceso (contacto dado). Esperado: 12 V en uno de sus cables. Si no: Corte entre el fusible y el interruptor.
+3. Salida del interruptor. Medir *voltaje (respecto a masa)* en el otro cable del interruptor (contacto dado y marcha atrás puesta). Esperado: 12 V. Si no: Interruptor dañado o sucio (está expuesto bajo el auto).
+4. Luces y masa. Medir *caída de voltaje* en masa del portalámparas a negativo de batería (marcha atrás puesta). Esperado: Casi 0 V. Si no: Masa deficiente; si está bien, revisar ampolleta y portalámparas.
+
+**Variantes:**
+- En cajas automáticas la señal viene del interruptor de rango (inhibidor), que también permite la partida solo en P o N.
+- La cámara de retroceso y los sensores de estacionamiento suelen tomar la señal de este circuito.
+
+### Inyectores (alimentación y mando)
+
+El relé principal da 12 V a los inyectores; el computador del motor abre cada inyector uniendo su otro borne a masa por instantes (pulsos).
+
+**Componentes:** Batería, Contacto (15), Fusible del relé principal, Fusible de inyectores, Relé principal, Inyector (uno por cilindro), Computador del motor, Masa del motor.
+
+**Diagnóstico:**
+1. Alimentación de los inyectores. Medir *voltaje (respecto a masa)* en positivo del conector del inyector (contacto dado). Esperado: 12 V. Si no: Revisar el fusible de inyectores y el relé principal (12 V en 87 con contacto).
+2. Bobina del inyector. Medir *continuidad / resistencia* en entre los dos bornes del inyector (conector desconectado). Esperado: Una resistencia parecida en todos los inyectores del motor (el valor exacto lo da el fabricante). Si no: El inyector con un valor muy distinto (o infinito) está dañado.
+3. Pulsos del computador. Esperado: Con una lámpara de prueba de inyectores (tipo noid) en el conector, parpadea al dar partida. Si no: Si hay 12 V y no hay pulsos, revisar la alimentación y masa del computador, el sensor de giro del motor y el inmovilizador.
+4. Masa del computador. Medir *caída de voltaje* en masa del computador a negativo de batería (dando partida). Esperado: Casi 0 V. Si no: Masa deficiente del motor o del computador.
+
+**Variantes:**
+- Aplica a inyección en el múltiple. La inyección directa a gasolina y el diésel common rail mandan los inyectores con voltajes altos: no se prueban así.
+- En muchos autos el computador activa el relé principal en vez del contacto, y lo mantiene unos segundos después de apagar.
+- Cada inyector tiene su propio cable hacia el computador; aquí se dibuja uno solo para que se entienda.
 
 ## Qué publica cada marca
 

@@ -1,0 +1,101 @@
+// Une las tablas de fusibles extraídas (manuales/datos/*.json, locales y sin
+// publicar) en un solo archivo para la app: datos/fusibles.json.
+//
+// Uso:  node taller-electrico/herramientas/armar-datos.mjs
+//
+// Cada tabla se asocia a un modelo de conocimiento/modelos.js (marca + modelo) y
+// recibe una etiqueta legible (generación, años, mercado). Los campos de cada
+// fusible vienen con nombres distintos según la marca; aquí se normalizan a:
+//   { pos, rotulo?, amp?, ampTxt?, ampAlt?, circ?, variante?, nota?, tipo?, en? }
+
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MODELOS_TOP } from '../conocimiento/modelos.js';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dirDatos = join(raiz, 'manuales', 'datos');
+
+// id de la tabla -> [marca, modelo de MODELOS_TOP, etiqueta]
+const TABLAS = {
+  'kia-picanto-TA-2017-cl': ['Kia', 'Morning', 'Morning TA (2014-2017) · manual de Kia para Chile'],
+  'kia-picanto-JA-2027-cl': ['Kia', 'Morning', 'Morning JA (desde 2017) · manual de Kia para Chile'],
+  'kia-rio-UB-2017-cl': ['Kia', 'Rio', 'Rio UB (2014-2017) · manual de Kia para Chile'],
+  'kia-rio-SC-2023-cl': ['Kia', 'Rio', 'Rio SC (2021-2023) · manual de Kia para Chile'],
+  'kia-sportage-SL-2016-cl': ['Kia', 'Sportage', 'Sportage SL (2014-2016) · manual de Kia para Chile'],
+  'kia-sportage-QL-2021-cl': ['Kia', 'Sportage', 'Sportage QL (2016-2021) · manual de Kia para Chile'],
+  'kia-sportage-NQ5-2027-cl': ['Kia', 'Sportage', 'Sportage NQ5 (desde 2022) · manual de Kia para Chile'],
+  'kia-sonet-QY-2026-cl': ['Kia', 'Sonet', 'Sonet QY (2023-2026) · manual de Kia para Chile'],
+  'kia-sonet-QYC-2027-cl': ['Kia', 'Sonet', 'Sonet QYC (desde 2026) · manual de Kia para Chile'],
+  'hyundai-NX4e-2021-cl': ['Hyundai', 'Tucson', 'Tucson NX4e (2021) · manual de Hyundai para Chile'],
+  'hyundai-NX4-2026-cl': ['Hyundai', 'Tucson', 'Tucson NX4 (2022-2026) · manual de Hyundai para Chile'],
+  'hyundai-SU2b-2026-cl': ['Hyundai', 'Creta', 'Creta SU2b (2023-2026) · manual de Hyundai para Chile'],
+  'mazda-bt50-2018': ['Mazda', 'BT-50', 'BT-50 (2017-2018) · manual global de Mazda'],
+  'mazda-cx5-8hd7': ['Mazda', 'CX-5', 'CX-5 segunda generación (2018) · manual global de Mazda'],
+  'mg-zs-ec': ['MG', 'ZS', 'ZS 1.5 · manual de MG Ecuador'],
+  'mg-zs-2025-cl': ['MG', 'ZS', 'ZS / ZS Hybrid+ (2025) · manual de MG Chile'],
+  'mg3-2015-cl': ['MG', 'MG3', 'MG3 (2015) · manual de MG Chile'],
+  'mg3-new-ice-2025-cl': ['MG', 'MG3', 'New MG3 gasolina (2025) · manual de MG Chile'],
+  'citroen-c3-CC21-cl': ['Citroën', 'C3', 'C3 CC21 · manual de Citroën Chile'],
+  'chevrolet-colorado-2024-cl': ['Chevrolet', 'D-Max / Colorado', 'Colorado (2024) · manual de Chevrolet Chile'],
+  'chery-tiggo2-2022-cl': ['Chery', 'Tiggo 2', 'Tiggo 2 (2022) · manual de Chery Chile · sin amperajes'],
+  'suzuki-swift-in': ['Suzuki', 'Swift', 'Swift (generación actual) · manual de India, en inglés'],
+  'suzuki-baleno-in': ['Suzuki', 'Baleno', 'Baleno · manual de India, en inglés'],
+  'suzuki-alto-k10-in': ['Suzuki', 'Alto', 'Alto K10 · manual de India, en inglés'],
+  'suzuki-celerio-in': ['Suzuki', 'Celerio', 'Celerio · manual de India, en inglés'],
+  'suzuki-spresso-in': ['Suzuki', 'S-Presso', 'S-Presso · manual de India, en inglés'],
+  'suzuki-jimny-in': ['Suzuki', 'Jimny', 'Jimny 5 puertas · manual de India, en inglés'],
+};
+
+const num = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? undefined : Number(v);
+const txt = v => (typeof v === 'string' && v.trim() && v.trim() !== '-' && v.trim() !== '—') ? v.trim() : undefined;
+
+function normalizar(f) {
+  const pos = txt(String(f.n ?? '')) ?? txt(f.nombre) ?? txt(f.rotulo) ?? '·';
+  const rotulo = txt(f.rotulo) && txt(f.rotulo) !== pos ? txt(f.rotulo) : (txt(f.nombre) && f.n && txt(f.nombre) !== pos ? txt(f.nombre) : undefined);
+  const amp = num(f.amperes);
+  const notas = [txt(f.nota), f.segun_equipamiento ? 'Según equipamiento' : undefined].filter(Boolean);
+  const o = {
+    pos, rotulo, amp,
+    ampTxt: amp === undefined ? txt(f.amperes_texto) : undefined,
+    ampAlt: num(f.amperes_alternativo),
+    circ: txt(f.circuito),
+    variante: txt(f.variante),
+    nota: notas.length ? notas.join('. ') : undefined,
+    tipo: txt(f.tipo),
+    en: f.circuito_idioma === 'en' ? true : undefined,
+  };
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
+  return o;
+}
+
+const claves = new Set(MODELOS_TOP.map(m => m.marca + '|' + m.modelo));
+const salida = [];
+const faltan = [];
+for (const archivo of readdirSync(dirDatos).filter(a => a.endsWith('.json')).sort()) {
+  const d = JSON.parse(readFileSync(join(dirDatos, archivo), 'utf8'));
+  const total = (d.cajas || []).reduce((s, c) => s + (c.fusibles || []).length, 0);
+  if (!total) continue; // tablas sin fusibles (el manual manda a la tapa)
+  const map = TABLAS[d.id];
+  if (!map) { faltan.push(d.id); continue; }
+  const [marca, modelo, etiqueta] = map;
+  if (!claves.has(marca + '|' + modelo)) throw new Error(`${d.id}: el modelo ${marca} ${modelo} no está en modelos.js`);
+  salida.push({
+    id: d.id, marca, modelo, etiqueta,
+    fuente: { url: d.fuente?.url, edicion: d.fuente?.edicion, mercado: d.fuente?.mercado },
+    nota: d.nota,
+    sinAmperajes: d.sin_amperaje || undefined,
+    cajas: d.cajas.map(c => ({
+      nombre: c.nombre,
+      fusibles: (c.fusibles || []).map(normalizar),
+      reles: (c.reles || []).map(r => ({ pos: txt(String(r.n ?? r.nombre ?? '')) ?? '·', circ: txt(r.circuito ?? r.funcion) })).filter(r => r.pos !== '·' || r.circ),
+    })).filter(c => c.fusibles.length || c.reles.length),
+  });
+}
+if (faltan.length) throw new Error('Tablas sin asociar a un modelo (agregarlas a TABLAS): ' + faltan.join(', '));
+
+mkdirSync(join(raiz, 'datos'), { recursive: true });
+const doc = { generado: new Date().toISOString().slice(0, 10), tablas: salida };
+writeFileSync(join(raiz, 'datos', 'fusibles.json'), JSON.stringify(doc));
+const n = salida.reduce((s, t) => s + t.cajas.reduce((a, c) => a + c.fusibles.length, 0), 0);
+console.log(`✓ ${salida.length} tablas, ${n} fusibles → datos/fusibles.json`);

@@ -1,0 +1,161 @@
+// Valida la base de conocimiento y genera CONOCIMIENTO.md para revisarla.
+// Uso: node taller-electrico/conocimiento/verificar.mjs
+import { writeFileSync } from 'node:fs';
+import { NIVELES, CONFIANZAS } from './formato.js';
+import * as N from './normas.js';
+import { COMPONENTES, CATEGORIAS } from './componentes.js';
+import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from './mediciones.js';
+import { CIRCUITOS } from './circuitos.js';
+import { MARCAS, MARCAS_NOTA } from './marcas.js';
+import { MODELOS_TOP, ESTADOS_MANUAL, MODELOS_NOTA } from './modelos.js';
+
+const errores = [];
+const err = (m) => errores.push(m);
+
+function revisarDato(d, donde) {
+  if (!NIVELES.includes(d.nivel)) err(`${donde}: nivel inválido (${d.nivel})`);
+  if (!CONFIANZAS.includes(d.confianza)) err(`${donde}: confianza inválida (${d.confianza})`);
+  if (!d.fuente) err(`${donde}: sin fuente`);
+}
+function idsUnicos(lista, campo, donde) {
+  const vistos = new Set();
+  for (const x of lista) {
+    if (vistos.has(x[campo])) err(`${donde}: ${campo} repetido (${x[campo]})`);
+    vistos.add(x[campo]);
+  }
+}
+
+const listas = {
+  'Bornes DIN': [N.BORNES_DIN, 'id'], 'Colores de cable': [N.COLORES_CABLE, 'id'],
+  'Fusibles de cuchilla': [N.FUSIBLES_CUCHILLA, 'amperes'], 'Tipos de fusible': [N.TIPOS_FUSIBLE, 'id'],
+  'Calibres AWG': [N.CALIBRES_AWG, 'awg'], 'OBD-II': [N.OBD2_PINES, 'pin'],
+  'Componentes': [COMPONENTES, 'id'], 'Pruebas': [PRUEBAS, 'id'],
+  'Valores de referencia': [VALORES_REFERENCIA, 'id'], 'Circuitos': [CIRCUITOS, 'id'],
+};
+for (const [nombre, [lista, campo]] of Object.entries(listas)) {
+  idsUnicos(lista, campo, nombre);
+  lista.forEach((d, i) => revisarDato(d, `${nombre}[${d[campo] ?? i}]`));
+}
+[N.COLORES_NOTA, N.SECCIONES_METRICAS, N.OBD2_NOTA, CARGA_BATERIA].forEach((d, i) => revisarDato(d, `nota ${i}`));
+
+// Colores de fusible deben existir con hex válido; abreviaturas sin choques dentro de cada sistema.
+for (const sis of ['iec', 'de', 'jp']) {
+  const abr = N.COLORES_CABLE.map(c => c[sis]).filter(Boolean);
+  if (new Set(abr).size !== abr.length) err(`Colores: abreviatura repetida en ${sis}`);
+}
+for (const x of [...N.COLORES_CABLE, ...N.FUSIBLES_CUCHILLA])
+  if (!/^#[0-9a-f]{6}$/i.test(x.hex)) err(`hex inválido: ${x.hex}`);
+
+for (const c of COMPONENTES) {
+  if (!CATEGORIAS[c.categoria]) err(`Componente ${c.id}: categoría ${c.categoria}`);
+  if (!c.comoProbar?.length) err(`Componente ${c.id}: sin cómo probar`);
+}
+
+// Circuitos: tipos y pines deben existir; cada componente debe estar conectado.
+const catalogo = Object.fromEntries(COMPONENTES.map(c => [c.id, c]));
+const pruebas = new Set(PRUEBAS.map(p => p.id));
+for (const cir of CIRCUITOS) {
+  const comps = Object.fromEntries(cir.componentes.map(c => [c.id, c]));
+  for (const c of cir.componentes) if (!catalogo[c.tipo]) err(`${cir.id}: tipo desconocido ${c.tipo}`);
+  const usados = new Set();
+  for (const cx of cir.conexiones) {
+    for (const extremo of [cx.desde, cx.hasta]) {
+      const [cid, pin] = extremo.split('.');
+      const comp = comps[cid];
+      if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
+      usados.add(cid);
+      const pines = catalogo[comp.tipo]?.pines || [];
+      if (!pines.includes(pin)) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+    }
+    if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
+  }
+  for (const c of cir.componentes) if (!usados.has(c.id)) err(`${cir.id}: ${c.id} sin conexiones`);
+  for (const p of cir.diagnostico) if (p.medir && !pruebas.has(p.medir.prueba)) err(`${cir.id}: prueba ${p.medir.prueba}`);
+}
+
+const idsMarca = new Set();
+for (const m of MARCAS) {
+  if (idsMarca.has(m.id)) err(`marca repetida: ${m.id}`); idsMarca.add(m.id);
+  if (!CONFIANZAS.includes(m.confianza)) err(`${m.id}: confianza`);
+  if (!m.refs?.length) err(`${m.id}: sin fuente (refs)`);
+  if (!/^https:\/\//.test(m.manualPropietario?.url || '')) err(`${m.id}: url del manual`);
+}
+
+const vistos = new Set();
+for (const m of MODELOS_TOP) {
+  const k = `${m.marca}|${m.modelo}`;
+  if (vistos.has(k)) err(`modelo repetido: ${k}`); vistos.add(k);
+  if (!ESTADOS_MANUAL[m.manual.estado]) err(`${k}: estado de manual ${m.manual.estado}`);
+  if (m.manual.estado !== 'no_hallado' && !/^https:\/\//.test(m.manual.url || '')) err(`${k}: falta url del manual`);
+  if (!m.anios.length || m.anios.some(a => ![2019, 2021, 2024, 2025].includes(a))) err(`${k}: años de ranking`);
+}
+if (MODELOS_TOP.length !== 50) err(`se esperaban 50 modelos y hay ${MODELOS_TOP.length}`);
+
+if (errores.length) {
+  console.error(`✗ ${errores.length} error(es):\n` + errores.join('\n'));
+  process.exit(1);
+}
+
+// ---- Documento para revisión humana ----
+const marca = (d) => d.confianza === 'verificar' ? ' ⚠️ *verificar*' : '';
+const L = [];
+L.push('# Base de conocimiento — Taller Eléctrico', '',
+  'Generado por `verificar.mjs`; no editar a mano. Solo conocimiento general y normas públicas: nada copiado de manuales de fábrica.',
+  'Los datos marcados ⚠️ *verificar* son reglas prácticas que conviene confirmar.', '');
+L.push('## Bornes DIN 72552', '', '| Borne | Nombre | Descripción |', '|---|---|---|');
+for (const b of N.BORNES_DIN) L.push(`| ${b.id} | ${b.nombre}${marca(b)} | ${b.desc}${b.nota ? ' ' + b.nota : ''} |`);
+L.push('', '## Colores de cable', '', '| Color | IEC | Alemán | Japonés |', '|---|---|---|---|');
+for (const c of N.COLORES_CABLE) L.push(`| ${c.id} | ${c.iec ?? '—'} | ${c.de ?? '—'} | ${c.jp ?? '—'} |`);
+L.push('', N.COLORES_NOTA.texto, '', '## Fusibles de cuchilla', '', '| Amperes | Color |', '|---|---|');
+for (const f of N.FUSIBLES_CUCHILLA) L.push(`| ${String(f.amperes).replace('.', ',')} A | ${f.color} |`);
+L.push('', '## Tipos de fusible', '');
+for (const t of N.TIPOS_FUSIBLE) L.push(`- **${t.nombre}**${marca(t)}: ${t.desc}`);
+L.push('', '## Calibres', '', '| AWG | mm² |', '|---|---|');
+for (const c of N.CALIBRES_AWG) L.push(`| ${c.awg} | ${String(c.mm2).replace('.', ',')} |`);
+L.push('', N.SECCIONES_METRICAS.nota, '', '## Conector OBD-II', '', '| Pin | Función |', '|---|---|');
+for (const p of N.OBD2_PINES) L.push(`| ${p.pin} | ${p.funcion} |`);
+L.push('', N.OBD2_NOTA.texto, '', '## Componentes', '');
+for (const c of COMPONENTES) {
+  L.push(`### ${c.nombre}${marca(c)}`, '', c.desc, '', '**Cómo probar:**');
+  c.comoProbar.forEach(x => L.push(`- ${x}`));
+  L.push('', '**Fallas típicas:** ' + c.fallasTipicas.join('; ') + '.');
+  if (c.nota) L.push('', `*Nota:* ${c.nota}`);
+  L.push('');
+}
+L.push('## Pruebas de medición', '');
+for (const p of PRUEBAS) L.push(`### ${p.nombre}`, '', `- **Cómo:** ${p.comoSeHace}`, `- **Para qué:** ${p.paraQueSirve}`, `- **Cuidado:** ${p.cuidado}`, '');
+L.push('## Carga de batería en reposo', '', '| Voltaje | Carga |', '|---|---|');
+for (const f of CARGA_BATERIA.filas) L.push(`| ${f.voltios} V | ${f.carga} |`);
+L.push('', CARGA_BATERIA.nota, '', '## Valores de referencia', '');
+for (const v of VALORES_REFERENCIA) L.push(`- **${v.nombre}:** ${v.valor}${marca(v)}. ${v.nota}`);
+L.push('', '## Circuitos tipo (referencia general, no de un modelo)', '');
+for (const c of CIRCUITOS) {
+  L.push(`### ${c.nombre}`, '', c.desc, '', '**Componentes:** ' + c.componentes.map(x => x.nombre).join(', ') + '.', '', '**Diagnóstico:**');
+  c.diagnostico.forEach((p, i) => {
+    // Minúscula inicial solo en palabras comunes ("Borne 30" -> "borne 30"), no en siglas ("B+", "CAN").
+    const min = (s) => /^[A-ZÁÉÍÓÚ][a-záéíóúñ]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+    const m = p.medir ? ` Medir *${PRUEBAS.find(x => x.id === p.medir.prueba).nombre.toLowerCase()}* en ${min(p.medir.punto)} (${min(p.medir.condicion)}).` : '';
+    L.push(`${i + 1}. ${p.paso}${m} Esperado: ${p.esperado.replace(/\.$/, '')}.${p.siNo ? ' Si no: ' + p.siNo : ''}`);
+  });
+  L.push('', '**Variantes:**');
+  c.variantes.forEach(v => L.push(`- ${v}`));
+  L.push('');
+}
+L.push('## Qué publica cada marca', '', 'Sitios de EE. UU.; en Chile el equipamiento puede cambiar. El manual del propietario trae las cajas de fusibles (circuito y amperaje), no colores de cable ni pines.', '', '| Marca | Manual del propietario (gratis) | Información de servicio |', '|---|---|---|');
+for (const m of MARCAS) {
+  const mp = m.manualPropietario;
+  L.push(`| ${m.nombre}${marca(m)} | [enlace](${mp.url})${mp.desde ? ', desde ' + mp.desde : ''}${mp.cuenta ? ', con cuenta' : ''}. ${mp.nota} | ${m.servicio.nombre}: ${m.servicio.precio ?? m.servicio.nota} |`);
+}
+L.push('', MARCAS_NOTA.texto, '');
+L.push('## Los 50 modelos para un taller fuera del sector oriente', '', 'Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que se repiten y los de trabajo. No hay datos públicos de parque por comuna y modelo.', '', '| Marca | Modelo | Segmento | Años en ranking | Manual del propietario |', '|---|---|---|---|---|');
+for (const m of MODELOS_TOP) {
+  const man = m.manual.url ? `[${ESTADOS_MANUAL[m.manual.estado]}](${m.manual.url})` : ESTADOS_MANUAL[m.manual.estado];
+  L.push(`| ${m.marca} | ${m.modelo} | ${m.segmento} | ${m.anios.join(', ')} | ${man}. ${m.manual.nota} |`);
+}
+const cuenta = {}; for (const m of MODELOS_TOP) cuenta[m.manual.estado] = (cuenta[m.manual.estado] || 0) + 1;
+L.push('', 'Resumen: ' + Object.entries(ESTADOS_MANUAL).map(([k, v]) => `${v}: ${cuenta[k] || 0}`).join(' · ') + '.', '', MODELOS_NOTA.texto, '');
+writeFileSync(new URL('./CONOCIMIENTO.md', import.meta.url), L.join('\n'));
+
+const total = Object.values(listas).reduce((s, [l]) => s + l.length, 0);
+const aVerificar = Object.values(listas).flatMap(([l]) => l).filter(d => d.confianza === 'verificar').length;
+console.log(`✓ Sin errores. ${total} datos (${aVerificar} marcados para verificar). CONOCIMIENTO.md generado.`);

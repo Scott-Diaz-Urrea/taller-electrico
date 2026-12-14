@@ -1,0 +1,523 @@
+# Base de conocimiento — Taller Eléctrico
+
+Generado por `verificar.mjs`; no editar a mano. Solo conocimiento general y normas públicas: nada copiado de manuales de fábrica.
+Los datos marcados ⚠️ *verificar* son reglas prácticas que conviene confirmar.
+
+## Bornes DIN 72552
+
+| Borne | Nombre | Descripción |
+|---|---|---|
+| 15 | Positivo con contacto | Positivo que llega solo con la llave o el botón en contacto (ignición). |
+| 30 | Positivo directo de batería | Positivo permanente, desde la batería, con o sin contacto. En un relé es la entrada de corriente que se conmuta. |
+| 31 | Masa | Retorno a negativo de batería (masa, chasis). |
+| 31b | Masa conmutada | Masa que pasa por un interruptor o módulo antes de llegar a masa. |
+| 49 | Entrada del destellador | Alimentación del relé de intermitentes. |
+| 49a | Salida del destellador | Salida intermitente hacia el interruptor de señalizadores. |
+| 50 | Mando de partida | Señal de arranque hacia el solenoide (automático) del motor de partida. |
+| 53 | Motor limpiaparabrisas | Alimentación del motor del limpiaparabrisas (53a, 53b… son variantes de velocidad y retorno; 53e es el freno del motor, no las luces de freno). |
+| 54 | Luces de freno | Luces de freno (también en enchufes de remolque; 54g es antiniebla). |
+| 56 | Focos principales | Alimentación de los focos delanteros. |
+| 56a | Luz alta | Luz alta (larga) y su testigo. |
+| 56b | Luz baja | Luz baja (corta). |
+| 58 | Luces de posición | Luces de posición, traseras, de patente e iluminación de tablero. |
+| 61 | Testigo de carga | Señal del alternador hacia la luz testigo de carga. |
+| 75 | Accesorios | Positivo en posición de accesorios (radio, encendedor). |
+| 85 | Bobina de relé (salida) | Extremo de la bobina del relé, normalmente hacia masa. En algunos circuitos 85 y 86 están al revés; en relés con diodo importa la polaridad. |
+| 86 | Bobina de relé (entrada) | Extremo de la bobina del relé, normalmente hacia positivo. En algunos circuitos 85 y 86 están al revés; en relés con diodo importa la polaridad. |
+| 87 | Salida del relé (normalmente abierta) | Se conecta con 30 cuando la bobina está energizada. |
+| 87a | Salida del relé (normalmente cerrada) | Conectada con 30 cuando la bobina NO está energizada. |
+| B+ | Salida del alternador | Salida de carga del alternador hacia el positivo de batería. |
+| D+ | Excitación / testigo del alternador | Positivo de excitación del alternador, ligado a la luz testigo de carga. |
+| DF | Campo del alternador | Conexión del campo (rotor) hacia el regulador. |
+| L | Intermitente izquierdo | Salida a los señalizadores izquierdos. Ojo: en alternadores de marcas asiáticas, "L" es la luz testigo de carga, no el intermitente. |
+| R | Intermitente derecho | Salida a los señalizadores derechos. |
+
+## Colores de cable
+
+| Color | IEC | Alemán | Japonés |
+|---|---|---|---|
+| negro | BK | SW | B |
+| blanco | WH | WS | W |
+| rojo | RD | RT | R |
+| verde | GN | GN | G |
+| azul | BU | BL | L |
+| amarillo | YE | GE | Y |
+| café | BN | BR | BR |
+| gris | GY | GR | GR |
+| naranjo | OG | OR | O |
+| violeta | VT | VI | V |
+| rosado | PK | RS | P |
+| verde claro | — | — | LG |
+| celeste | — | — | SB |
+
+Ojo con la "L": en la nomenclatura japonesa es AZUL (porque B ya es negro). En la nomenclatura alemana "BL" es azul y en la IEC "BU" es azul. Un cable "G-Y" o "GN/YE" es verde con franja amarilla: el primer color es la base, el segundo la franja.
+
+## Fusibles de cuchilla
+
+| Amperes | Color |
+|---|---|
+| 1 A | negro |
+| 2 A | gris |
+| 3 A | violeta |
+| 4 A | rosado |
+| 5 A | beige |
+| 7,5 A | café |
+| 10 A | rojo |
+| 15 A | azul |
+| 20 A | amarillo |
+| 25 A | transparente o blanco |
+| 30 A | verde |
+| 35 A | verde azulado |
+| 40 A | naranjo |
+
+## Tipos de fusible
+
+- **Fusible de cuchilla estándar (ATO/ATC)**: El más común en cajas de fusibles antiguas y de motor.
+- **Fusible mini**: Más pequeño que el estándar; mismo código de colores.
+- **Fusible micro2 / micro3**: Muy pequeños, usados en vehículos recientes; micro3 tiene tres patas y protege dos circuitos. Ambos son de 32 V; micro2 va de 3 a 30 A y micro3 de 3 a 15 A (hoja técnica Littelfuse).
+- **Fusible maxi**: Cuchilla grande para corrientes altas (20 a 120 A aprox.), en la caja del motor.
+- **Fusible de cartucho (tipo J)**: Caja cuadrada con terminales hembra, para circuitos de alta corriente.
+- **Eslabón fusible (fusible link)**: Tramo de cable más delgado que se funde ante una sobrecarga fuerte; protege circuitos principales.
+- **Megafusible / fusible de banda**: Platina atornillada, para la salida principal de batería o del alternador.
+
+## Calibres
+
+| AWG | mm² |
+|---|---|
+| 22 | 0,33 |
+| 20 | 0,52 |
+| 18 | 0,82 |
+| 16 | 1,31 |
+| 14 | 2,08 |
+| 12 | 3,31 |
+| 10 | 5,26 |
+| 8 | 8,37 |
+| 6 | 13,3 |
+| 4 | 21,2 |
+| 2 | 33,6 |
+| 1/0 | 53,5 |
+
+Secciones habituales de cable automotriz en mm². Al reparar, usar la misma sección o una mayor, nunca menor.
+
+## Conector OBD-II
+
+| Pin | Función |
+|---|---|
+| 2 | Bus SAE J1850 positivo (Ford PWM / GM VPW) |
+| 4 | Masa de chasis |
+| 5 | Masa de señal |
+| 6 | CAN alto (ISO 15765-4) |
+| 7 | Línea K (ISO 9141-2 / ISO 14230-4) |
+| 10 | Bus SAE J1850 negativo (solo Ford PWM) |
+| 14 | CAN bajo (ISO 15765-4) |
+| 15 | Línea L (ISO 9141-2 / ISO 14230-4) |
+| 16 | Positivo de batería permanente |
+
+Los pines 1, 3, 8, 9, 11, 12 y 13 quedan a criterio del fabricante. Que un pin esté presente no significa que el auto use ese protocolo: la mayoría de los autos usan solo algunos.
+
+## Componentes
+
+### Batería
+
+Guarda energía y alimenta todo con el motor apagado; entrega la corriente alta del arranque.
+
+**Cómo probar:**
+- Voltaje en reposo (motor apagado, sin consumos, idealmente tras varias horas): ver tabla de carga de batería.
+- Prueba de carga o de arranque: el voltaje no debe caer demasiado al dar partida.
+- Revisar bornes sulfatados o sueltos: una mala conexión se comporta como batería baja.
+
+**Fallas típicas:** Batería descargada o con celda muerta; Bornes sulfatados o flojos; Consumo parásito que la descarga con el auto detenido.
+
+### Fusible
+
+Se corta cuando pasa más corriente de la que soporta, para proteger el cableado.
+
+**Cómo probar:**
+- Con el circuito energizado: medir voltaje en ambos lados del fusible respecto a masa; deben ser iguales.
+- Fuera del circuito: continuidad casi cero ohms entre sus patas.
+- La mirada no basta: un fusible puede verse sano y estar cortado en la soldadura de la pata.
+
+**Fallas típicas:** Quemado por cortocircuito o consumo excesivo; Pata con falso contacto en la caja; Corrosión en el portafusible.
+
+### Relé
+
+Interruptor accionado por un electroimán: una corriente pequeña en la bobina (85-86) conecta una corriente grande (30-87).
+
+**Cómo probar:**
+- Bobina (85-86): resistencia de unas decenas de ohms; abierta (infinito) = bobina cortada.
+- Aplicar 12 V a la bobina: debe hacer clic y quedar continuidad entre 30 y 87.
+- Mejor prueba: con el relé en su base, medir voltaje en 87 cuando se activa; un contacto quemado puede dar continuidad pero no soportar la corriente.
+
+**Fallas típicas:** Bobina cortada; Contactos quemados o pegados; Terminales sueltos en la base.
+
+*Nota:* Algunos relés traen diodo o resistencia en la bobina: ahí importa la polaridad de 85 y 86. Hay relés de 4 patas (sin 87a).
+
+### Interruptor
+
+Abre o cierra un circuito a mano o por un mecanismo (pedal, puerta, palanca).
+
+**Cómo probar:**
+- Voltaje de entrada con respecto a masa.
+- Accionarlo y medir voltaje de salida; caída entre entrada y salida casi nula con el circuito trabajando.
+- Fuera del circuito: continuidad en una posición y circuito abierto en la otra.
+
+**Fallas típicas:** Contactos gastados o sulfatados; Mal ajustado (ej. interruptor de freno); Conector con falso contacto.
+
+### Ampolleta
+
+Filamento que se calienta y da luz. Las de doble filamento (posición y freno) tienen tres contactos.
+
+**Cómo probar:**
+- Continuidad del filamento (baja resistencia en frío).
+- En el portalámparas: voltaje entre positivo y masa con el circuito activado.
+
+**Fallas típicas:** Filamento cortado; Portalámparas sulfatado; Masa deficiente (luz débil o que prende otra luz).
+
+### Luz LED
+
+Diodo que emite luz; tiene polaridad y muchas veces trae su propio circuito interno.
+
+**Cómo probar:**
+- Verificar alimentación y masa en el conector.
+- No se prueba como una ampolleta: el multímetro en continuidad no siempre la enciende.
+
+**Fallas típicas:** Módulo LED interno dañado; Polaridad invertida; Alerta de ampolleta quemada si se reemplaza una ampolleta por LED.
+
+### Motor eléctrico
+
+Convierte electricidad en giro: ventiladores, limpiaparabrisas, alzavidrios, bomba de combustible.
+
+**Cómo probar:**
+- Alimentación y masa en el conector con el circuito activado.
+- Si hay voltaje y masa pero no gira: motor dañado o trabado.
+- Consumo con pinza amperimétrica: un motor gastado consume más de lo normal.
+
+**Fallas típicas:** Carbones gastados; Bobinado cortado; Trabado mecánicamente (consume mucho y quema fusibles).
+
+### Solenoide
+
+Bobina que mueve un núcleo: automático de partida, inyectores, válvulas, seguros eléctricos.
+
+**Cómo probar:**
+- Resistencia de la bobina (según especificación del fabricante).
+- Voltaje en el conector al activarlo.
+
+**Fallas típicas:** Bobina cortada; Núcleo trabado.
+
+### Motor de partida
+
+Motor de alta corriente que gira el motor para arrancar. Su automático (solenoide) recibe la señal 50 y conecta el positivo 30 al motor.
+
+**Cómo probar:**
+- Voltaje en el borne 50 al dar partida.
+- Voltaje en el borne 30 al dar partida (no debe caer mucho respecto a la batería).
+- Caída de voltaje en el cable positivo y en la masa mientras se da partida.
+
+**Fallas típicas:** Automático con contactos gastados (hace clic y no gira); Carbones o bujes gastados; Mala masa del motor o caja.
+
+### Alternador
+
+Genera electricidad con el motor en marcha para cargar la batería y alimentar los consumos. El regulador controla el voltaje.
+
+**Cómo probar:**
+- Voltaje de batería con el motor en marcha (ver valores de carga).
+- Repetir con consumos encendidos (luces, ventilador, desempañador).
+- Caída de voltaje entre B+ del alternador y el positivo de batería con carga.
+
+**Fallas típicas:** Regulador dañado (carga de más o de menos); Diodos dañados (consumo o ruido); Carbones gastados; Correa floja.
+
+*Nota:* En muchos autos recientes el computador controla la carga y el voltaje varía a propósito (carga inteligente): no confundir con una falla.
+
+### Bocina
+
+Membrana que vibra con un electroimán.
+
+**Cómo probar:**
+- Voltaje y masa en el conector al presionar el botón.
+- Probarla directo a batería con cables con fusible.
+
+**Fallas típicas:** Bocina dañada o con agua; Contacto de la bocina en el volante (cinta del airbag); Relé.
+
+### Sensor de temperatura (NTC)
+
+Resistencia que baja a medida que sube la temperatura (NTC). El computador le manda una referencia y lee el voltaje.
+
+**Cómo probar:**
+- Resistencia en frío y en caliente: debe bajar al calentarse.
+- Comparar con la tabla de resistencia del fabricante.
+- Con el conector puesto: voltaje de señal que cambia con la temperatura.
+
+**Fallas típicas:** Sensor cortado (lectura de temperatura muy baja); Sensor en corto (lectura muy alta); Conector sulfatado.
+
+### Módulo electrónico (ECU, BCM…)
+
+Computador que lee sensores e interruptores y controla actuadores. Puede comunicarse con otros módulos por red (CAN, LIN).
+
+**Cómo probar:**
+- Antes de culparlo: revisar todas sus alimentaciones, masas y la red.
+- Leer códigos de falla y datos en vivo con el escáner.
+- Comprobar si la orden de salida llega (o el módulo ve la entrada) con el escáner o midiendo.
+
+**Fallas típicas:** Falta de alimentación o masa del módulo; Agua o corrosión; Falla interna (menos frecuente de lo que se cree).
+
+### Diodo
+
+Deja pasar la corriente en un solo sentido. Se usa para aislar circuitos o absorber el pico de una bobina.
+
+**Cómo probar:**
+- Multímetro en prueba de diodo: conduce en un sentido (unos 0,5 a 0,7 V) y no en el otro.
+
+**Fallas típicas:** En corto (conduce en ambos sentidos); Abierto (no conduce).
+
+### Punto de masa
+
+Unión de cables o terminal atornillado a la carrocería o al motor, que cierra el circuito hacia el negativo.
+
+**Cómo probar:**
+- Caída de voltaje entre el punto de masa y el negativo de batería con el circuito trabajando.
+- Revisar tornillo, óxido y pintura bajo el terminal.
+
+**Fallas típicas:** Óxido o pintura bajo el terminal; Tornillo suelto; Masa compartida que afecta a varios circuitos a la vez.
+
+### Empalme
+
+Unión de varios cables dentro del arnés. Si falla, afecta a todos los cables que pasan por él.
+
+**Cómo probar:**
+- Caída de voltaje o continuidad entre los cables que entran y salen.
+
+**Fallas típicas:** Corrosión por humedad; Soldadura o engarce suelto.
+
+### Conector
+
+Une partes del arnés o un componente con el arnés. Cada cavidad lleva un número.
+
+**Cómo probar:**
+- Revisar que el terminal hembra apriete el macho (prueba de tensión de terminal).
+- Buscar pines empujados hacia atrás, corrosión y sellos dañados.
+- Medir por detrás del conector sin dañar los sellos.
+
+**Fallas típicas:** Terminal abierto o flojo; Corrosión; Pin retraído (no hace contacto aunque el conector esté puesto).
+
+## Pruebas de medición
+
+### Voltaje (respecto a masa)
+
+- **Cómo:** Multímetro en V de corriente continua. Punta negra en masa buena (o negativo de batería), punta roja en el punto a medir, con el circuito ACTIVADO.
+- **Para qué:** Saber si la alimentación llega hasta un punto.
+- **Cuidado:** Medir sin carga (componente desconectado) puede mostrar 12 V aunque haya una mala conexión: el voltaje "aparece" pero no soporta corriente. Por eso se complementa con caída de voltaje.
+
+### Caída de voltaje
+
+- **Cómo:** Multímetro en V, una punta en cada extremo del tramo a revisar (por ejemplo, del borne positivo de batería al borne 30 del motor de partida), con el circuito TRABAJANDO.
+- **Para qué:** Encontrar resistencias indeseadas (conexiones sulfatadas, cables dañados, masas malas) que una prueba de continuidad no detecta.
+- **Cuidado:** Solo vale con corriente circulando: con el circuito apagado siempre marca cero.
+
+### Continuidad / resistencia
+
+- **Cómo:** Multímetro en ohms o continuidad, con el circuito SIN alimentación y el tramo desconectado en un extremo.
+- **Para qué:** Seguir un cable de un punto a otro, o comprobar una bobina, un fusible o un filamento.
+- **Cuidado:** Nunca medir ohms en un circuito energizado. Un solo hilo de cobre sano da continuidad aunque el cable esté casi cortado: no prueba que soporte corriente.
+
+### Corriente (amperes)
+
+- **Cómo:** Pinza amperimétrica alrededor del cable (sin cortarlo), o multímetro en serie solo para corrientes bajas y respetando el fusible del instrumento.
+- **Para qué:** Ver si un componente consume lo normal y medir consumos parásitos con el auto detenido.
+- **Cuidado:** No poner el multímetro en serie en circuitos de alta corriente (partida, ventiladores): se quema su fusible o el instrumento.
+
+### Consumo parásito (batería que se descarga)
+
+- **Cómo:** Pinza amperimétrica (o amperímetro en serie en el negativo) con todo apagado, puertas cerradas (o el sensor engañado) y esperando que los módulos "se duerman". Luego sacar fusibles uno a uno hasta ver qué circuito baja el consumo.
+- **Para qué:** Encontrar qué circuito descarga la batería con el auto estacionado.
+- **Cuidado:** Los módulos pueden tardar desde minutos hasta bastante más en dormirse según el auto, y abrir una puerta o desconectar la batería los despierta. El consumo aceptable depende del vehículo: usar el dato del fabricante si existe.
+
+## Carga de batería en reposo
+
+| Voltaje | Carga |
+|---|---|
+| 12,6 o más V | Aprox. 100 % |
+| 12,4 V | Aprox. 75 % |
+| 12,2 V | Aprox. 50 % |
+| 12,0 V | Aprox. 25 % |
+| 11,9 o menos V | Descargada |
+
+Las baterías AGM y EFB tienen valores algo más altos. Medir justo después de cargar o de manejar da un valor engañosamente alto: esperar o encender las luces un minuto para quitar la "carga superficial".
+
+## Valores de referencia
+
+- **Voltaje de carga con el motor en marcha:** Aprox. 13,5 a 14,8 V (en ralentí, sin consumos: cerca de 13,8 a 14,2 V). Más alto con frío y más bajo con calor. Sobre 15 V indica sobrecarga (regulador). Con carga inteligente (controlada por el computador) el voltaje varía a propósito: revisar el sistema del auto antes de diagnosticar. Manda siempre el valor del fabricante del vehículo.
+- **Voltaje mínimo de batería durante la partida:** No debería bajar de 9,6 V (a unos 21 °C); en frío el mínimo baja (unos 8,5 V a −18 °C). Es el mismo umbral de la prueba de carga (la mitad de los CCA por 15 segundos). Solo vale con la batería cargada (12,4 V o más en reposo). Muchas guías consideran sano quedar sobre 10 V. Un valor menor indica batería débil, mala conexión o un motor de partida que consume de más.
+- **Caída de voltaje en una conexión o interruptor:** Idealmente 0,1 V o menos; más de 0,2 V se repara. Medida con el circuito funcionando (con corriente pasando). Los fabricantes pueden dar sus propios límites por punto.
+- **Caída de voltaje en los cables de partida (dando partida):** Lado positivo completo: 0,5 V como meta (las fuentes aceptan hasta 0,6 a 0,8 V). Lado de masa: 0,2 V o menos. Las fuentes no coinciden en un único total: se muestra el rango. Si el fabricante del vehículo da su valor, usar ese.
+- **Resistencia entre CAN alto y CAN bajo (pines 6 y 14 del OBD-II):** Aprox. 60 Ω. Medida con la batería desconectada. Son dos resistencias de 120 Ω en paralelo en los extremos de la red; unos 120 Ω indica que falta una, y casi 0 Ω indica cables en corto. Solo aplica a la red CAN de alta velocidad que llega al conector.
+- **Resistencia de la bobina de un relé de 12 V común:** Del orden de 85 a 120 Ω (hay modelos fuera de ese rango). Hojas técnicas: Hella mini 90 Ω, TE 85 y 119 Ω; algunos llegan a 250 Ω. Lo exacto está en la hoja del relé. Infinito = bobina cortada; cerca de 0 = bobina en corto.
+
+## Circuitos tipo (referencia general, no de un modelo)
+
+### Luces de freno
+
+Al pisar el freno, el interruptor del pedal cierra el circuito y se encienden las luces de freno.
+
+**Componentes:** Batería, Fusible de luces de freno, Interruptor del pedal de freno, Luz de freno izquierda, Luz de freno derecha, Tercera luz de freno, Masa trasera.
+
+**Diagnóstico:**
+1. ¿Fallan todas las luces de freno o solo una? Esperado: Si falla una sola, ir directo a su ampolleta, portalámparas y masa (último paso).
+2. Revisar el fusible de luces de freno. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto según el auto). Esperado: 12 V en ambos lados. Si no: Fusible cortado: reemplazar por el MISMO amperaje y buscar el corto si se vuelve a quemar.
+3. Entrada del interruptor del pedal. Medir *voltaje (respecto a masa)* en cable de entrada del interruptor (pedal suelto). Esperado: 12 V. Si no: Corte entre el fusible y el interruptor.
+4. Salida del interruptor del pedal. Medir *voltaje (respecto a masa)* en cable de salida del interruptor (pedal pisado). Esperado: 12 V con el pedal pisado y 0 V con el pedal suelto. Si no: Interruptor dañado o mal ajustado.
+5. Alimentación en el portalámparas. Medir *voltaje (respecto a masa)* en positivo del portalámparas (pedal pisado). Esperado: 12 V. Si no: Corte en el cable entre el interruptor y la luz.
+6. Masa del portalámparas y ampolleta. Medir *caída de voltaje* en masa del portalámparas a negativo de batería (pedal pisado). Esperado: Casi 0 V (ver caída en una conexión). Si no: Masa deficiente; si la masa está bien, revisar la ampolleta y el portalámparas.
+
+**Variantes:**
+- En muchos autos recientes el interruptor del pedal le avisa a un módulo (BCM) y es el módulo el que enciende las luces; el interruptor también informa al computador del motor y al control de crucero.
+- Con luces LED, una falla puede estar dentro del grupo óptico y no en la "ampolleta".
+- Si al pisar el freno se encienden luces que no corresponden (o se apaga la de posición), suele ser una masa compartida deficiente.
+
+### Sistema de partida
+
+La llave (o el botón) en posición de partida activa el relé de partida; este manda 12 V al borne 50 del automático, que conecta el positivo grueso (30) al motor de partida.
+
+**Componentes:** Batería, Fusible del relé de partida, Contacto (posición de partida), Interruptor de neutro / embrague, Relé de partida, Motor de partida, Masa motor / caja.
+
+**Diagnóstico:**
+1. Estado de la batería. Medir *voltaje (respecto a masa)* en bornes de la batería (motor apagado, en reposo). Esperado: 12,4 V o más (ver tabla de carga de batería). Si no: Cargar o probar la batería antes de seguir.
+2. ¿Qué hace al dar partida: nada, un clic, o gira lento? Esperado: Nada → revisar mando (pasos siguientes). Clic sin giro → borne 30, cables y automático. Gira lento → batería, cables y masas.
+3. Señal en el borne 50. Medir *voltaje (respecto a masa)* en borne 50 del motor de partida (dando partida). Esperado: Cercano al voltaje de batería. Si no: Falla en el mando: revisar relé, fusible, contacto e interruptor de neutro/embrague.
+4. Voltaje en el borne 30 al dar partida. Medir *voltaje (respecto a masa)* en borne 30 del motor de partida (dando partida). Esperado: Igual o casi igual al de la batería en ese momento. Si no: Pérdida en el cable positivo o sus terminales.
+5. Caída de voltaje en el lado positivo. Medir *caída de voltaje* en borne + de batería a borne 30 (dando partida). Esperado: Ver caída en cables de partida. Si no: Cable o terminales positivos con resistencia: limpiar o reemplazar.
+6. Caída de voltaje en la masa. Medir *caída de voltaje* en carcasa del motor de partida a borne − de batería (dando partida). Esperado: Ver caída en cables de partida. Si no: Masa de motor o caja deficiente.
+7. Si llegan 50 y 30 buenos y las masas están bien pero no gira. Esperado: —. Si no: Motor de partida o su automático dañado.
+
+**Variantes:**
+- Autos antiguos: sin relé, la llave alimenta directo el borne 50.
+- Autos con botón de encendido o inmovilizador: el computador decide si activa el relé; si no hay señal, revisar llave/inmovilizador con escáner.
+- Cajas automáticas: el interruptor es de posición P/N; manuales: de embrague pisado (no todos los autos lo tienen).
+
+### Sistema de carga (alternador)
+
+Con el motor en marcha el alternador entrega corriente por B+ a la batería. La luz testigo se apaga cuando el alternador carga.
+
+**Componentes:** Batería, Fusible principal / eslabón fusible, Alternador, Contacto (15), Testigo de carga, Masa motor.
+
+**Diagnóstico:**
+1. Batería en reposo. Medir *voltaje (respecto a masa)* en bornes de la batería (motor apagado). Esperado: 12,4 V o más. Si no: Cargar la batería y probarla: una batería mala hace parecer que el alternador no carga.
+2. Testigo de carga. Esperado: Encendido con contacto y motor apagado; se apaga al arrancar. Si no: Si no enciende con contacto: ampolleta, circuito del testigo o alternador sin excitación.
+3. Voltaje de carga. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha). Esperado: Ver voltaje de carga con el motor en marcha. Si no: Bajo: correa, conexiones o alternador. Alto: regulador.
+4. Carga con consumos. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha con luces, ventilador y desempañador encendidos). Esperado: Que se mantenga en rango (puede bajar un poco). Si no: Alternador que no da la corriente necesaria.
+5. Pérdida en el cable de carga. Medir *caída de voltaje* en B+ del alternador a borne + de batería (motor en marcha con consumos). Esperado: Pocas décimas de volt como máximo. Si no: Fusible principal, cable o terminal con resistencia.
+
+**Variantes:**
+- Muchos autos japoneses rotulan los bornes del alternador como B, L (testigo), S (sensado) e IG.
+- En autos recientes el computador controla el alternador (carga inteligente) y puede tener sensor de batería en el borne negativo: el voltaje varía a propósito.
+
+### Electroventilador del radiador
+
+Cuando el motor se calienta, un termocontacto o el computador del motor manda a masa la bobina del relé, y el relé alimenta el ventilador.
+
+**Componentes:** Batería, Fusible del ventilador (potencia), Fusible de mando (contacto), Relé del ventilador, Electroventilador, Computador del motor o termocontacto, Masa.
+
+**Diagnóstico:**
+1. Probar el ventilador directo. Esperado: Gira alimentándolo con cables con fusible desde la batería. Si no: Ventilador dañado o trabado.
+2. Potencia en el relé. Medir *voltaje (respecto a masa)* en borne 30 del relé (en la base) (cualquiera). Esperado: 12 V. Si no: Fusible de potencia o cable.
+3. Mando del relé (positivo). Medir *voltaje (respecto a masa)* en borne 86 del relé (en la base) (contacto encendido). Esperado: 12 V. Si no: Fusible de mando o cable.
+4. Orden de encendido. Medir *voltaje (respecto a masa)* en borne 85 del relé (motor caliente, o activación con escáner). Esperado: Baja a casi 0 V cuando se ordena encender. Si no: El mando no ordena: revisar sensor de temperatura, termocontacto o computador (con escáner).
+5. Relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (orden de encendido activa). Esperado: 12 V. Si no: Relé dañado.
+6. Masa del ventilador. Medir *caída de voltaje* en negativo del ventilador a borne − de batería (ventilador funcionando). Esperado: Casi 0 V. Si no: Masa deficiente.
+
+**Variantes:**
+- Muchos autos tienen dos velocidades (dos relés o una resistencia) o dos ventiladores.
+- Los autos recientes pueden usar un módulo de control por PWM en vez de relés: el ventilador cambia de velocidad gradualmente.
+- El aire acondicionado también suele pedir el ventilador.
+
+### Bocina
+
+Al presionar el botón, se cierra la masa de la bobina del relé de bocina y el relé alimenta la bocina.
+
+**Componentes:** Batería, Fusible de bocina, Relé de bocina, Bocina, Botón de bocina (en el volante), Masa.
+
+**Diagnóstico:**
+1. Probar la bocina directo. Esperado: Suena alimentándola con cables con fusible desde la batería. Si no: Bocina dañada.
+2. Fusible de bocina. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado.
+3. Botón y su cable. Medir *voltaje (respecto a masa)* en borne 85 del relé (presionando el botón). Esperado: Baja a casi 0 V al presionar. Si no: Botón, cinta del airbag (espiral) o cable. ¡Ojo con el airbag: seguir el procedimiento seguro del fabricante antes de desarmar el volante!
+4. Relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (presionando el botón). Esperado: 12 V. Si no: Relé dañado.
+5. Alimentación y masa en la bocina. Medir *voltaje (respecto a masa)* en conector de la bocina (presionando el botón). Esperado: 12 V. Si no: Cable entre relé y bocina, o masa de la bocina.
+
+**Variantes:**
+- En algunos autos el botón conmuta el positivo y no la masa.
+- En autos recientes el botón le avisa a un módulo (BCM), que activa la bocina; la alarma también puede usarla.
+
+## Qué publica cada marca
+
+Sitios de EE. UU.; en Chile el equipamiento puede cambiar. El manual del propietario trae las cajas de fusibles (circuito y amperaje), no colores de cable ni pines.
+
+| Marca | Manual del propietario (gratis) | Información de servicio |
+|---|---|---|
+| Toyota | [enlace](https://www.toyota.com/owners/web/pages/resources/owners-manuals), desde 1996. Gratis, cada capítulo en un documento aparte. | Toyota TIS (Technical Information System): De pago. Precio actual no confirmado. |
+| Ford | [enlace](https://owner.ford.com/tools/account/how-tos/owner-manuals.html), desde 1996. Gratis; incluye Lincoln y Mercury. | Motorcraft Service (información de servicio Ford): De pago, con accesos por tiempo corto. Precio actual no confirmado. |
+| Chevrolet | [enlace](https://www.chevrolet.com/owner-manuals), desde 2006. PDF gratis buscando por año y modelo. | ACDelco TDS (información de servicio GM): De pago. Precio actual no confirmado. |
+| Hyundai | [enlace](https://owners.hyundaiusa.com/), desde 2003, con cuenta. Gratis, pide crear una cuenta. | Hyundai Tech Info: US$40 una semana, US$60 un mes, US$600 un año (lista de 2021) |
+| Kia | [enlace](https://owners.kia.com/), desde 2005, con cuenta. Gratis, pide crear una cuenta. | Kia Tech Info: De pago. Precio actual no confirmado. |
+| Nissan ⚠️ *verificar* | [enlace](https://owners.nissanusa.com/). Gratis; las fuentes no coinciden en desde qué año (2006 o 2013). | Nissan Tech Info: De pago. Precio actual no confirmado. |
+
+El acceso de pago por tiempo corto existe en casi todas las marcas: según la marca va de unos US$10 por 72 horas hasta unos US$44 por hora, y también por día o por VIN. Una alternativa de pago que reúne varias marcas es Autodata (licencia de un día o de un mes).
+
+## Los 50 modelos para un taller fuera del sector oriente
+
+Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que se repiten y los de trabajo. No hay datos públicos de parque por comuna y modelo.
+
+| Marca | Modelo | Segmento | Años en ranking | Manual del propietario |
+|---|---|---|---|---|
+| Chevrolet | Sail | pasajeros | 2019, 2021, 2024, 2025 | No hallado en sitios oficiales. chevrolet.cl solo publica la hoja de rescate del Sail. El manual está en el Centro de Propietarios (mi.chevrolet.cl > Manuales de Propietario), que pide crear una cuenta gratuita: lo tiene que hacer el taller. |
+| Kia | Morning | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Picanto?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país (aparece como Picanto). Generaciones: TA hasta ~2016, JA desde ~2017. Manual en versión web; la tabla de fusibles usa íconos. |
+| Hyundai | Accent / Verna | pasajeros | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.hyundai.com/). No aparece en el portal de Hyundai para Chile (revisado 2026-12-14); buscar en otro país del portal o pedir al concesionario. |
+| Suzuki | Baleno | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/For%20MSIL%20website_Baleno_99011M55T12-74Wpdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
+| Kia | Rio | pasajeros | 2019 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Rio?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: UB 2014-2017, SC 2021-2023. Tabla de fusibles del Rio 2023 ya extraída (íconos, no números). |
+| Kia | Soluto | pasajeros | 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.kia.com/). Buscar en el portal global de Kia; no confirmado para este modelo. |
+| Hyundai | Grand i10 | pasajeros | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.hyundai.com/). No aparece en el portal de Hyundai para Chile (revisado 2026-12-14); buscar en otro país del portal o pedir al concesionario. |
+| Toyota | Yaris | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://www.toyota.com.br/wp-content/uploads/2018/06/yaris-01999-98811.pdf). Oficial de Toyota Brasil, en portugués. En Chile se entrega impreso. |
+| Nissan | Versa | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Versa/2021/NISSAN_VERSA_N18.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Versa N18 2019-2021 y N19 2026. No trae tabla de amperajes. |
+| Suzuki | Swift | pasajeros | 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://www.marutisuzuki.com/content/dam/msil/arena/in/en/assets/cars/swift/manuals/Swift_99011M75T08-74W.pdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
+| Suzuki | Alto | pasajeros | 2019, 2024 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/Alto_99011M53T09-74Wpdf). Alto K10 de Maruti Suzuki (India), en inglés. suzuki.cl solo publica la garantía. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa. |
+| Suzuki | Celerio | pasajeros | 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/CELERIO_99011M81R09-74Wpdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
+| Suzuki | S-Presso | pasajeros | 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/S-Presso_99011M62S12-74Epdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
+| MG | MG3 | pasajeros | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-3/PDf/--manual-mg3-2015.pdf.pdf). MG Chile (mgmotor.cl/user-manual): MG3 2015 y New MG3 2025 (gasolina e híbrido). Tablas de fusibles de ambos extraídas. |
+| Mazda | Mazda3 | pasajeros | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/). Portal global de Mazda en español; Mazda3 no confirmado. |
+| Peugeot | 208 | pasajeros | 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/nuevo-208/208-manual-my26.pdf). Oficial de Peugeot Argentina (español). |
+| Citroën | C3 | pasajeros | 2024, 2025 | [Oficial, publicado para Chile](https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/C3.CC21.pdf). Citroën Chile (citroen.cl/servicios/manuales.html), C3 CC21. Tabla de fusibles extraída, con variantes por motor. |
+| Changan | Alsvin | pasajeros | 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.motornation.com.mx/static/agency-go-virtual/Motornation/Manuales_de_Propietario/Manuales_de_Propietario_CHANGAN/Manual_del_propietario__CHANGAN_Alsvin.pdf). Publicado por un distribuidor Changan de México (2018). Confirmar versión chilena. |
+| Chery | Tiggo 2 | suv | 2019, 2021, 2025 | [Oficial, publicado para Chile](https://chery.cl/wp-content/uploads/2025/12/Tiggo-2-Manual-de-usuario-2022.pdf). Chery Chile (chery.cl/manual-de-usuario-y-garantia), Tiggo 2 2022; también Tiggo 2 Pro y Pro Max. Trae posición y función de cada fusible, sin amperaje (está en la tapa). |
+| Chevrolet | Groove | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/groove/manual-propietarios/2026-manual-propietarios-groove.pdf). Chevrolet Chile (chevrolet.cl/manuales), Groove 2026. No trae tabla de amperajes. |
+| MG | ZS | suv | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-ZS/PDf/--manual-de-usuario-mg-zs.pdf.pdf). MG Chile publica el ZS anterior y el ZS / ZS Hybrid+ 2025. Tablas extraídas: ZS 2025 de Chile y ZS 1.5 de MG Ecuador. |
+| Hyundai | Tucson | suv | 2019, 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.hyundai.com/full_pdf/NX4/2026/es_GN). Portal de Hyundai con Chile como país (es_GN). Generaciones en el portal: NX4e 2021, NX4 2022-2026. Tablas de fusibles de ambas ya extraídas. |
+| Toyota | RAV4 | suv | 2019, 2021, 2024, 2025 | No hallado en sitios oficiales. toyota.cl no publica manuales. Los manuales Toyota de la región no traen tabla de amperajes: mandan a la tapa de la caja. |
+| Mazda | CX-5 | suv | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/cx-5/cx-5_8hd7sp18k.pdf). Portal global de Mazda (español). |
+| Nissan | Kicks | suv | 2019, 2021, 2024 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Kicks/2021/NISSAN_KICKS_P15.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Kicks P15 2016-2021 y P16 2026. No trae tabla de amperajes. |
+| Kia | Sportage | suv | 2019 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Sportage?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: SL 2014-2016, QL 2016-2021, NQ5 2022 en adelante. |
+| Nissan | Qashqai | suv | 2019 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Qashqai/2021/NISSAN_QASHQAI_J11.pdf). Nissan Chile: Qashqai J10 2008-2013 y J11 2014-2021. No trae tabla de amperajes. |
+| Ford | Territory | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/territory_manual.pdf). Servidor oficial de Ford; edición 07/2020 que menciona a Ford Chile SpA. |
+| Hyundai | Creta | suv | 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.hyundai.com/full_pdf/SU2b/2026/es_GN). Portal de Hyundai con Chile como país (es_GN). Generación SU2b 2023-2026; tabla de fusibles extraída. |
+| Kia | Sonet | suv | 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Sonet?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: QY 2023-2026, QYC 2026-2027. |
+| GWM | Jolion | suv | 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/zlkp50pq/jolion-max.pdf). GWM Chile (gwm.cl/servicio-al-cliente/manual-propietarios) publica el Jolion Max, no el Jolion anterior. No trae tabla de amperajes (manda a la tapa). |
+| Suzuki | Jimny | suv | 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/Jimny%20-99011M80T07-74Wpdf). Jimny 5 puertas de Maruti Suzuki (India), en inglés. Trae tabla de fusibles con amperaje (extraída); el Jimny 3 puertas viene de Japón y puede ser distinto. |
+| Chery | Tiggo 3 | suv | 2021 | [Oficial, publicado para Chile](https://chery.cl/wp-content/uploads/2025/12/Chery-Tiggo-3-PRO_Manual-de-usuario.pdf). Chery Chile publica el Tiggo 3 Pro (no el Tiggo 3 anterior). No trae tabla de amperajes. |
+| JAC | JS2 / S2 | suv | 2019, 2021 | [Oficial, publicado para Chile](https://www.jacautoschile.cl/content/uploads/2025/06/JS2-PRO-Manual-de-usuario.pdf). Oficial de JAC Chile (JS2 Pro). |
+| Toyota | Corolla Cross | suv | 2024, 2025 | [Oficial, solo en otro idioma](https://assets.sia.toyota.com/publications/en/om-s/OM0A010U/pdf/OM0A010U.pdf). Solo hallado el manual de Toyota EE.UU., en inglés (el de Chile viene de Brasil). toyota.cl no publica manuales; los Toyota de la región mandan a la tapa para los amperajes. |
+| Peugeot | 2008 | suv | 2021, 2024 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/nuevo-2008/sitio/manual-2008.pdf). Oficial de Peugeot Argentina (español). |
+| Mitsubishi | L200 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.mitsubishi-motors.mx/content/dam/mitsubishi-motors-mx/descargadebrochure/manuales-y-guias/l200/L200%20Manual%20de%20Propietario.pdf). Oficial de Mitsubishi México (español). |
+| Toyota | Hilux | camioneta | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://toyota.com.br/wp-content/uploads/2018/02/01999-98348-RP-1.pdf). Oficial de Toyota Brasil, 2018, portugués. |
+| Nissan | NP300 / Navara | camioneta | 2019, 2021, 2024 | [Oficial, solo en otro idioma](https://www.nissan.com.br/content/dam/Nissan/br/site/servicos/manuais/frontier/Manual_Proprietario_FRONTIER_2022.pdf). Oficial de Nissan Brasil (Frontier 2022, mismo modelo que NP300/Navara), portugués. No trae tabla de amperajes. |
+| Mazda | BT-50 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/bt-50/bt-50_8fx7sl17dt.pdf). Portal global de Mazda, 2018 (español). |
+| Ford | Ranger | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/Ranger_2025_chile.pdf). Servidor oficial de Ford; el archivo se llama "chile" pero la portada indica edición Argentina 2024. |
+| Maxus | T60 | camioneta | 2019, 2021, 2024, 2025 | No hallado en sitios oficiales. maxus.cl solo publica fichas técnicas. LDV (mismo modelo en Australia y Nueva Zelanda) tampoco publica el manual. |
+| SsangYong / KGM | Musso / Actyon | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.kgmauto.cl/wp-content/uploads/2026/06/Musso-Q200_compressed.pdf). KGM Chile (kgmauto.cl/clientes/manual-del-propietario), Musso Q200. Actyon no publicado. No trae tabla de amperajes. |
+| Chevrolet | D-Max / Colorado | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/pickups/colorado/manual-propietarios/2024/2024-manual-propietario-colorado.pdf). Chevrolet Chile (chevrolet.cl/manuales), Colorado 2024; tabla de fusibles extraída. D-Max: buscar en mi.chevrolet.cl (pide cuenta). |
+| GWM | Poer | camioneta | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/ldznzjml/poer-24.pdf). GWM Chile publica Poer Plus 2.4 y Nueva Poer (2026). No trae tabla de amperajes (manda a la tapa). |
+| Peugeot | Partner | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/partner-patagonica/fichas-tecnicas/Manual-Partner-Patag%C3%B3nica.pdf). Oficial de Peugeot Argentina (Partner Patagónica). |
+| Citroën | Berlingo | comercial | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/berlingo.pdf). Citroën Chile (citroen.cl/servicios/manuales.html). No trae tabla de amperajes. |
+| Hyundai | Porter | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.hyundai.com/). No aparece en el portal de Hyundai para Chile (revisado 2026-12-14); buscar en otro país del portal o pedir al concesionario. |
+| Kia | Frontier | comercial | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.kia.com/). Portal global de Kia; no confirmado para este modelo. |
+| Chevrolet | N300 / N400 Max | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://chevrolet.com.gt/wp-content/uploads/2025/04/25_CHEV_N400.pdf). Oficial de Chevrolet Guatemala, N400 2025 (español). |
+
+Resumen: Oficial, publicado para Chile: 23 · Oficial de la marca (portal global u otro país, en español): 14 · Oficial, solo en otro idioma: 10 · No hallado en sitios oficiales: 3.
+
+En Chile el manual del propietario se entrega impreso con el auto (lo indica, por ejemplo, la libreta de garantía de Kia Chile). Para los modelos "no hallado" quedan dos caminos legales: pedirlo al concesionario o servicio técnico con el VIN, o fotografiar las páginas de fusibles del manual que viene en la guantera cuando el auto llega al taller.

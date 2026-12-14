@@ -30,6 +30,8 @@ const TABLAS = {
   'hyundai-NX4e-2021-cl': ['Hyundai', 'Tucson', 'Tucson NX4e (2021) · manual de Hyundai para Chile'],
   'hyundai-NX4-2026-cl': ['Hyundai', 'Tucson', 'Tucson NX4 (2022-2026) · manual de Hyundai para Chile'],
   'hyundai-SU2b-2026-cl': ['Hyundai', 'Creta', 'Creta SU2b (2023-2026) · manual de Hyundai para Chile'],
+  'hyundai-BA-cl': ['Hyundai', 'Grand i10', 'Grand i10 BA (hecho en India) · manual de Hyundai Chile'],
+  'hyundai-BN7i-2024-in': ['Hyundai', 'Accent / Verna', 'All New Accent BN7i (desde 2024) · manual del Verna, en inglés'],
   'mazda-bt50-2018': ['Mazda', 'BT-50', 'BT-50 (2017-2018) · manual global de Mazda'],
   'mazda-cx5-8hd7': ['Mazda', 'CX-5', 'CX-5 segunda generación (2018) · manual global de Mazda'],
   'mg-zs-ec': ['MG', 'ZS', 'ZS 1.5 · manual de MG Ecuador'],

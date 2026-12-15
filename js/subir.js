@@ -152,10 +152,10 @@ export async function montarDiagrama(cont, d, ctx) {
     <div id="archivos"><p class="cargando">Cargando…</p></div>
     ${d.notas ? `<div class="tarjeta">${esc(d.notas)}</div>` : ''}
     ${d.vin ? `<p class="fuente">VIN <span class="vin-txt">${esc(d.vin)}</span></p>` : ''}
-    <h2>Circuito interactivo</h2>
-    <p class="sub">Dibuja el circuito con este diagrama a la vista. Después, al tocar un cable se ve su recorrido.</p>
+    <h2>${ctx.circuitos.length > 1 ? `${ctx.circuitos.length} circuitos interactivos` : 'Circuito interactivo'}</h2>
+    <p class="sub">${ctx.circuitos.length ? 'Abre uno y toca un cable para ver su recorrido.' : 'Dibuja el circuito con este diagrama a la vista. Después, al tocar un cable se ve su recorrido.'}</p>
     ${ctx.circuitos.length ? `<div class="lista">${ctx.circuitos.map(ctx.itemLevantado).join('')}</div>` : ''}
-    <div class="botones"><a class="boton acento" href="#/mis/nuevo?diagrama=${esc(d.id)}">Dibujar circuito</a></div>
+    <div class="botones"><a class="boton acento" href="#/mis/nuevo?diagrama=${esc(d.id)}">${ctx.circuitos.length ? 'Dibujar otro circuito' : 'Dibujar circuito'}</a></div>
     <h2>Opciones</h2>
     <div class="botones"><a class="boton claro" href="#/diag/${esc(d.id)}/editar">Editar datos o páginas</a>
       <button type="button" class="boton claro" data-exp>Exportar</button>

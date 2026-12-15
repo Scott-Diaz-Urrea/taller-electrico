@@ -444,10 +444,12 @@ function vistaModelo(s, sub) {
       <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`,
     ficha: () => '<div id="ficha-auto"></div>',
     falla: () => `<div class="grandes">${grande('#/codigos?auto=' + slug(m), 'codigo', 'Buscar un código del escáner', 'Significado y qué revisar', 'principal')}</div>
-      <h2 class="grande-2">¿Qué sistema falla?</h2>
-      <div class="lista dos">${CIRCUITOS.map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`,
+      ${circuitos.length ? `<h2 class="grande-2">Circuitos de este vehículo</h2>
+      <div class="lista dos">${circuitos.map(c => itemLevantado(c, true)).join('')}</div>
+      <h2 class="grande-2">Circuitos generales</h2>` : '<h2 class="grande-2">¿Qué sistema falla?</h2>'}
+      <div class="lista dos">${CIRCUITOS.filter(c => !circuitos.some(x => x.base === c.id && x.diagnostico?.length)).map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`,
     diagramas: () => `<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
-      ${subidos.length + circuitos.length ? `<div class="lista">${circuitos.map(x => itemLevantado(x, true)).join('')}${subidos.map(x => itemDiagrama(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
+      ${subidos.length + circuitos.length ? `<div class="lista">${subidos.map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
       ${accionesDiagrama('?modelo=' + slug(m))}`,
   };
   app.innerHTML = `${bandaAuto(m, ver)}${cuerpo[ver]()}`;
@@ -813,7 +815,8 @@ function vistaMis() {
       let d; try { d = JSON.parse(texto); } catch { throw new Error('no es un archivo guardado desde esta app.'); }
       if (Array.isArray(d?.diagramas)) {
         const r = await importarDiagramas(d);
-        alert(`Listo: ${cuenta(r.nuevos, 'diagrama nuevo', 'diagramas nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.${r.omitidos ? ` ${cuenta(r.omitidos, 'ya estaba', 'ya estaban')}.` : ''}${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);
+        const rc = Array.isArray(d.circuitos) ? importar(texto) : null; // un paquete de vehículo trae los diagramas y sus circuitos ya dibujados
+        alert(`Listo: ${cuenta(r.nuevos, 'diagrama nuevo', 'diagramas nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.${r.omitidos ? ` ${cuenta(r.omitidos, 'ya estaba', 'ya estaban')}.` : ''}${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}${rc ? ` ${cuenta(rc.nuevos, 'circuito nuevo', 'circuitos nuevos')} y ${cuenta(rc.actualizados, 'actualizado', 'actualizados')}.` : ''}`);
       } else {
         const r = importar(texto);
         alert(`Listo: ${cuenta(r.nuevos, 'circuito nuevo', 'circuitos nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.`);
@@ -896,7 +899,7 @@ function vistaLevantado(id) {
     <details class="tarjeta"><summary>Lista de cables</summary>
       ${c.conexiones.map((x, i) => `<div class="cx"><span class="linea rol-${esc(x.rol)}"></span>${i + 1}. ${nombreDe(x.desde)} → ${nombreDe(x.hasta)}${textoCable(x) ? ` <b>${esc(textoCable(x))}</b>` : ''}${x.pinDesde || x.pinHasta ? ` <span class="fuente">pines ${esc((x.pinDesde || '?') + ' → ' + (x.pinHasta || '?'))}</span>` : ''}${x.nota ? ` <span class="fuente">${esc(x.nota)}</span>` : ''}</div>`).join('')}
     </details>
-    ${c.diagnostico?.length ? `<h2>Diagnóstico paso a paso</h2><p class="fuente">Copiado del circuito tipo; compáralo con lo que levantaste.</p><div id="diag"></div>` : ''}
+    ${c.diagnostico?.length ? `<h2>Diagnóstico paso a paso</h2><p class="fuente">Compara cada paso con lo que mides en el vehículo.</p><div id="diag"></div>` : ''}
     <details class="tarjeta"><summary>Más opciones</summary><div class="botones">
       <button type="button" class="boton claro" id="exp1">Exportar</button>
       <button type="button" class="boton claro" id="dup">Duplicar</button>

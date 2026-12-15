@@ -490,9 +490,9 @@ h2.sec small { margin-left: auto; color: var(--suave); font-weight: 700; font-si
 /* ---- Diagramas subidos (js/subir.js, js/hoja.js) ---- */
 .acceso.a4 .ic { background: linear-gradient(135deg, #8b5cf6, #5b21b6); }
 .chip.subido { background: #ede9fe; color: #4c1d95; }
-.subida input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.subida label.boton { position: relative; }
-.subida label.boton:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
+.subida input[type=file], #ficha input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.subida label.boton, #ficha label.boton { position: relative; }
+.subida label.boton:focus-within, #ficha label.boton:focus-within { outline: 3px solid var(--acento); outline-offset: 2px; }
 .subida [data-hojas] { display: grid; gap: 6px; margin-top: 8px; }
 .subida .fila-ed { border: 1px solid var(--linea); box-shadow: none; padding: 7px 9px; }
 .subida .fila-ed .txt { overflow-wrap: anywhere; }
@@ -514,3 +514,12 @@ h2.sec small { margin-left: auto; color: var(--suave); font-weight: 700; font-si
   main:has(.original) > #editor { grid-column: 2; min-width: 0; }
   .original .hoja-foto, .original .hoja-pdf { height: calc(100vh - 290px); }
 }
+
+/* foto de la ficha */
+#foto-estado { margin: 10px 0; font-weight: 700; color: #fff; }
+#foto-estado:empty { display: none; }
+#res .botones + .lista { margin-top: 14px; }
+#foto-ficha .hoja-foto { height: clamp(240px, 46vh, 460px); }
+#foto-vin { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em; font-size: 1.1rem; }
+.vin-dudas { font-family: ui-monospace, Consolas, monospace; font-size: 1.25rem; font-weight: 700; letter-spacing: .08em; margin: 4px 0 0; }
+.vin-dudas mark { background: #ffd54a; padding: 2px 1px; }

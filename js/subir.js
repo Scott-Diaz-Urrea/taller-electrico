@@ -143,26 +143,25 @@ export async function montarArchivos(cont, d) {
 }
 
 // ---------- ficha de un diagrama ----------
-// ctx: { slug, insignia, itemLevantado, circuitos, descargar }
+// ctx: { slug, itemLevantado, circuitos, descargar }
 export async function montarDiagrama(cont, d, ctx) {
   const auto = `${d.marca} ${d.modelo}`;
   cont.innerHTML = `
     <div class="migas"><a href="#/m/${ctx.slug(d)}/diagramas">‹ ${esc(auto)}</a></div>
-    <section class="ficha">${ctx.insignia(d.marca)}<div><p class="ficha-marca">${esc(auto)}</p><h1>${esc(d.titulo)}</h1>
-      <p class="ficha-sub">${esc([d.anios, d.motor, ORIGENES[d.origen]].filter(Boolean).join(' · '))}</p></div></section>
+    <header class="cabecera"><h1>${esc(d.titulo)}</h1><p>${esc([auto, d.anios, d.motor, ORIGENES[d.origen]].filter(Boolean).join(' · '))}</p></header>
     <div id="archivos"><p class="cargando">Cargando…</p></div>
     ${d.notas ? `<div class="tarjeta">${esc(d.notas)}</div>` : ''}
     ${d.vin ? `<p class="fuente">VIN <span class="vin-txt">${esc(d.vin)}</span></p>` : ''}
-    <h2>Pasarlo al formato de la app</h2>
-    <p class="sub">Arma el circuito con este diagrama a la vista: componentes, cables, colores y pines. Después se puede tocar un cable y ver su recorrido.</p>
+    <h2>Circuito interactivo</h2>
+    <p class="sub">Dibuja el circuito con este diagrama a la vista. Después, al tocar un cable se ve su recorrido.</p>
     ${ctx.circuitos.length ? `<div class="lista">${ctx.circuitos.map(ctx.itemLevantado).join('')}</div>` : ''}
-    <div class="botones"><a class="boton acento" href="#/mis/nuevo?diagrama=${esc(d.id)}">Armar un circuito</a></div>
+    <div class="botones"><a class="boton acento" href="#/mis/nuevo?diagrama=${esc(d.id)}">Dibujar circuito</a></div>
     <h2>Opciones</h2>
     <div class="botones"><a class="boton claro" href="#/diag/${esc(d.id)}/editar">Editar datos o páginas</a>
-      <button type="button" class="boton claro" data-exp>Guardar en archivo</button>
+      <button type="button" class="boton claro" data-exp>Exportar</button>
       <button type="button" class="boton claro" data-comp hidden>Compartir</button>
       <button type="button" class="boton mal" data-borrar>Borrar</button></div>
-    <p class="fuente">Está solo en este equipo. "Guardar en archivo" crea un archivo con los datos y las páginas, para abrirlo en otro equipo desde Mi taller.</p>`;
+    <p class="fuente">Está solo en este equipo. "Exportar" crea un archivo con los datos y las páginas, para importarlo en otro equipo desde Guardados.</p>`;
   const raiz = cont.querySelector('#archivos');
   const comp = cont.querySelector('[data-comp]');
   cont.querySelector('[data-exp]').addEventListener('click', async ev => {

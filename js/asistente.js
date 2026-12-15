@@ -15,15 +15,15 @@ const QUE = {
   valvula: { txt: 'Solenoide o válvula', tipo: 'solenoide', uno: 'Solenoide', nombre: 'Solenoide', rele: false },
 };
 const PREGUNTAS = [
-  ['que', '¿Qué quieres hacer funcionar?', Object.entries(QUE).map(([k, v]) => [k, v.txt])],
-  ['n', '¿Cuántos son?', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]],
-  ['rele', '¿Lleva relé?', [['si', 'Sí'], ['no', 'No'], ['nose', 'No sé']]],
-  ['manda', '¿Quién lo enciende?', [['interruptor', 'Un interruptor o botón'], ['contacto', 'Solo la llave de contacto'], ['modulo', 'Un módulo (computador, BCM)']]],
-  ['corta', '¿Qué corta?', [['positivo', 'El positivo'], ['masa', 'La masa'], ['nose', 'No sé']]],
-  ['alim', '¿Cuándo tiene corriente?', [['siempre', 'Siempre'], ['contacto', 'Solo con el contacto puesto']]],
+  ['que', '¿Qué componente alimenta el circuito?', Object.entries(QUE).map(([k, v]) => [k, v.txt])],
+  ['n', '¿Cuántos componentes son?', [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]],
+  ['rele', '¿El circuito lleva relé?', [['si', 'Sí'], ['no', 'No'], ['nose', 'No lo sé']]],
+  ['manda', '¿Cómo se acciona?', [['interruptor', 'Interruptor o pulsador'], ['contacto', 'Directo con la llave de contacto'], ['modulo', 'Módulo electrónico (ECU, BCM)']]],
+  ['corta', '¿Qué línea interrumpe el accionamiento?', [['positivo', 'Positivo'], ['masa', 'Masa'], ['nose', 'No lo sé']]],
+  ['alim', '¿Cuándo tiene alimentación?', [['siempre', 'Siempre'], ['contacto', 'Solo con el contacto puesto']]],
 ];
 const AYUDA = {
-  rele: 'El relé es el cubo enchufado en la caja de fusibles que hace clic al activarse.',
+  rele: 'El relé va enchufado en la caja de fusibles y se oye al activarse.',
   corta: 'Si corta la masa, al consumo le llegan 12 V aunque esté apagado.',
 };
 const conRele = r => r.rele === 'si' || (r.rele === 'nose' && QUE[r.que].rele);
@@ -70,20 +70,20 @@ export function montarAsistente(cont, crear) {
     const ps = lista();
     if (paso >= ps.length) return final(ps.length);
     const [k, t, ops] = ps[paso];
-    cont.innerHTML = `<div class="avance" role="progressbar" aria-valuemin="1" aria-valuemax="${ps.length}" aria-valuenow="${paso + 1}" aria-label="Pregunta ${paso + 1} de ${ps.length}">${ps.map((_, i) => `<i class="${i <= paso ? 'si' : ''}"></i>`).join('')}</div>
-      <h1 class="pregunta-1" tabindex="-1">${esc(t)}</h1>
+    cont.innerHTML = `<p class="avance-txt">Paso ${paso + 1} de ${ps.length}</p><div class="avance" role="progressbar" aria-valuemin="1" aria-valuemax="${ps.length}" aria-valuenow="${paso + 1}" aria-label="Avance"><i style="width:${100 * (paso + 1) / ps.length}%"></i></div>
+      <h1 tabindex="-1">${esc(t)}</h1>
       ${AYUDA[k] ? `<p class="sub">${esc(AYUDA[k])}</p>` : ''}
-      <div class="grandes ${k === 'n' ? 'numeros' : ''}">${ops.map(([v, txt]) => `<button type="button" class="grande ${r[k] === v ? 'principal' : ''}" data-v="${v}"><span><b>${esc(txt)}</b></span>${k === 'n' ? '' : '<i aria-hidden="true">›</i>'}</button>`).join('')}</div>
+      <div class="grandes ${k === 'n' ? 'numeros' : ''}">${ops.map(([v, txt]) => `<button type="button" class="grande ${r[k] === v ? 'principal' : ''}" data-v="${v}"><span><b>${esc(txt)}</b></span></button>`).join('')}</div>
       ${paso ? '<div class="botones"><button type="button" class="boton claro" data-atras>‹ Atrás</button></div>' : ''}`;
     cont.querySelector('h1').focus({ preventScroll: true });
   };
   const final = () => {
     const c = armarCircuito(r), notas = [];
-    if (r.rele === 'nose') notas.push(conRele(r) ? 'Lo dibujé con relé, que es lo más común en este tipo de consumo. Compruébalo en la caja de fusibles.' : 'Lo dibujé sin relé, que es lo más común en este tipo de consumo. Compruébalo en el auto.');
-    if (r.corta === 'nose' && r.manda !== 'contacto') notas.push('Lo dibujé cortando el positivo. Para saberlo, mide con todo apagado: si al consumo le llegan 12 V, corta la masa.');
-    cont.innerHTML = `<h1 class="pregunta-1" tabindex="-1">Así queda</h1><div class="solo-hoja"></div>
+    if (r.rele === 'nose') notas.push(conRele(r) ? 'Se incluyó un relé, que es lo habitual en este tipo de consumo. Compruébalo en la caja de fusibles.' : 'Se dibujó sin relé, que es lo habitual en este tipo de consumo. Compruébalo en el auto.');
+    if (r.corta === 'nose' && r.manda !== 'contacto') notas.push('Se dibujó interrumpiendo el positivo. Para comprobarlo, mide con todo apagado: si al consumo le llegan 12 V, corta la masa.');
+    cont.innerHTML = `<h1 tabindex="-1">Circuito propuesto</h1><div class="solo-hoja"></div>
       ${notas.map(n => `<p class="aviso">${esc(n)}</p>`).join('')}
-      <p class="fuente">Es una base general, no el diagrama de un auto. Ahora la corriges tocando el dibujo.</p>
+      <p class="fuente">Es una base general, no el diagrama de un vehículo. Se corrige en el editor.</p>
       <div class="botones"><button type="button" class="boton acento" data-usar>Usar este circuito</button><button type="button" class="boton claro" data-atras>‹ Atrás</button></div>`;
     crearVisor(cont.querySelector('.solo-hoja'), [c], { titulo: c.nombre, cajetin: ['Base general del asistente', 'No corresponde a un vehículo real'] });
     cont.querySelector('h1').focus({ preventScroll: true });

@@ -1,0 +1,4 @@
+System Voltage Low=>Voltaje del sistema de 12 V: bajo
+System Voltage High=>Voltaje del sistema de 12 V: alto
+System Voltage Unstable=>Voltaje del sistema de 12 V: inestable
+System Voltage=>Voltaje del sistema de 12 V: falla

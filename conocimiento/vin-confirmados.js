@@ -11,6 +11,8 @@ export const PREFIJO_LARGO = 8;
 
 export const VIN_CONFIRMADOS = [
   { prefijo: 'MALA741C', marca: 'Hyundai', modelo: 'Grand i10', ejemplo: 'MALA741C·HM······ (año 2017)', fuente: 'Confirmado con el padrón de un auto del taller, 2026-12-14' },
+  { prefijo: 'KMHCT41U', marca: 'Hyundai', modelo: 'Accent / Verna', ejemplo: 'KMHCT41U·LU······ (año 2020, Accent RB 1.6 CRDi)', fuente: 'Confirmado con la ficha vehicular de un auto del taller, 2026-12-15',
+    nota: 'Este VIN es de un Accent RB, la generación anterior. La tabla de fusibles que tiene la app es del All New Accent BN7i (desde 2024): no sirve para este auto. Usa la tapa de su caja de fusibles.' },
 ];
 
 const CLAVE = 'taller_vin_confirmados_v1';

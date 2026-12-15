@@ -3,7 +3,7 @@
 // los datos medidos en el auto:
 //   componente: { id, tipo, nombre, codigo?, amperes?, ubicacion? }
 //   conexion:   { desde, hasta, rol, color?, franja?, seccion?, pinDesde?, pinHasta?, nota? }
-//   circuito:   { id, nombre, desc, vehiculo:{marca, modelo, anio, vin}, base?,
+//   circuito:   { id, nombre, desc, vehiculo:{marca, modelo, anio, vin}, base?, diagrama? (id del subido),
 //                 componentes, conexiones, diagnostico, variantes, creado, modificado }
 // Cada registro lleva id único y fecha de modificación para poder sincronizarlo
 // más adelante con una base de datos en la nube.
@@ -42,7 +42,7 @@ export function duplicar(id) {
 export function borrar(id) { escribir(leer().filter(c => c.id !== id)); }
 
 // Circuito nuevo: en blanco (batería y masa ya puestas) o copiado de un circuito tipo.
-export function crear({ desde, vehiculo } = {}) {
+export function crear({ desde, vehiculo, diagrama } = {}) {
   const ahora = new Date().toISOString();
   const base = desde ? CIRCUITOS.find(c => c.id === desde) : null;
   const c = base ? {
@@ -54,7 +54,7 @@ export function crear({ desde, vehiculo } = {}) {
     componentes: [{ id: 'bat', tipo: 'bateria', nombre: 'Batería' }, { id: 'masa', tipo: 'masa', nombre: 'Masa' }],
     conexiones: [{ desde: 'masa.masa', hasta: 'bat.-', rol: 'masa' }], diagnostico: [], variantes: [],
   };
-  return guardar({ id: nuevoId(), ...c, vehiculo: { marca: '', modelo: '', anio: '', vin: '', ...(vehiculo || {}) }, creado: ahora });
+  return guardar({ id: nuevoId(), ...c, vehiculo: { marca: '', modelo: '', anio: '', vin: '', ...(vehiculo || {}) }, ...(diagrama ? { diagrama } : {}), creado: ahora });
 }
 
 export function idLibre(c, tipo) {

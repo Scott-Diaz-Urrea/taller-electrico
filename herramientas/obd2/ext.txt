@@ -1,0 +1,16 @@
+P0148=>Entrega de combustible: falla
+P0149=>Sincronización de la inyección: falla
+P0298=>Aceite del motor: sobretemperatura
+P0316=>Falla de encendido (misfire) detectada en la partida (primeras 1.000 revoluciones)
+P0317=>Detección de camino irregular: sensor o dato no presente
+P0363=>Falla de encendido (misfire): se cortó la inyección del cilindro por protección
+P0574=>Control crucero: velocidad del vehículo demasiado alta
+P0578=>Mandos del control crucero, entrada A: se queda pegada
+P0585=>Mandos del control crucero, entradas A y B: lecturas que no concuerdan
+P0590=>Mandos del control crucero, entrada B: se queda pegada
+P0644=>Comunicación con la pantalla del conductor: falla en el circuito
+P0683=>Comunicación entre el módulo de precalentamiento y el computador: falla en el circuito
+P0684=>Comunicación entre el módulo de precalentamiento y el computador: fuera de rango
+P0818=>Interruptor de desconexión de la transmisión: falla en el circuito
+U3003=>Voltaje de la batería: falla
+U3006=>Alimentación A del módulo de control: circuito abierto o con falla

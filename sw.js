@@ -1,12 +1,12 @@
 // Service worker de Taller Eléctrico: red primero con copia de respaldo, así las
 // actualizaciones llegan solas y sin señal (el taller no siempre tiene) se usa lo último guardado.
-const VERSION = 'te-v21';
+const VERSION = 'te-v22';
 const LETRAS = 'te-letras'; // aparte, para no perderlas en cada versión
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js',
   'conocimiento/formato.js', 'conocimiento/modelos.js', 'conocimiento/circuitos.js',
   'conocimiento/componentes.js', 'conocimiento/mediciones.js', 'conocimiento/normas.js', 'js/diagrama.js', 'js/escaner.js', 'conocimiento/vin.js', 'js/nhtsa.js', 'conocimiento/vin-confirmados.js', 'js/levantados.js', 'js/editor.js', 'js/electrico.js', 'js/asistente.js', 'js/distribucion.js', 'js/diagramas.js', 'js/subir.js', 'js/hoja.js', 'js/leer-foto.js', 'conocimiento/ficha.js', 'conocimiento/vin-modelos.js',
-  'icons/icon-192.png', 'icons/logo.png', 'datos/fusibles.json',
+  'icons/icon-192.png', 'icons/logo.png', 'datos/fusibles.json', 'datos/obd2.json', 'conocimiento/codigos.js', 'conocimiento/fichas.js',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

@@ -47,7 +47,9 @@ const INTERNO = {
   alternador: [['D+', 'masa']],
   modulo: [['alimentación', 'masa'], ['entradas', 'masa'], ['salidas', 'masa']],
 };
-const PIN_RELE = { '86': ['arriba', 0], '30': ['arriba', 1], '85': ['abajo', 0], '87': ['abajo', 1], '87a': ['abajo', 1] };
+const PIN_RELE = { '86': ['arriba', 0], '30': ['arriba', 1], '85': ['abajo', 0], '87': ['abajo', 1], '87a': ['abajo', 2] };
+// al editar se muestran también los pines sin cable; estos van abajo
+const PIN_ABAJO = new Set(['salida', 'salidas', '1', '2', '-', 'masa', 'red', 'cátodo']);
 const ROL = { potencia: 'Potencia', mando: 'Mando', masa: 'Masa' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -55,7 +57,7 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 // ===================================================================
 // 1. Modelo y disposición
 // ===================================================================
-function armar(circuitos) {
+function armar(circuitos, pinesDe) {
   const comps = [];            // {gid, ci, id, tipo, nombre, codigo, rango, x, y, pines:{pin:{lado,col}} }
   const porGid = {};
   const cables = [];           // {n, a, pa, b, pb, rol, refs:[{ci,k}], pts}
@@ -109,6 +111,16 @@ function armar(circuitos) {
       if (rango[u] !== undefined && rango[v] === undefined && v !== BAT) { rango[v] = rango[u] + 1; cambio = true; }
     }
   }
+  // lo que todavía no llega a la batería (a medio dibujar) se ordena desde su propio comienzo
+  const solos = new Set(comps.filter(c => rango[c.gid] === undefined).map(c => c.gid));
+  if (solos.size) {
+    const ds = dir.filter(w => solos.has(w.a) && solos.has(w.b) && w.a !== w.b);
+    solos.forEach(g => { rango[g] = 1; });
+    for (let it = 0, cambio = true; cambio && it < solos.size; it++) {
+      cambio = false;
+      for (const w of ds) if (rango[w.a] + 1 > rango[w.b] && rango[w.a] < comps.length) { rango[w.b] = rango[w.a] + 1; cambio = true; }
+    }
+  }
   comps.forEach(c => { c.rango = Math.max(1, rango[c.gid] ?? 1); });
   const maxR = Math.max(1, ...comps.map(c => c.rango));
   const rangoDe = g => g === BAT ? 0 : g === MASA ? maxR + 1 : porGid[g].rango;
@@ -121,9 +133,18 @@ function armar(circuitos) {
     const lado = otro === MASA ? 'abajo' : rangoDe(otro) < c.rango ? 'arriba' : 'abajo';
     c.pines[p] = { lado };
   }
+  if (pinesDe) for (const c of comps) {
+    const todos = pinesDe(c.tipo), puestos = { ...c.pines };
+    c.pines = {};
+    for (const p of todos) {
+      const otro = todos.length === 2 && !CAJA.has(c.tipo) && puestos[todos.find(x => x !== p)];
+      c.pines[p] = puestos[p] || (c.tipo === 'rele' ? { lado: PIN_RELE[p][0], col: PIN_RELE[p][1] }
+        : { lado: otro ? (otro.lado === 'arriba' ? 'abajo' : 'arriba') : PIN_ABAJO.has(p) ? 'abajo' : 'arriba' });
+    }
+  }
   for (const c of comps) {
     c.caja = CAJA.has(c.tipo);
-    if (c.tipo === 'rele') { c.cols = 2; continue; }
+    if (c.tipo === 'rele') { c.cols = c.pines['87a'] ? 3 : 2; continue; }
     const arr = Object.entries(c.pines).filter(([, v]) => v.lado === 'arriba').map(([p]) => p);
     const ab = Object.entries(c.pines).filter(([, v]) => v.lado === 'abajo').map(([p]) => p);
     const deBat = p => cables.some(w => (w.a === c.gid && w.pa === p && w.b === BAT) || (w.b === c.gid && w.pb === p && w.a === BAT));
@@ -327,7 +348,10 @@ function simboloCaja(g, c) {
     const x0 = px(0), x1 = px(1);
     el('line', { x1: x0, y1: 6, x2: x0, y2: 22 }, g); el('rect', { x: x0 - 6, y: 22, width: 12, height: 26, class: 'bobina' }, g); el('line', { x1: x0, y1: 48, x2: x0, y2: H - 6 }, g);
     el('line', { x1: x1, y1: 6, x2: x1, y2: 24 }, g); el('line', { x1: x1, y1: 46, x2: x1, y2: H - 6 }, g);
-    el('line', { x1: x1, y1: 46, x2: x1 - 9, y2: 26 }, g);
+    if (c.pines['87a']) { // en reposo el 30 queda unido al 87a
+      el('path', { d: `M${px(2)},${H - 6} V53 H${x1 + 13} V46` }, g);
+      el('line', { x1, y1: 24, x2: x1 + 12, y2: 46 }, g);
+    } else el('line', { x1: x1, y1: 46, x2: x1 - 9, y2: 26 }, g);
     el('line', { x1: x0 + 6, y1: 35, x2: x1 - 5, y2: 35, class: 'fino' }, g);
   } else if (c.tipo === 'conmutador') {
     const cx = w / 2, cy = H / 2;
@@ -344,7 +368,19 @@ function simboloCaja(g, c) {
   return w;
 }
 
-function dibujar(mod, titulo, cajetin) {
+// Símbolo suelto, para botones y listas.
+export function icono(tipo) {
+  const svg = el('svg', { viewBox: '-38 -38 76 76', class: 'ico-simb', 'aria-hidden': 'true' });
+  if (CAJA.has(tipo)) {
+    const pines = tipo === 'rele' ? { 86: { lado: 'arriba', col: 0 }, 30: { lado: 'arriba', col: 1 }, 85: { lado: 'abajo', col: 0 }, 87: { lado: 'abajo', col: 1 } } : {};
+    const cols = tipo === 'rele' ? 2 : 1, an = 28 + (cols - 1) * COL + 28, k = 64 / Math.max(an, H);
+    simboloCaja(el('g', { transform: `scale(${k}) translate(${-an / 2},${-H / 2})` }, svg), { tipo, pines, cols });
+  } else if (tipo === 'masa') for (const [x, y] of [[16, -4], [10, 4], [4, 12]]) el('line', { x1: -x, x2: x, y1: y, y2: y }, svg) && (x === 16 && el('line', { x1: 0, x2: 0, y1: -26, y2: -4 }, svg));
+  else simboloLinea(svg, tipo);
+  return svg.outerHTML;
+}
+
+function dibujar(mod, titulo, cajetin, editando) {
   const { comps, cables, yBus, yMasa, yBat, xBat, anchoHoja, altoHoja } = mod;
   const svg = el('svg', { viewBox: `0 0 ${anchoHoja} ${altoHoja}`, class: 'esquema-svg', role: 'img', 'aria-label': 'Esquema eléctrico' });
   const raiz = el('g', { class: 'raiz' }, svg);
@@ -383,6 +419,7 @@ function dibujar(mod, titulo, cajetin) {
   const capaHalo = el('g', { class: 'halos' }, raiz);
   const capaCables = el('g', { class: 'cables' }, raiz);
   const capaComp = el('g', { class: 'componentes' }, raiz);
+  if (editando) { xsBus.push(cx0 - 14); xsMasa.push(cx0 - 14); }
   texto(capaComp, 'Barra B+ de batería, 12 V (30)', xBat + 6, yBus - 8, 'etq-barra');
   el('line', { x1: xBat, y1: yBus, x2: Math.max(xBat, ...xsBus), y2: yBus, class: 'barra barra-pos' }, capaCables);
   el('line', { x1: xBat, y1: yMasa, x2: Math.max(xBat, ...xsMasa), y2: yMasa, class: 'barra barra-masa' }, capaCables);
@@ -430,6 +467,7 @@ function dibujar(mod, titulo, cajetin) {
       }
     }
   }
+  if (editando) { xsBus.pop(); xsMasa.pop(); }
   for (const x of xsMasa) if (x !== xBat) el('circle', { cx: x, cy: yMasa, r: 3.4, class: 'union' }, capaCables);
   for (const x of xsBus) if (x !== xBat) el('circle', { cx: x, cy: yBus, r: 3.4, class: 'union' }, capaCables);
 
@@ -465,6 +503,23 @@ function dibujar(mod, titulo, cajetin) {
     nodosComp[c.gid] = g;
     coordDe[c.gid] = coord(c.x + 22, c.y + H / 2);
   }
+  // ---- al editar: cada pin y las dos barras se pueden tocar ----
+  if (editando) {
+    const capaPin = el('g', { class: 'pines' }, raiz);
+    const largo = Math.max(cx0 - 14, ...xsBus, ...xsMasa);
+    for (const [pin, yy, nm] of [['BAT.+', yBus, 'Barra de positivo'], ['MASA.masa', yMasa, 'Barra de masa']]) {
+      const b = el('g', { class: 'pin barra-toque', 'data-pin': pin, tabindex: 0, role: 'button', 'aria-label': nm }, capaPin);
+      el('line', { x1: xBat, x2: largo, y1: yy, y2: yy, class: 'pin-hit' }, b); el('line', { x1: xBat, x2: largo, y1: yy, y2: yy, class: 'pin-linea' }, b);
+    }
+    const punto = (pin, x, y, nm) => {
+      const usado = cables.some(w => w.a + '.' + w.pa === pin || w.b + '.' + w.pb === pin);
+      const g = el('g', { class: 'pin' + (usado ? ' usado' : ''), 'data-pin': pin, tabindex: 0, role: 'button', 'aria-label': nm }, capaPin);
+      el('circle', { cx: x, cy: y, r: 20, class: 'pin-hit' }, g); el('circle', { cx: x, cy: y, r: 6.5, class: 'pin-punto' }, g);
+    };
+    punto('BAT.+', xBat, yBat - 26, 'Batería, positivo'); punto('BAT.-', xBat, yBat + 26, 'Batería, negativo');
+    for (const c of comps) for (const [p, v] of Object.entries(c.pines))
+      punto(c.gid + '.' + p, c.x + (c.caja ? 28 + (v.col ?? 0) * COL : 22), v.lado === 'arriba' ? c.y : c.y + H, `${c.codigo} ${c.nombre}, pin ${p}`);
+  }
   return { svg, raiz, nodosCable, nodosComp, coordDe };
 }
 
@@ -472,13 +527,15 @@ function dibujar(mod, titulo, cajetin) {
 // 3. Visor: hoja + panel + interacción
 // ===================================================================
 export function crearVisor(cont, circuitos, opciones = {}) {
-  const mod = armar(circuitos);
+  const ed = opciones.edicion; // { pinesDe, tocar({pin|comp|cable}), vista }: dibujar tocando (js/editor.js)
+  const mod = armar(circuitos, ed?.pinesDe);
   const titulo = opciones.titulo || (circuitos.length === 1 ? circuitos[0].nombre : 'Circuitos tipo');
-  const { svg, raiz, nodosCable, nodosComp, coordDe } = dibujar(mod, titulo, opciones.cajetin);
+  const { svg, raiz, nodosCable, nodosComp, coordDe } = dibujar(mod, titulo, opciones.cajetin, !!ed);
   const { comps, porGid, cables, rangoDe } = mod;
   const varios = circuitos.length > 1;
 
   cont.classList.add('visor');
+  cont.classList.toggle('editando', !!ed);
   cont.innerHTML = `
     <div class="visor-hoja"><div class="visor-zoom">
       <button type="button" data-z="+" aria-label="Acercar">+</button>
@@ -631,7 +688,7 @@ export function crearVisor(cont, circuitos, opciones = {}) {
   const vb0 = svg.viewBox.baseVal, W0 = vb0.width, H0 = vb0.height;
   const v = { x: 0, y: 0, w: W0, h: H0 };
   // una hoja angosta (un solo circuito) toma su propio alto en vez de uno fijo
-  if (W0 / H0 <= 1.6) { svg.style.height = 'auto'; svg.style.aspectRatio = `${W0} / ${H0}`; svg.style.maxHeight = '80vh'; }
+  if (!ed && W0 / H0 <= 1.6) { svg.style.height = 'auto'; svg.style.aspectRatio = `${W0} / ${H0}`; svg.style.maxHeight = '80vh'; }
   const aspecto = () => { const r = svg.getBoundingClientRect(); return r.width && r.height ? r.width / r.height : W0 / H0; };
   const limitar = () => {
     const A = aspecto(), maxW = A > W0 / H0 ? H0 * A : W0; // nunca más grande que "ver todo"
@@ -668,9 +725,20 @@ export function crearVisor(cont, circuitos, opciones = {}) {
     const x1 = Math.min(...xs), x2 = Math.max(...xs) + SLOT;
     v.x = (x1 + x2) / 2 - v.w / 2; limitar(); aplicar();
   };
-  const inicial = () => { (aspecto() < 1.3 && W0 / H0 > 1.6 ? llenarAlto() : verTodo()); irACircuito(st.ci); };
-  requestAnimationFrame(inicial);
-  window.addEventListener('resize', () => { if (svg.isConnected) inicial(); });
+  const inicial = () => {
+    if (ed) { // al editar los pines tienen que quedar de un tamaño que se pueda tocar
+      const r = svg.getBoundingClientRect(); if (!r.width) return;
+      v.w = ed.vista?.w || Math.min(r.width / Math.min(1.25, Math.max(.85, Math.min(r.width / W0, r.height / H0))), Math.max(W0, H0 * aspecto()));
+      v.h = v.w / aspecto(); v.x = ed.vista?.x ?? 0; v.y = ed.vista?.y ?? 0; ed.vista = null; limitar(); aplicar();
+      return;
+    }
+    (aspecto() < 1.3 && W0 / H0 > 1.6 ? llenarAlto() : verTodo()); irACircuito(st.ci); };
+  if (ed) inicial(); else requestAnimationFrame(inicial);
+  const alCambiar = () => {
+    if (!svg.isConnected) { window.removeEventListener('resize', alCambiar); return; }
+    if (ed) { v.h = v.w / aspecto(); limitar(); aplicar(); } else inicial();
+  };
+  window.addEventListener('resize', alCambiar);
   cont.querySelector('.visor-zoom').addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.z === '+') escalar(1.4); else if (b.dataset.z === '-') escalar(1 / 1.4); else verTodo();
@@ -704,9 +772,23 @@ export function crearVisor(cont, circuitos, opciones = {}) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => svg.addEventListener(t, soltar));
 
   // ---------- tocar en la hoja ----------
+  const refLocal = g => { // 'BAT.+', 'MASA.masa' o '0:fus1.entrada' -> pin del circuito
+    const [id, p] = g.split('.');
+    const t = id === 'BAT' ? 'bateria' : id === 'MASA' ? 'masa' : null;
+    const k = t ? circuitos[0].componentes.find(x => x.tipo === t)?.id : id.replace(/^\d+:/, '');
+    return k ? (p ? k + '.' + p : k) : null;
+  };
+  const tocado = t => {
+    const p = t.closest('.pin'), k = t.closest('.comp'), w = t.closest('.cable');
+    if (p) return { pin: refLocal(p.dataset.pin), masa: p.dataset.pin === 'MASA.masa' };
+    if (k) return { comp: refLocal(k.dataset.gid) };
+    if (w) return { cable: cables[+w.dataset.n].refs[0].k };
+    return {};
+  };
   svg.addEventListener('click', ev => {
     if (movido) { movido = false; return; }
     const gc = ev.target.closest('.cable'), gk = ev.target.closest('.comp');
+    if (ed) { ed.tocar(tocado(ev.target)); return; }
     if (gk) st.sel = st.sel?.gid === gk.dataset.gid ? null : { tipo: 'comp', gid: gk.dataset.gid };
     else if (gc) st.sel = st.sel?.tipo === 'cable' && st.sel.n === +gc.dataset.n ? null : { tipo: 'cable', n: +gc.dataset.n };
     else st.sel = null;
@@ -718,10 +800,27 @@ export function crearVisor(cont, circuitos, opciones = {}) {
     pintar();
   });
   svg.addEventListener('keydown', ev => {
+    if (ed) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ed.tocar(tocado(ev.target)); } return; }
     const gk = ev.target.closest?.('.comp');
     if (gk && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); st.sel = { tipo: 'comp', gid: gk.dataset.gid }; pintar(); }
   });
 
+  if (ed) return {
+    vista: () => ({ x: v.x, y: v.y, w: v.w }),
+    // resalta lo elegido: { pin, comp, cable }
+    marcar(s = {}) {
+      svg.classList.toggle('uniendo', !!s.pin);
+      svg.querySelectorAll('.pin').forEach(p => p.classList.toggle('desde', !!s.pin && refLocal(p.dataset.pin) === s.pin));
+      nodosCable.forEach((nc, n) => { const si = s.cable !== undefined && cables[n].refs.some(r => r.k === s.cable); nc?.halo.classList.toggle('rosado', si); });
+      for (const [g, nodo] of Object.entries(nodosComp)) nodo.classList.toggle('elegido', !!s.comp && refLocal(g) === s.comp);
+    },
+    centrar(id) { // solo mueve la hoja si no se ve
+      const gid = Object.keys(nodosComp).find(g => refLocal(g) === id), n = nodosComp[gid]; if (!n) return;
+      const [x, y] = n.getAttribute('transform').match(/[-\d.]+/g).map(Number);
+      if (x > v.x + 10 && x + 110 < v.x + v.w && y > v.y && y + H < v.y + v.h) return;
+      v.x = x + 60 - v.w / 2; v.y = y + H / 2 - v.h / 2; limitar(); aplicar();
+    },
+  };
   pintar();
   return { elegirCircuito(ci) { st.ci = ci; st.sel = null; pintar(); } };
 }

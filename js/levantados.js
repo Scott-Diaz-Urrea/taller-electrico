@@ -42,10 +42,11 @@ export function duplicar(id) {
 export function borrar(id) { escribir(leer().filter(c => c.id !== id)); }
 
 // Circuito nuevo: en blanco (batería y masa ya puestas) o copiado de un circuito tipo.
-export function crear({ desde, vehiculo, diagrama } = {}) {
+// `partes`: circuito ya armado por el asistente.
+export function crear({ desde, vehiculo, diagrama, partes } = {}) {
   const ahora = new Date().toISOString();
   const base = desde ? CIRCUITOS.find(c => c.id === desde) : null;
-  const c = base ? {
+  const c = partes ? { nombre: partes.nombre, desc: '', componentes: partes.componentes, conexiones: partes.conexiones, diagnostico: [], variantes: [] } : base ? {
     nombre: base.nombre, desc: base.desc, base: base.id,
     componentes: copia(base.componentes), conexiones: copia(base.conexiones),
     diagnostico: copia(base.diagnostico || []), variantes: copia(base.variantes || []),

@@ -1,19 +1,22 @@
-// Herramienta para levantar un circuito en el auto: se anotan los componentes
-// (con su código y amperaje) y cada cable (de qué pin a qué pin, color, sección
-// y pin del conector). Cada cambio se guarda en el equipo y el esquema se
-// vuelve a dibujar abajo con el mismo formato de hoja que los circuitos tipo.
-import { COMPONENTES, CATEGORIAS } from '../conocimiento/componentes.js';
+// Pantalla de trabajo para dibujar un circuito tocándolo: se toca un punto y después otro, y
+// queda el cable. El dibujo ocupa la pantalla y abajo hay siempre los mismos cuatro botones;
+// todo lo demás aparece en una sola hoja, de a una cosa. Cada cambio se guarda solo y se puede
+// deshacer. La app ordena el dibujo: nadie tiene que mover piezas.
+import { COMPONENTES } from '../conocimiento/componentes.js';
 import { COLORES_CABLE, SECCIONES_METRICAS } from '../conocimiento/normas.js';
 import { MODELOS_TOP } from '../conocimiento/modelos.js';
-import { crearVisor, textoCable } from './diagrama.js';
-import { guardar, revisar, idLibre, pinesDe, TIPOS_EDITOR } from './levantados.js';
+import { crearVisor, textoCable, icono } from './diagrama.js';
+import { guardar, idLibre, pinesDe, TIPOS_EDITOR } from './levantados.js';
+import { orientar, unir, rolesAuto, revisarDiseno, insertar, EN_LINEA } from './electrico.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const numCL = n => String(n).replace('.', ',');
 const NOMBRE_TIPO = Object.fromEntries(COMPONENTES.map(c => [c.id, c.nombre]));
-const ROLES = { potencia: 'Potencia (corriente de trabajo)', mando: 'Mando (señal o bobina de relé)', masa: 'Masa' };
+const CORTO = { modulo: 'Módulo', sensor_temperatura: 'Sensor temp.', motor: 'Motor', motor_partida: 'M. de partida', led: 'LED', masa: 'Otra masa' };
+const FRECUENTES = ['fusible', 'interruptor', 'rele', 'ampolleta', 'motor', 'bocina'];
+const ROLES = { potencia: 'Potencia', mando: 'Mando', masa: 'Masa' };
 const AMPERAJES = [2, 3, 4, 5, 7.5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 100, 120, 125, 150];
-const PIN_TXT = { entrada: 'entrada', salida: 'salida', '+': '+', '-': '−', masa: 'masa' };
+const PIN_TXT = { '-': '−', masa: 'masa' };
 
 export const cajetinDe = c => {
   const v = c.vehiculo || {};
@@ -22,206 +25,250 @@ export const cajetinDe = c => {
 };
 
 export function montarEditor(cont, c) {
-  const st = { comp: null, cable: null }; // índice en edición (o 'nuevo')
-  const nombreComp = id => { const k = c.componentes.find(x => x.id === id); return k ? (k.codigo ? k.codigo + ' ' : '') + k.nombre : id; };
-  const ext = s => { const [id, p] = String(s).split('.'); return `${esc(nombreComp(id))} <span class="chip">${esc(PIN_TXT[p] ?? p)}</span>`; };
-  const opcionesModelo = () => {
-    const v = c.vehiculo || {};
-    const actual = MODELOS_TOP.find(m => m.marca === v.marca && m.modelo === v.modelo);
-    return `<option value="">Sin indicar</option>${[...MODELOS_TOP].sort((a, b) => (a.marca + a.modelo).localeCompare(b.marca + b.modelo))
-      .map(m => `<option value="${esc(m.marca + '|' + m.modelo)}" ${m === actual ? 'selected' : ''}>${esc(m.marca + ' ' + m.modelo)}</option>`).join('')}
-      <option value="otro" ${v.marca && !actual ? 'selected' : ''}>Otro vehículo…</option>`;
+  c.vehiculo ||= {};
+  // qué hay en la hoja: null | { t: 'desde', pin } | { t: 'comp', id } | { t: 'cable', k } | { t: 'agregar' | 'revisar' | 'mas' | 'datos' | 'lista' | 'manual' }
+  let sel = null, aviso = '', visor = null, vista = null;
+  const foto = () => JSON.stringify({ nombre: c.nombre, desc: c.desc, vehiculo: c.vehiculo, componentes: c.componentes, conexiones: c.conexiones });
+  let ultima = foto(); const atras = [], adelante = [];
+
+  const comp = id => c.componentes.find(x => x.id === id);
+  const nombreComp = id => { const k = comp(id); return k ? (k.codigo ? k.codigo + ' ' : '') + k.nombre : id; };
+  const ext = e => { const [id, p] = String(e).split('.'); const k = comp(id); return `${esc(nombreComp(id))}${k?.tipo === 'masa' ? '' : ` <span class="chip">${esc(PIN_TXT[p] ?? p)}</span>`}`; };
+
+  cont.innerHTML = `<div class="editor">
+    <div class="ed-arriba"><a class="boton claro chico" href="#/mis/${esc(c.id)}">‹ Listo</a><b class="ed-nombre"></b>
+      <button type="button" class="ed-ico" data-acc="deshacer" aria-label="Deshacer">↶</button><button type="button" class="ed-ico" data-acc="rehacer" aria-label="Rehacer">↷</button></div>
+    <p class="ed-ayuda" role="status"></p>
+    <div class="ed-dibujo"></div>
+    <section class="ed-hoja" hidden></section>
+    <div class="ed-barra">
+      <button type="button" data-acc="agregar"><span>+</span>Agregar</button>
+      <button type="button" data-acc="revisar"><span data-cuenta></span>Revisar</button>
+      <button type="button" data-acc="mas"><span>☰</span>Más</button></div></div>`;
+  const $ = s => cont.querySelector(s);
+  const hoja = $('.ed-hoja'), dibujo = $('.ed-dibujo'), ayuda = $('.ed-ayuda');
+
+  // ---------- dibujo ----------
+  function pintarDibujo() {
+    vista = visor?.vista() || vista;
+    const caja = document.createElement('div');
+    dibujo.replaceChildren(caja);
+    try {
+      visor = crearVisor(caja, [c], { titulo: c.nombre, cajetin: cajetinDe(c), edicion: { pinesDe, vista, tocar } });
+    } catch (e) { visor = null; caja.innerHTML = `<p class="aviso rojo">No se pudo dibujar: ${esc(e.message)}</p>`; }
+  }
+  function marcar() {
+    visor?.marcar({ pin: sel?.t === 'desde' ? sel.pin : null, comp: sel?.t === 'comp' ? sel.id : null, cable: sel?.t === 'cable' ? sel.k : undefined });
+    if (sel?.t === 'comp') visor?.centrar(sel.id);
+    if (sel?.t === 'cable') visor?.centrar(c.conexiones[sel.k].hasta.split('.')[0]);
+  }
+  function tocar({ pin, masa, comp: id, cable }) {
+    aviso = '';
+    if (masa && !pin) { c.componentes.push({ id: idLibre(c, 'masa'), tipo: 'masa', nombre: 'Masa' }); pin = c.componentes.at(-1).id + '.masa'; }
+    if (pin) return tocarPin(pin);
+    if (id) sel = { t: 'comp', id };
+    else if (cable !== undefined) sel = { t: 'cable', k: cable };
+    else sel = null;
+    pintar(false);
+  }
+  function tocarPin(pin) {
+    if (sel?.t !== 'desde') { sel = { t: 'desde', pin }; return pintar(false); }
+    if (sel.pin === pin) { sel = null; return pintar(false); }
+    const o = orientar(c, sel.pin, pin);
+    if (o.error) { aviso = '⚠ ' + o.error; return pintar(false); }
+    const k = unir(c, o);
+    sel = { t: 'cable', k }; aviso = '✓ Cable puesto. Elige su color, o toca otro punto para seguir.';
+    cambio();
+  }
+
+  // ---------- cambios ----------
+  function cambio(rehacerDibujo = true) {
+    rolesAuto(c);
+    const f = foto();
+    if (f !== ultima) { atras.push(ultima); if (atras.length > 80) atras.shift(); adelante.length = 0; ultima = f; }
+    guardar(c);
+    pintar(rehacerDibujo);
+  }
+  function mover(de, a) {
+    if (!de.length) return;
+    a.push(ultima); ultima = de.pop(); Object.assign(c, JSON.parse(ultima));
+    sel = null; aviso = ''; guardar(c); pintar(true);
+  }
+
+  // ---------- pantalla ----------
+  function pintar(dib = true) {
+    if (dib) c.conexiones.length || c.componentes.length ? pintarDibujo() : 0;
+    const avisos = revisarDiseno(c), malos = avisos.filter(a => a.nivel !== 'dato').length;
+    $('.ed-nombre').textContent = c.nombre;
+    $('[data-acc="deshacer"]').disabled = !atras.length; $('[data-acc="rehacer"]').disabled = !adelante.length;
+    const cu = $('[data-cuenta]'); cu.textContent = c.componentes.length <= 2 ? '' : malos || '✓'; cu.className = malos ? (avisos.some(a => a.nivel === 'error') ? 'mal' : 'duda') : 'bien';
+    ayuda.innerHTML = aviso ? esc(aviso)
+      : sel?.t === 'desde' ? `Desde ${ext(sel.pin)}: ahora toca dónde termina el cable. <button type="button" class="ed-link" data-acc="cerrar">Cancelar</button>`
+      : c.componentes.length <= 2 ? 'Toca <b>+ Agregar</b> para poner el primer componente.'
+      : 'Toca un punto <i class="pto"></i> y después otro para unirlos con un cable.';
+    ayuda.classList.toggle('activa', !!aviso || sel?.t === 'desde');
+    const html = !sel || sel.t === 'desde' ? '' : HOJAS[sel.t](avisos);
+    const estaba = hoja.hidden;
+    hoja.hidden = !html; hoja.innerHTML = html;
+    hoja.scrollTop = 0;
+    if (estaba !== hoja.hidden) window.dispatchEvent(new Event('resize')); // el dibujo cambia de alto
+    cont.querySelectorAll('.ed-barra button').forEach(b => b.classList.toggle('si', b.dataset.acc === sel?.t));
+    marcar();
+  }
+  const cabeza = t => `<header><h2>${t}</h2><button type="button" class="ed-ico" data-acc="cerrar" aria-label="Cerrar">✕</button></header>`;
+
+  const botonTipo = t => `<button type="button" class="pieza" data-acc="poner" data-tipo="${t}">${icono(t)}<span>${esc(CORTO[t] || NOMBRE_TIPO[t])}</span></button>`;
+  const HOJAS = {
+    agregar: () => `${cabeza('¿Qué agregas?')}<div class="piezas">${FRECUENTES.map(botonTipo).join('')}</div>
+      <details><summary>Otros componentes</summary><div class="piezas">${TIPOS_EDITOR.filter(t => !FRECUENTES.includes(t.id) && t.id !== 'bateria').map(t => botonTipo(t.id)).join('')}</div></details>`,
+
+    comp: () => {
+      const k = comp(sel.id); if (!k) return '';
+      const fija = k.tipo === 'bateria';
+      return `${cabeza(esc(NOMBRE_TIPO[k.tipo]))}
+        <label class="campo">Nombre<input data-comp="nombre" value="${esc(k.nombre)}" maxlength="60"></label>
+        ${k.tipo === 'fusible' ? `<label class="campo">Amperaje<input data-comp="amperes" type="number" inputmode="decimal" min="0.5" max="400" step="0.5" list="ed-amps" value="${esc(k.amperes)}" placeholder="Lo dice el fusible"></label><datalist id="ed-amps">${AMPERAJES.map(a => `<option value="${a}">`).join('')}</datalist>` : ''}
+        <div class="campos-2"><label class="campo">Código en el auto<input data-comp="codigo" value="${esc(k.codigo)}" maxlength="12" placeholder="F12, K3" autocapitalize="characters"></label>
+        <label class="campo">Dónde está<input data-comp="ubicacion" value="${esc(k.ubicacion)}" maxlength="80" placeholder="Caja del motor"></label></div>
+        ${fija ? '' : '<div class="botones"><button type="button" class="boton mal" data-acc="quitar-comp">Quitar</button></div>'}`;
+    },
+
+    cable: () => {
+      const x = c.conexiones[sel.k]; if (!x) return '';
+      const bolita = (id, hex) => `<button type="button" class="color ${(x.color || '') === id ? 'si' : ''}" data-acc="color" data-v="${esc(id)}" style="--c:${hex}" aria-label="${esc(id || 'sin anotar')}" aria-pressed="${(x.color || '') === id}"></button>`;
+      return `${cabeza('Cable')}<p class="ed-tramo">${ext(x.desde)} → ${ext(x.hasta)}</p>
+        <p class="campo">Color: <b>${esc(x.color || 'sin anotar')}</b></p>
+        <div class="colores">${COLORES_CABLE.map(k => bolita(k.id, k.hex)).join('')}${bolita('', 'transparent')}</div>
+        <div class="botones"><button type="button" class="boton mal" data-acc="quitar-cable">Quitar</button></div>
+        <details><summary>Poner algo en medio del cable</summary><div class="piezas">${Object.keys(EN_LINEA).map(t => `<button type="button" class="pieza" data-acc="en-medio" data-tipo="${t}">${icono(t)}<span>${esc(NOMBRE_TIPO[t])}</span></button>`).join('')}</div></details>
+        <details><summary>Franja, sección y pines</summary>
+          <div class="campos-2"><label class="campo">Franja<select data-cable="franja"><option value="">Sin franja</option>${COLORES_CABLE.map(k => `<option ${k.id === x.franja ? 'selected' : ''}>${esc(k.id)}</option>`).join('')}</select></label>
+          <label class="campo">Sección<select data-cable="seccion"><option value="">Sin anotar</option>${SECCIONES_METRICAS.valores.map(s => `<option value="${s}" ${+x.seccion === s ? 'selected' : ''}>${numCL(s)} mm²</option>`).join('')}</select></label>
+          <label class="campo">Pin al salir<input data-cable="pinDesde" value="${esc(x.pinDesde)}" maxlength="20" placeholder="C12-4"></label>
+          <label class="campo">Pin al llegar<input data-cable="pinHasta" value="${esc(x.pinHasta)}" maxlength="20"></label></div>
+          <label class="campo">Función<select data-cable="rol"><option value="auto" ${x.rolAuto ? 'selected' : ''}>Automática (${esc(ROLES[x.rol])})</option>${Object.entries(ROLES).map(([r, n]) => `<option value="${r}" ${!x.rolAuto && r === x.rol ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="campo">Nota<input data-cable="nota" value="${esc(x.nota)}" maxlength="140"></label></details>`;
+    },
+
+    revisar: avisos => {
+      const TIT = { error: 'Corregir', duda: 'Revisar', dato: 'Falta anotar' };
+      const graves = avisos.filter(a => a.nivel !== 'dato');
+      return `${cabeza(graves.length ? 'Esto es lo que encontré' : '✓ Sin errores en el dibujo')}
+        ${avisos.map((a, i) => `<article class="hallazgo ${a.nivel}"><p class="etq">${TIT[a.nivel]}</p><h3>${esc(a.titulo)}</h3><p>${esc(a.porque)}</p>
+          <div class="botones">${a.arreglo ? `<button type="button" class="boton chico" data-acc="arreglar" data-i="${i}">${esc(a.arreglo.texto)}</button>` : ''}${a.comp || Number.isInteger(a.cable) ? `<button type="button" class="boton claro chico" data-acc="ver" data-i="${i}">Ver</button>` : ''}</div></article>`).join('')}
+        <p class="fuente">Revisa el dibujo con reglas generales. No sabe cómo es el auto: los colores y pines se comprueban con el tester.</p>`;
+    },
+
+    mas: () => `${cabeza('Más')}<div class="grandes">
+      <button type="button" class="grande" data-acc="datos"><span><b>Nombre y auto</b><small>${esc(cajetinDe(c)[0])}</small></span><i>›</i></button>
+      <button type="button" class="grande" data-acc="lista"><span><b>Lista de partes</b><small>${c.componentes.length} componentes y ${c.conexiones.length} cables</small></span><i>›</i></button>
+      <button type="button" class="grande" data-acc="manual"><span><b>Unir eligiendo de una lista</b><small>Sin tocar el dibujo</small></span><i>›</i></button></div>`,
+
+    datos: () => {
+      const v = c.vehiculo, actual = MODELOS_TOP.find(m => m.marca === v.marca && m.modelo === v.modelo);
+      return `${cabeza('Nombre y auto')}
+        <label class="campo">Nombre del circuito<input data-dato="nombre" value="${esc(c.nombre)}" maxlength="80"></label>
+        <label class="campo">Auto<select data-dato="modelo"><option value="">Sin indicar</option>${[...MODELOS_TOP].sort((a, b) => (a.marca + a.modelo).localeCompare(b.marca + b.modelo)).map(m => `<option value="${esc(m.marca + '|' + m.modelo)}" ${m === actual ? 'selected' : ''}>${esc(m.marca + ' ' + m.modelo)}</option>`).join('')}
+          <option value="otro" ${v.marca && !actual ? 'selected' : ''}>Otro auto…</option></select></label>
+        <div class="campos-2" id="ed-otro" ${v.marca && !actual ? '' : 'hidden'}><label class="campo">Marca<input data-veh="marca" value="${esc(v.marca)}" maxlength="30"></label><label class="campo">Modelo<input data-veh="modelo" value="${esc(v.modelo)}" maxlength="40"></label></div>
+        <div class="campos-2"><label class="campo">Año<input data-veh="anio" inputmode="numeric" maxlength="4" value="${esc(v.anio)}"></label>
+        <label class="campo">VIN<input data-veh="vin" value="${esc(v.vin)}" maxlength="17" autocapitalize="characters" spellcheck="false"></label></div>
+        <label class="campo">Descripción<textarea data-dato="desc" rows="2" maxlength="400">${esc(c.desc)}</textarea></label>`;
+    },
+
+    lista: () => `${cabeza('Lista de partes')}<h3>Componentes</h3>
+      ${c.componentes.map(k => `<button type="button" class="parte" data-acc="ir-comp" data-id="${esc(k.id)}"><b>${esc(nombreComp(k.id))}</b>${k.amperes ? ` ${numCL(k.amperes)} A` : ''}</button>`).join('')}
+      <h3>Cables</h3>${c.conexiones.map((x, k) => `<button type="button" class="parte" data-acc="ir-cable" data-k="${k}"><span class="num">${k + 1}</span><span>${ext(x.desde)} → ${ext(x.hasta)}${textoCable(x) ? ` <small>${esc(textoCable(x))}</small>` : ''}</span></button>`).join('')}`,
+
+    manual: () => {
+      const ops = c.componentes.map(k => `<optgroup label="${esc(nombreComp(k.id))}">${pinesDe(k.tipo).map(p => `<option value="${esc(k.id + '.' + p)}">${esc(nombreComp(k.id))}: ${esc(PIN_TXT[p] ?? p)}</option>`).join('')}</optgroup>`).join('');
+      return `${cabeza('Unir dos puntos')}<form><label class="campo">Desde<select name="a">${ops}</select></label><label class="campo">Hasta<select name="b">${ops}</select></label>
+        <div class="botones"><button class="boton">Unir</button></div></form>`;
+    },
   };
-  const opcionesColor = (sel, vacio) => `<option value="">${vacio}</option>${COLORES_CABLE.map(k => `<option value="${esc(k.id)}" ${k.id === sel ? 'selected' : ''}>${esc(k.id)}${k.iec ? ' (' + k.iec + ')' : ''}</option>`).join('')}`;
 
-  function pintar() {
-    const v = c.vehiculo || (c.vehiculo = {});
-    const enLista = MODELOS_TOP.some(m => m.marca === v.marca && m.modelo === v.modelo);
-    const { errores, avisos } = revisar(c);
-    cont.innerHTML = `
-      <section class="tarjeta">
-        <h2 class="sin-margen">Datos</h2>
-        <label class="campo">Nombre del circuito<input id="ed-nombre" value="${esc(c.nombre)}" maxlength="80"></label>
-        <div class="campos-2">
-          <label class="campo">Vehículo<select id="ed-modelo">${opcionesModelo()}</select></label>
-          <label class="campo">Año<input id="ed-anio" inputmode="numeric" maxlength="4" value="${esc(v.anio)}"></label>
-        </div>
-        <div class="campos-2" id="ed-otro" ${v.marca && !enLista ? '' : 'hidden'}>
-          <label class="campo">Marca<input id="ed-marca" value="${esc(v.marca)}" maxlength="30"></label>
-          <label class="campo">Modelo<input id="ed-modelo-txt" value="${esc(v.modelo)}" maxlength="40"></label>
-        </div>
-        <label class="campo">VIN (opcional)<input id="ed-vin" value="${esc(v.vin)}" maxlength="17" autocapitalize="characters" spellcheck="false"></label>
-        <label class="campo">Descripción<textarea id="ed-desc" rows="2" maxlength="400">${esc(c.desc)}</textarea></label>
-      </section>
-
-      <h2>Componentes <small class="fuente">${c.componentes.length}</small></h2>
-      <div class="lista-ed">${c.componentes.map((k, i) => st.comp === i ? formComp(k, i) : `
-        <div class="fila-ed"><div class="txt"><b>${esc(k.codigo || '')}</b> ${esc(k.nombre)}
-          <small>${esc(NOMBRE_TIPO[k.tipo] || k.tipo)}${k.amperes ? ' · ' + numCL(k.amperes) + ' A' : ''}${k.ubicacion ? ' · ' + esc(k.ubicacion) : ''}</small></div>
-          <button type="button" class="boton claro chico" data-acc="ed-comp" data-i="${i}">Editar</button></div>`).join('')}
-        ${st.comp === 'nuevo' ? formComp({ tipo: 'fusible', nombre: '' }, 'nuevo') : `<button type="button" class="boton" data-acc="nuevo-comp">+ Agregar componente</button>`}
-      </div>
-
-      <h2>Cables <small class="fuente">${c.conexiones.length}</small></h2>
-      <p class="fuente">Anota cada cable de un pin a otro, en el sentido de la corriente (desde la batería hacia la masa).</p>
-      <div class="lista-ed">${c.conexiones.map((x, i) => st.cable === i ? formCable(x, i) : `
-        <div class="fila-ed"><span class="num">${i + 1}</span><div class="txt">${ext(x.desde)} → ${ext(x.hasta)}
-          <small><span class="linea rol-${esc(x.rol)}"></span> ${esc((ROLES[x.rol] || x.rol).split(' (')[0])}${textoCable(x) ? ' · ' + esc(textoCable(x)) : ''}${x.pinDesde || x.pinHasta ? ' · pines ' + esc([x.pinDesde || '?', x.pinHasta || '?'].join(' → ')) : ''}</small></div>
-          <button type="button" class="boton claro chico" data-acc="ed-cable" data-i="${i}">Editar</button></div>`).join('')}
-        ${st.cable === 'nuevo' ? formCable(cableNuevo(), 'nuevo') : `<button type="button" class="boton" data-acc="nuevo-cable" ${c.componentes.length < 2 ? 'disabled' : ''}>+ Agregar cable</button>`}
-      </div>
-
-      <h2>Revisión</h2>
-      ${errores.length ? `<div class="aviso rojo"><b>Por corregir:</b><ul class="limpia">${errores.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
-      ${avisos.length ? `<div class="aviso"><b>Datos que faltan:</b><ul class="limpia">${avisos.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
-      ${!errores.length && !avisos.length ? '<p class="ok-txt">✓ Circuito completo.</p>' : ''}
-      <p class="fuente">Se guarda solo en este equipo a cada cambio.</p>
-
-      <h2>Vista previa</h2>
-      <div id="ed-prev"></div>`;
-    const prev = cont.querySelector('#ed-prev');
-    const conCables = c.componentes.some(k => !['bateria', 'masa'].includes(k.tipo)) && c.conexiones.length;
-    if (errores.length || !conCables) prev.innerHTML = `<p class="vacio">${errores.length ? 'Corrige lo de arriba para ver el esquema.' : 'Agrega componentes y cables para ver el esquema.'}</p>`;
-    else try { crearVisor(prev, [c], { titulo: c.nombre, cajetin: cajetinDe(c) }); } catch (e) { prev.innerHTML = `<p class="aviso rojo">No se pudo dibujar: ${esc(e.message)}</p>`; }
+  // ---------- acciones ----------
+  function nuevo(tipo) {
+    const base = tipo === 'masa' ? 'Masa' : CORTO[tipo] && tipo !== 'masa' ? NOMBRE_TIPO[tipo].split(' (')[0] : NOMBRE_TIPO[tipo];
+    let nombre = base;
+    for (let n = 2; c.componentes.some(k => k.nombre === nombre); n++) nombre = `${base} ${n}`;
+    return { id: idLibre(c, tipo), tipo, nombre };
   }
-
-  function formComp(k, i) {
-    const grupos = Object.entries(CATEGORIAS).map(([cat, nom]) => {
-      const ts = TIPOS_EDITOR.filter(t => t.categoria === cat);
-      return ts.length ? `<optgroup label="${esc(nom)}">${ts.map(t => `<option value="${t.id}" ${t.id === k.tipo ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</optgroup>` : '';
-    }).join('');
-    const fija = k.tipo === 'bateria';
-    return `<form class="form-ed" data-form="comp" data-i="${i}">
-      <div class="campos-2">
-        <label class="campo">Tipo<select name="tipo" ${fija ? 'disabled' : ''}>${grupos}</select></label>
-        <label class="campo">Código <small>(como en el auto: F12, K3)</small><input name="codigo" value="${esc(k.codigo)}" maxlength="12"></label>
-      </div>
-      <label class="campo">Nombre<input name="nombre" value="${esc(k.nombre)}" maxlength="60" placeholder="${esc(NOMBRE_TIPO[k.tipo] || '')}" required></label>
-      <div class="campos-2">
-        <label class="campo" data-solo="fusible" ${k.tipo === 'fusible' ? '' : 'hidden'}>Amperaje (A)<input name="amperes" type="number" min="0.5" max="400" step="0.5" list="ed-amps" value="${esc(k.amperes)}"></label>
-        <label class="campo">Ubicación<input name="ubicacion" value="${esc(k.ubicacion)}" maxlength="80" placeholder="Ej: caja del motor, bajo el tablero"></label>
-      </div>
-      <datalist id="ed-amps">${AMPERAJES.map(a => `<option value="${a}">`).join('')}</datalist>
-      <div class="botones"><button class="boton">${i === 'nuevo' ? 'Agregar' : 'Guardar'}</button>
-        <button type="button" class="boton claro" data-acc="cancelar">Cancelar</button>
-        ${i !== 'nuevo' && !fija ? `<button type="button" class="boton mal" data-acc="quitar-comp" data-i="${i}">Quitar</button>` : ''}</div>
-    </form>`;
-  }
-
-  function cableNuevo() {
-    const ult = c.conexiones[c.conexiones.length - 1];
-    return { desde: ult ? ult.hasta.split('.')[0] + '.' : '', hasta: '', rol: 'potencia' };
-  }
-  function selPin(nombre, valor) {
-    const [id, pin] = String(valor || '').split('.');
-    const k = c.componentes.find(x => x.id === id);
-    return `<select name="${nombre}-comp" data-pines="${nombre}"><option value="">Elige…</option>${c.componentes.map(x => `<option value="${esc(x.id)}" ${x.id === id ? 'selected' : ''}>${esc((x.codigo ? x.codigo + ' ' : '') + x.nombre)}</option>`).join('')}</select>
-      <select name="${nombre}-pin" aria-label="Pin">${(k ? pinesDe(k.tipo) : []).map(p => `<option value="${esc(p)}" ${p === pin ? 'selected' : ''}>${esc(PIN_TXT[p] ?? p)}</option>`).join('')}</select>`;
-  }
-  function formCable(x, i) {
-    return `<form class="form-ed" data-form="cable" data-i="${i}">
-      <div class="campo">Desde<div class="par">${selPin('desde', x.desde)}</div></div>
-      <div class="campo">Hasta<div class="par">${selPin('hasta', x.hasta)}</div></div>
-      <label class="campo">Función<select name="rol">${Object.entries(ROLES).map(([r, n]) => `<option value="${r}" ${r === x.rol ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      <div class="campos-3">
-        <label class="campo">Color<select name="color">${opcionesColor(x.color, 'Sin anotar')}</select></label>
-        <label class="campo">Franja<select name="franja">${opcionesColor(x.franja, 'Sin franja')}</select></label>
-        <label class="campo">Sección<select name="seccion"><option value="">Sin anotar</option>${SECCIONES_METRICAS.valores.map(s => `<option value="${s}" ${+x.seccion === s ? 'selected' : ''}>${numCL(s)} mm²</option>`).join('')}</select></label>
-      </div>
-      <div class="campos-2">
-        <label class="campo">Pin del conector (desde)<input name="pinDesde" value="${esc(x.pinDesde)}" maxlength="20" placeholder="Ej: C12-4"></label>
-        <label class="campo">Pin del conector (hasta)<input name="pinHasta" value="${esc(x.pinHasta)}" maxlength="20"></label>
-      </div>
-      <label class="campo">Nota<input name="nota" value="${esc(x.nota)}" maxlength="140" placeholder="Ej: pasa por el empalme bajo la alfombra"></label>
-      <div class="botones"><button class="boton">${i === 'nuevo' ? 'Agregar' : 'Guardar'}</button>
-        <button type="button" class="boton claro" data-acc="cancelar">Cancelar</button>
-        ${i !== 'nuevo' ? `<button type="button" class="boton mal" data-acc="quitar-cable" data-i="${i}">Quitar</button>` : ''}</div>
-    </form>`;
-  }
-
-  const cambio = () => { guardar(c); pintar(); };
-
+  const ACC = {
+    agregar: () => { sel = sel?.t === 'agregar' ? null : { t: 'agregar' }; },
+    revisar: () => { sel = sel?.t === 'revisar' ? null : { t: 'revisar' }; },
+    mas: () => { sel = sel?.t === 'mas' ? null : { t: 'mas' }; },
+    datos: () => { sel = { t: 'datos' }; }, lista: () => { sel = { t: 'lista' }; }, manual: () => { sel = { t: 'manual' }; },
+    cerrar: () => { sel = null; },
+    deshacer: () => { mover(atras, adelante); return true; }, rehacer: () => { mover(adelante, atras); return true; },
+    poner: b => {
+      const k = nuevo(b.dataset.tipo); c.componentes.push(k);
+      aviso = `✓ Listo: ${k.nombre}. Toca uno de sus puntos para unirlo.`;
+      sel = null; cambio(); visor?.marcar({ comp: k.id }); visor?.centrar(k.id); return true;
+    },
+    'en-medio': b => { const k = insertar(c, sel.k, nuevo(b.dataset.tipo)); sel = { t: 'comp', id: k.id }; aviso = `✓ Listo: ${k.nombre} en medio del cable.`; cambio(); return true; },
+    color: b => {
+      const x = c.conexiones[sel.k];
+      if (b.dataset.v) x.color = b.dataset.v; else { delete x.color; delete x.franja; }
+      const y = hoja.scrollTop; cambio(); hoja.scrollTop = y; return true;
+    },
+    'quitar-cable': () => { c.conexiones.splice(sel.k, 1); sel = null; aviso = 'Se quitó el cable. Con ↶ vuelve.'; cambio(); return true; },
+    'quitar-comp': () => {
+      const k = comp(sel.id), suyo = x => [x.desde, x.hasta].some(e => e.split('.')[0] === k.id), n = c.conexiones.filter(suyo).length;
+      c.conexiones = c.conexiones.filter(x => !suyo(x)); c.componentes = c.componentes.filter(x => x !== k);
+      sel = null; aviso = `Se quitó ${k.nombre}${n ? ` y ${n} ${n === 1 ? 'cable' : 'cables'}` : ''}. Con ↶ vuelve.`; cambio(); return true;
+    },
+    'ir-comp': b => { sel = { t: 'comp', id: b.dataset.id }; }, 'ir-cable': b => { sel = { t: 'cable', k: +b.dataset.k }; },
+    ver: b => { const a = revisarDiseno(c)[+b.dataset.i]; sel = a.comp ? { t: 'comp', id: a.comp } : { t: 'cable', k: a.cable }; },
+    arreglar: b => {
+      const a = revisarDiseno(c)[+b.dataset.i].arreglo;
+      if (a.hacer === 'comp') sel = { t: 'comp', id: a.id };
+      else if (a.hacer === 'desde') { sel = { t: 'desde', pin: a.pin }; pintar(false); visor?.centrar(a.pin.split('.')[0]); return true; }
+      else if (a.hacer === 'cable') { unir(c, { desde: a.desde, hasta: a.hasta }); aviso = '✓ Corregido.'; cambio(); return true; }
+      else if (a.hacer === 'insertar') { insertar(c, a.cable, nuevo(a.tipo)); aviso = '✓ Corregido.'; cambio(); return true; }
+    },
+  };
   cont.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-acc]'); if (!b) return;
-    const a = b.dataset.acc, i = +b.dataset.i;
-    if (a === 'nuevo-comp') { st.comp = 'nuevo'; st.cable = null; }
-    else if (a === 'ed-comp') { st.comp = i; st.cable = null; }
-    else if (a === 'nuevo-cable') { st.cable = 'nuevo'; st.comp = null; }
-    else if (a === 'ed-cable') { st.cable = i; st.comp = null; }
-    else if (a === 'cancelar') { st.comp = st.cable = null; }
-    else if (a === 'quitar-cable') { c.conexiones.splice(i, 1); st.cable = null; return cambio(); }
-    else if (a === 'quitar-comp') {
-      const k = c.componentes[i];
-      const suyos = c.conexiones.filter(x => [x.desde, x.hasta].some(e => e.split('.')[0] === k.id)).length;
-      if (suyos && !confirm(`Se quitará ${k.nombre} y sus ${suyos} ${suyos === 1 ? 'cable' : 'cables'}.`)) return;
-      c.conexiones = c.conexiones.filter(x => ![x.desde, x.hasta].some(e => e.split('.')[0] === k.id));
-      c.componentes.splice(i, 1); st.comp = null; return cambio();
-    } else return;
-    pintar();
-    const f = cont.querySelector('.form-ed'); if (f) { f.scrollIntoView({ block: 'nearest' }); f.querySelector('select:not([disabled]),input')?.focus(); }
+    const b = ev.target.closest('[data-acc]'); if (!b || b.disabled) return;
+    aviso = '';
+    if (!ACC[b.dataset.acc](b)) pintar(false);
   });
-
   cont.addEventListener('change', ev => {
-    const t = ev.target;
-    // datos generales
-    const v = c.vehiculo;
-    if (t.id === 'ed-modelo') {
-      const otro = t.value === 'otro';
-      cont.querySelector('#ed-otro').hidden = !otro;
-      if (!otro) { const [marca, modelo] = t.value ? t.value.split('|') : ['', '']; v.marca = marca; v.modelo = modelo; }
-      return cambio();
-    }
-    const campos = { 'ed-nombre': () => { c.nombre = t.value.trim() || 'Circuito sin nombre'; }, 'ed-anio': () => { v.anio = t.value.replace(/\D/g, '').slice(0, 4); },
-      'ed-marca': () => { v.marca = t.value.trim(); }, 'ed-modelo-txt': () => { v.modelo = t.value.trim(); }, 'ed-vin': () => { v.vin = t.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17); }, 'ed-desc': () => { c.desc = t.value.trim(); } };
-    if (campos[t.id]) { campos[t.id](); return cambio(); }
-    // tipo del componente: muestra el amperaje solo en fusibles y sugiere el nombre
-    const f = t.closest('form');
-    if (f?.dataset.form === 'comp' && t.name === 'tipo') {
-      f.querySelector('[data-solo="fusible"]').hidden = t.value !== 'fusible';
-      f.elements.nombre.placeholder = NOMBRE_TIPO[t.value] || '';
-    }
-    // al elegir el componente se cargan sus pines; la función se sugiere sola
-    if (t.dataset.pines) {
-      const k = c.componentes.find(x => x.id === t.value);
-      f.elements[t.dataset.pines + '-pin'].innerHTML = (k ? pinesDe(k.tipo) : []).map(p => `<option value="${esc(p)}">${esc(PIN_TXT[p] ?? p)}</option>`).join('');
-      if (t.dataset.pines === 'hasta' && k && ['masa', 'bateria'].includes(k.tipo) && f.dataset.i === 'nuevo') f.elements.rol.value = 'masa';
-    }
+    const t = ev.target, D = t.dataset, val = t.value.trim();
+    if (D.comp) {
+      const k = comp(sel.id);
+      if (D.comp === 'nombre') k.nombre = val || NOMBRE_TIPO[k.tipo];
+      else if (D.comp === 'amperes') { if (+val > 0) k.amperes = +val; else delete k.amperes; }
+      else if (val) k[D.comp] = D.comp === 'codigo' ? val.toUpperCase() : val; else delete k[D.comp];
+    } else if (D.cable) {
+      const x = c.conexiones[sel.k];
+      if (D.cable === 'rol') { if (val === 'auto') x.rolAuto = true; else { x.rol = val; delete x.rolAuto; } }
+      else if (!val) delete x[D.cable]; else x[D.cable] = D.cable === 'seccion' ? +val : val;
+    } else if (D.dato === 'modelo') {
+      cont.querySelector('#ed-otro').hidden = val !== 'otro';
+      if (val !== 'otro') [c.vehiculo.marca, c.vehiculo.modelo] = val ? val.split('|') : ['', ''];
+    } else if (D.dato) c[D.dato] = D.dato === 'nombre' ? val || 'Circuito sin nombre' : val;
+    else if (D.veh) c.vehiculo[D.veh] = D.veh === 'anio' ? val.replace(/\D/g, '').slice(0, 4) : D.veh === 'vin' ? val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17) : val;
+    else return;
+    // se guarda y se redibuja sin rehacer la hoja, para no perder el campo siguiente
+    const f = foto();
+    if (f === ultima) return;
+    rolesAuto(c); atras.push(ultima); adelante.length = 0; ultima = foto(); guardar(c);
+    $('.ed-nombre').textContent = c.nombre; $('[data-acc="deshacer"]').disabled = false; $('[data-acc="rehacer"]').disabled = true;
+    pintarDibujo(); marcar();
   });
-
   cont.addEventListener('submit', ev => {
     ev.preventDefault();
-    const f = ev.target, E = f.elements, i = f.dataset.i;
-    if (f.dataset.form === 'comp') {
-      const tipo = E.tipo.disabled ? 'bateria' : E.tipo.value;
-      if (!NOMBRE_TIPO[tipo]) { alert('Elige el tipo de componente.'); return; }
-      const prev = i === 'nuevo' ? null : c.componentes[+i];
-      const k = { id: prev ? prev.id : idLibre(c, tipo), tipo, nombre: E.nombre.value.trim() || NOMBRE_TIPO[tipo] };
-      if (E.codigo.value.trim()) k.codigo = E.codigo.value.trim().toUpperCase();
-      if (tipo === 'fusible' && +E.amperes.value > 0) k.amperes = +E.amperes.value;
-      if (E.ubicacion.value.trim()) k.ubicacion = E.ubicacion.value.trim();
-      if (prev && prev.tipo !== tipo) {
-        // si cambió el tipo, los cables con pines que ya no existen se quitan
-        const ok = new Set(pinesDe(tipo));
-        const malos = c.conexiones.filter(x => [x.desde, x.hasta].some(e => e.split('.')[0] === prev.id && !ok.has(e.split('.')[1])));
-        if (malos.length && !confirm(`Al cambiar el tipo se quitarán ${malos.length} ${malos.length === 1 ? 'cable' : 'cables'} con pines que el nuevo tipo no tiene.`)) return;
-        c.conexiones = c.conexiones.filter(x => !malos.includes(x));
-      }
-      if (prev) c.componentes[+i] = k; else c.componentes.push(k);
-      st.comp = null;
-    } else {
-      const desde = E['desde-comp'].value && E['desde-pin'].value ? E['desde-comp'].value + '.' + E['desde-pin'].value : '';
-      const hasta = E['hasta-comp'].value && E['hasta-pin'].value ? E['hasta-comp'].value + '.' + E['hasta-pin'].value : '';
-      if (!desde || !hasta) { alert('Elige el componente y el pin de ambos extremos.'); return; }
-      if (desde === hasta) { alert('El cable empieza y termina en el mismo pin.'); return; }
-      const x = { desde, hasta, rol: E.rol.value };
-      for (const k of ['color', 'franja', 'pinDesde', 'pinHasta', 'nota']) if (E[k].value.trim()) x[k] = E[k].value.trim();
-      if (E.seccion.value) x.seccion = +E.seccion.value;
-      if (x.franja && !x.color) delete x.franja;
-      if (i === 'nuevo') c.conexiones.push(x); else c.conexiones[+i] = x;
-      st.cable = null;
-    }
-    cambio();
+    const o = orientar(c, ev.target.elements.a.value, ev.target.elements.b.value);
+    if (o.error) { aviso = '⚠ ' + o.error; ayuda.textContent = aviso; ayuda.classList.add('activa'); return; }
+    sel = { t: 'cable', k: unir(c, o) }; aviso = '✓ Cable puesto.'; cambio();
   });
-
+  cont.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && sel) { sel = null; aviso = ''; pintar(false); }
+    if ((ev.ctrlKey || ev.metaKey) && !/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) {
+      const z = ev.key.toLowerCase();
+      if (z === 'z' && !ev.shiftKey) { ev.preventDefault(); mover(atras, adelante); } else if (z === 'y' || z === 'z') { ev.preventDefault(); mover(adelante, atras); }
+    }
+  });
   pintar();
 }

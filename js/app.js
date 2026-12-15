@@ -66,12 +66,24 @@ const ICONO = {
   aire_acondicionado: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/>',
   retroceso: '<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 5 5v1"/>',
   inyectores: '<path d="M9 3h6v5l-1 2v5l-2 3-2-3v-5L9 8zM9 6h6M12 20v1.500M8.500 19.500l-.7 1.300M15.500 19.500l.7 1.300"/>',
+  buscar: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
   camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONO[n] || ''}</g></svg>`;
 const itemCircuito = (c, href, det) => `<a class="item" href="${href}">${ic(ICONO[c.id] ? c.id : 'esquema')}<div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${esc(det)}</div></div></a>`;
 // Botón grande: una acción por fila, con el mismo aspecto en toda la app.
 const grande = (href, icono, titulo, det, clase = '') => `<a class="grande ${clase}" href="${href}">${ic(icono)}<span><b>${titulo}</b>${det ? `<small>${det}</small>` : ''}</span></a>`;
+
+// Franja de título de cada pantalla. volver: [dirección, texto]
+const banda = ({ volver, titulo, sub = '', abajo = '' }) => `<header class="banda">${volver ? `<div class="migas"><a href="${volver[0]}">‹ ${volver[1]}</a></div>` : ''}<h1>${titulo}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${abajo}</header>`;
+// La misma franja para todo lo de un vehículo: siempre se ve cuál es y se cambia de sección sin volver.
+function bandaAuto(m, ver) {
+  recordarAuto(m);
+  const PEST = { fusibles: 'Fusibles', falla: 'Diagnóstico', diagramas: 'Diagramas', ...(m.propio ? {} : { manual: 'Manual' }) };
+  return `<header class="banda con-pestanas"><div class="migas"><a href="#/">‹ Vehículos</a></div><h1>${esc(m.marca + ' ' + m.modelo)}</h1><p class="sub">${esc(resumenAuto(m))}</p>
+    <nav class="pestanas-auto" aria-label="Secciones del vehículo">${Object.entries(PEST).map(([k, t]) => `<a href="#/m/${slug(m)}/${k}" class="${k === ver ? 'si' : ''}" ${k === ver ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
+}
+const subtitulo = (href, texto, titulo) => `<div class="migas"><a href="${href}">‹ ${texto}</a></div><h2 class="grande-2">${titulo}</h2>`;
 
 function resaltar(texto, q) {
   // q: texto o lista de términos (ya normalizados). Se resalta sin importar tildes.
@@ -158,34 +170,34 @@ function recientes() {
   try { const l = JSON.parse(localStorage.getItem(CLAVE_RECIENTES) || '[]'); return (Array.isArray(l) ? l : []).map(x => todos().find(m => slug(m) === x)).filter(Boolean); } catch { return []; }
 }
 function recordarAuto(m) {
-  try { localStorage.setItem(CLAVE_RECIENTES, JSON.stringify([slug(m), ...recientes().map(slug).filter(x => x !== slug(m))].slice(0, 3))); } catch { /* sin espacio: no es grave */ }
+  try { localStorage.setItem(CLAVE_RECIENTES, JSON.stringify([slug(m), ...recientes().map(slug).filter(x => x !== slug(m))].slice(0, 4))); } catch { /* sin espacio: no es grave */ }
 }
 
 // ---------- vistas ----------
-let busquedaInicio = '', verLista = null;
+let busquedaInicio = '';
 
 function vistaInicio() {
   const MODELOS = todos(), ult = recientes();
   app.innerHTML = `
-    <h1>Vehículos</h1>
-    <div class="fila-busqueda">
-      <input class="buscador" id="q" type="search" placeholder="Buscar por modelo o VIN" value="${esc(busquedaInicio)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar por modelo o VIN">
-      <button type="button" class="boton-camara" id="escanear" hidden aria-label="Leer VIN con la cámara" title="Leer VIN con la cámara">${ic('camara')}</button>
-    </div>
-    <div class="acciones" id="ficha">
-      <label class="boton claro">${ic('camara')} Leer ficha del vehículo desde una foto<input type="file" data-foto accept="image/*"></label>
-    </div>
+    <header class="banda"><h1>Buscar vehículo</h1>
+      <div class="buscar" id="ficha">
+        <div class="fila-busqueda">${ic('buscar')}
+          <input class="buscador" id="q" type="search" placeholder="Modelo o VIN" value="${esc(busquedaInicio)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar por modelo o VIN">
+          <button type="button" class="boton-camara" id="escanear" hidden aria-label="Leer VIN con la cámara" title="Leer VIN con la cámara">${ic('camara')}</button>
+        </div>
+        <label class="boton amarillo">${ic('camara')} Fotografiar la ficha<input type="file" data-foto accept="image/*"></label>
+      </div></header>
     <p id="foto-estado" role="status"></p>
     <div id="res"></div>
     <div id="accesos">
-      ${ult.length ? `<h2>Recientes</h2><div class="lista">${ult.map(itemModelo).join('')}</div>` : ''}
-      <details class="desplegable" ${verLista ?? matchMedia('(min-width: 900px)').matches ? 'open' : ''} id="por-marca"><summary>Todas las marcas</summary>
-        <div class="marcas">${[...new Set(MODELOS.map(m => m.marca))].sort((a, b) => a.localeCompare(b)).map(x => `<button type="button" data-marca-lista="${esc(x)}">${esc(x)} <small>${MODELOS.filter(m => m.marca === x).length}</small></button>`).join('')}</div></details>
+      ${ult.length ? `<h2 class="sin-margen">Últimos vehículos</h2><div class="recientes">${ult.map(m => `<section class="auto"><a class="auto-nombre" href="#/m/${slug(m)}"><b>${esc(m.marca + ' ' + m.modelo)}</b><small>${esc(resumenAuto(m))}</small></a>
+        <div class="auto-ir">${[['fusibles', 'Fusibles'], ['falla', 'Diagnóstico'], ['diagramas', 'Diagramas']].map(([k, t]) => `<a href="#/m/${slug(m)}/${k}">${t}</a>`).join('')}</div></section>`).join('')}</div>` : ''}
+      <h2 ${ult.length ? '' : 'class="sin-margen"'}>Por marca</h2>
+      <div class="marcas" id="por-marca">${[...new Set(MODELOS.map(m => m.marca))].sort((a, b) => a.localeCompare(b)).map(x => `<button type="button" data-marca-lista="${esc(x)}">${esc(x)} <small>${MODELOS.filter(m => m.marca === x).length}</small></button>`).join('')}</div>
     </div>
-    <details class="desplegable menor" id="pegar"><summary>Ingresar el texto de la ficha o ubicar el VIN</summary>
+    <details class="desplegable" id="pegar"><summary>Dónde está el VIN o pegar el texto de la ficha</summary>
       <p>El VIN figura en el padrón, en la base del parabrisas (lado del conductor) y en la etiqueta del marco de la puerta.</p>
       <label class="campo">Texto de la ficha<textarea id="texto-ficha" rows="4" placeholder="Marca: HYUNDAI&#10;Modelo: ACCENT RB GL CRDI 1.6&#10;Año: 2020&#10;N° Chasis/VIN: …"></textarea></label></details>`;
-  document.getElementById('por-marca').addEventListener('toggle', ev => { verLista = ev.target.open; });
   document.getElementById('por-marca').addEventListener('click', ev => {
     const b = ev.target.closest('[data-marca-lista]'); if (!b) return;
     q.value = b.dataset.marcaLista; pintar(); window.scrollTo(0, 0);
@@ -405,36 +417,38 @@ function resumenAuto(m) {
   return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : ''].filter(Boolean).join(' · ');
 }
 
-// Ficha del vehículo: un encabezado y cuatro pestañas; cada una muestra solo lo suyo.
+// Ficha del vehículo: cada pestaña muestra solo lo suyo.
 function vistaModelo(s, sub) {
   const m = todos().find(x => slug(x) === s);
   if (!m) return noEncontrado();
-  recordarAuto(m);
-  const yo = '#/m/' + slug(m), subidos = diagramasDe(m), circuitos = circuitosDe(m), tablas = tablasDe(m), man = m.manual;
+  const subidos = diagramasDe(m), circuitos = circuitosDe(m), tablas = tablasDe(m), man = m.manual;
   const fus = t => t.cajas.reduce((n, c) => n + c.fusibles.length, 0);
-  const PEST = { fusibles: 'Fusibles', falla: 'Diagnóstico', diagramas: 'Diagramas', ...(m.propio ? {} : { manual: 'Manual' }) };
   const ver = sub || (tablas.length ? 'fusibles' : 'falla');
-  if (!PEST[ver]) return noEncontrado();
+  if (!['fusibles', 'falla', 'diagramas', ...(m.propio ? [] : ['manual'])].includes(ver)) return noEncontrado();
+  if (ver === 'fusibles' && tablas.length === 1) return vistaTabla(tablas[0].id); // una sola tabla: se ve altiro
   const cuerpo = {
-    fusibles: () => tablas.length ? `<p class="aviso">Elige la tabla del año y versión más parecidos. Ante cualquier diferencia, vale lo que indica la tapa de la caja.</p>
-      ${tablas.map(t => `<section class="tarjeta"><h3>${esc(t.etiqueta)}</h3><p class="fuente">${t.cajas.length} ${t.cajas.length === 1 ? 'caja' : 'cajas'}, ${fus(t)} fusibles</p>
-        <div class="botones"><a class="boton" href="#/t/${esc(t.id)}">Ver tabla</a><a class="boton claro" href="#/d/${esc(t.id)}">Ver diagrama</a></div></section>`).join('')}`
+    fusibles: () => tablas.length ? `<h2 class="grande-2">¿De qué año es?</h2>
+      <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
       : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
       <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`,
-    falla: () => `<p class="sub">Selecciona el sistema con problemas para ver qué medir, paso a paso.</p>
+    falla: () => `<h2 class="grande-2">¿Qué sistema falla?</h2>
       <div class="lista dos">${CIRCUITOS.map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`,
-    diagramas: () => `${subidos.length + circuitos.length ? `<div class="lista">${circuitos.map(itemLevantado).join('')}${subidos.map(itemDiagrama).join('')}</div>` : '<p class="sub">Este vehículo todavía no tiene diagramas guardados.</p>'}
-      <div class="botones"><a class="boton acento" href="#/mis/nuevo?modelo=${slug(m)}">${ic('lapiz')} Dibujar circuito</a><a class="boton claro" href="#/subir?modelo=${slug(m)}">${ic('subir')} Subir foto o PDF</a></div>`,
+    diagramas: () => `<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
+      ${subidos.length + circuitos.length ? `<div class="lista">${circuitos.map(x => itemLevantado(x, true)).join('')}${subidos.map(x => itemDiagrama(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
+      ${accionesDiagrama('?modelo=' + slug(m))}`,
     manual: () => `<div class="tarjeta"><h3>Manual del propietario</h3><p>${esc(ESTADOS_MANUAL[man.estado])}</p>${man.nota ? `<p class="fuente">${esc(man.nota)}</p>` : ''}
       ${man.url ? `<div class="botones"><a class="boton" href="${esc(man.url)}" target="_blank" rel="noopener">Abrir manual oficial ↗</a></div>` : ''}</div>`,
   };
-  app.innerHTML = `<div class="migas"><a href="#/">‹ Vehículos</a></div>
-    <header class="cabecera"><h1>${esc(m.marca + ' ' + m.modelo)}</h1><p>${esc(resumenAuto(m))}</p></header>
-    <nav class="pestanas-auto" aria-label="Secciones del vehículo">${Object.entries(PEST).map(([k, t]) => `<a href="${yo}/${k}" class="${k === ver ? 'si' : ''}" ${k === ver ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
-    ${cuerpo[ver]()}`;
+  app.innerHTML = `${bandaAuto(m, ver)}${cuerpo[ver]()}`;
 }
 
 // ----- tabla de fusibles -----
+// Encabezado común de la tabla y del diagrama de fusibles: versión del auto y cambio de vista.
+function cabVersion(m, t, vista) {
+  const [v, ...resto] = t.etiqueta.split(' · ');
+  return `${bandaAuto(m, 'fusibles')}<div class="version"><div><h2>${esc(v)}</h2><p class="fuente">${esc(resto.join(' · ').replace(/^./, x => x.toUpperCase()))}${tablasDe(m).length > 1 ? `. <a href="#/m/${slug(m)}/fusibles">Cambiar versión</a>` : ''}</p></div>
+    <div class="segmentos"><a href="#/t/${esc(t.id)}" class="${vista === 'lista' ? 'si' : ''}">Lista</a><a href="#/d/${esc(t.id)}" class="${vista === 'diagrama' ? 'si' : ''}">Diagrama</a></div></div>`;
+}
 const estadoTabla = { id: null, q: '', amp: null };
 
 function vistaTabla(id) {
@@ -445,19 +459,16 @@ function vistaTabla(id) {
   const amps = [...new Set(t.cajas.flatMap(c => c.fusibles.map(f => f.amp)).filter(a => a !== undefined))].sort((a, b) => a - b);
   const hayIngles = t.cajas.some(c => c.fusibles.some(f => f.en));
   app.innerHTML = `
-    <div class="migas"><a href="#/m/${slug(m)}/fusibles">‹ ${esc(m.marca)} ${esc(m.modelo)}</a></div>
-    <h1>${esc(t.etiqueta.split(' · ')[0])}</h1>
-    <p class="sub">${esc(t.etiqueta.split(' · ').slice(1).join(' · ').replace(/^./, x => x.toUpperCase()))}</p>
-    <div class="aviso">Ante cualquier diferencia, vale lo que indica la tapa de la caja. Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' <b>Este manual no da los amperajes:</b> se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? ' Los nombres de circuito están en inglés, como en el manual.' : ''}</div>
+    ${cabVersion(m, t, 'lista')}
     <div class="filtros">
-      <input class="buscador" id="qf" type="search" placeholder="Buscar: radio, freno, ventana, 15A…" value="${esc(estadoTabla.q)}" autocomplete="off" aria-label="Buscar fusible">
+      <input class="buscador" id="qf" type="search" placeholder="¿Qué fusible buscas? Ej: radio" value="${esc(estadoTabla.q)}" autocomplete="off" aria-label="Buscar fusible">
       ${amps.length > 1 ? `<div class="amps" role="group" aria-label="Filtrar por amperaje">
         <button data-amp="" class="${estadoTabla.amp === null ? 'si' : ''}">Todos</button>
         ${amps.map(a => `<button data-amp="${a}" class="${estadoTabla.amp === a ? 'si' : ''}">${colorFusible(a) ? `<i class="muestra" style="width:12px;height:12px;background:${colorFusible(a)}"></i>` : ''}${numCL(a)} A</button>`).join('')}
       </div>` : ''}
     </div>
-    <div class="botones" style="margin:0 0 10px"><a class="boton claro" href="#/d/${esc(t.id)}">${ic('esquema')} Ver como diagrama</a></div>
-    <div id="cajas"></div>
+    <div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
+    <p class="aviso"><b>Ante cualquier diferencia, vale la tapa de la caja.</b> Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' Este manual no da los amperajes: se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? ' Los nombres de circuito están en inglés, como en el manual.' : ''}</p>
     <p class="fuente">Fuente: manual del propietario oficial${t.fuente.edicion ? ' — ' + esc(t.fuente.edicion) : ''}${t.fuente.mercado ? ' (' + esc(t.fuente.mercado) + ')' : ''}.
       ${t.fuente.url ? `<a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">Ver el manual ↗</a>` : ''}</p>
     ${t.nota ? `<p class="fuente">${esc(t.nota)}</p>` : ''}`;
@@ -485,7 +496,7 @@ function pintarCajas(t) {
   };
   let total = 0;
   const html = t.cajas.map(c => {
-    const fs = c.fusibles.filter(coincide);
+    const fs = c.fusibles.filter(coincide).sort((a, b) => !a.circ - !b.circ); // los sin uso, al final
     const rs = qAmp ? [] : (c.reles || []).filter(r => !q || norm(r.pos + ' ' + (r.circ || '')).includes(q));
     total += fs.length;
     if (!fs.length && !rs.length) return '';
@@ -494,7 +505,9 @@ function pintarCajas(t) {
       ${rs.length && estadoTabla.amp === null ? `<h3 style="margin:16px 0 8px">Relés</h3><div class="filas">${rs.map(r => `<div class="fus"><div class="amp sin">Relé</div><div class="pos">${resaltar(r.pos, q)}</div><div class="circ">${r.circ ? resaltar(r.circ, q) : '<span class="vacio">Sin uso o sin descripción</span>'}</div></div>`).join('')}</div>` : ''}
     </section>`;
   }).join('');
-  document.getElementById('cajas').innerHTML = total || html ? html : `<p class="ninguno">Ningún fusible coincide con la búsqueda.</p>`;
+  const caj = document.getElementById('cajas');
+  caj.classList.toggle('dos', (html.match(/<section/g) || []).length > 1);
+  caj.innerHTML = total || html ? html : `<p class="ninguno">Ningún fusible coincide con la búsqueda.</p>`;
 }
 
 function filaFusible(f, q) {
@@ -522,8 +535,8 @@ const GUIAS = {
 };
 function vistaBiblioteca(sub) {
   if (!sub) {
-    app.innerHTML = `<h1>Guías técnicas</h1><p class="sub">Información general, válida para cualquier marca.</p>
-      <div class="grandes">${Object.entries(GUIAS).map(([k, g]) => grande('#/biblioteca/' + k, ...g)).join('')}</div>`;
+    app.innerHTML = `${banda({ titulo: 'Guías técnicas', sub: 'Información general, válida para cualquier marca.' })}
+      <div class="grandes dos">${Object.entries(GUIAS).map(([k, g]) => grande('#/biblioteca/' + k, ...g)).join('')}</div>`;
     return;
   }
   if (!GUIAS[sub]) return noEncontrado();
@@ -568,16 +581,16 @@ function vistaBiblioteca(sub) {
     <details class="tarjeta"><summary>Conector OBD-II (pines)</summary>
       <table class="tabla"><tr><th>Pin</th><th>Función</th></tr>${OBD2_PINES.map(p => `<tr><td><b>${p.pin}</b></td><td>${esc(p.funcion)}</td></tr>`).join('')}</table>
       <p class="fuente" style="font-size:.88rem">${esc(OBD2_NOTA.texto)}</p>${fuenteDe(OBD2_PINES[0])}</details>`;
-  app.innerHTML = `<div class="migas"><a href="#/biblioteca">‹ Guías técnicas</a></div><h1>${GUIAS[sub][1]}</h1>${partes[sub]}`;
+  app.innerHTML = `${banda({ volver: ['#/biblioteca', 'Guías técnicas'], titulo: GUIAS[sub][1], sub: GUIAS[sub][2] })}${partes[sub]}`;
 }
 
 // ----- circuito tipo -----
-const estadoCircuito = { id: null, paso: 0, fallo: false, comp: null };
+const estadoCircuito = { id: null, paso: 0, fallo: false, res: {} };
 
 function vistaCircuito(id, q) {
   const c = CIRCUITOS.find(x => x.id === id);
   if (!c) return noEncontrado();
-  if (estadoCircuito.id !== id) Object.assign(estadoCircuito, { id, paso: 0, fallo: false, comp: null });
+  if (estadoCircuito.id !== id) Object.assign(estadoCircuito, { id, paso: 0, fallo: false, res: {} });
   const nombreDe = ref => {
     const [cid, pin] = ref.split('.');
     const comp = c.componentes.find(x => x.id === cid);
@@ -586,8 +599,7 @@ function vistaCircuito(id, q) {
   const rolNombre = { potencia: 'Potencia', mando: 'Mando (control)', masa: 'Masa' };
   const m = q.get('auto') ? todos().find(x => slug(x) === q.get('auto')) : null;
   app.innerHTML = `
-    <div class="migas"><a href="${m ? `#/m/${slug(m)}/falla` : '#/biblioteca/circuitos'}">‹ ${m ? esc(m.marca + ' ' + m.modelo) : 'Circuitos y diagnóstico'}</a></div>
-    <h1>${esc(c.nombre)}</h1>
+    ${m ? bandaAuto(m, 'falla') + subtitulo(`#/m/${slug(m)}/falla`, 'Todos los sistemas', esc(c.nombre)) : banda({ volver: ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     <div id="diag"></div>
 
     <h2>Cómo funciona</h2>
@@ -605,31 +617,28 @@ function vistaCircuito(id, q) {
 }
 
 function pintarDiagnostico(c) {
-  const d = document.getElementById('diag');
-  const { paso, fallo } = estadoCircuito;
-  const total = c.diagnostico.length;
-  if (paso >= total) {
-    d.innerHTML = `<div class="tarjeta paso"><p class="hecho"><b>Todas las mediciones son correctas.</b></p><p>Si la falla sigue, revisa las variantes de abajo: en autos recientes el circuito puede pasar por un módulo.</p><div class="botones"><button class="boton claro" data-acc="reiniciar">Empezar de nuevo</button></div></div>`;
-  } else {
-    const p = c.diagnostico[paso];
-    const prueba = p.medir ? PRUEBAS.find(x => x.id === p.medir.prueba) : null;
-    d.innerHTML = `<div class="tarjeta paso">
-      <div class="num">Paso ${paso + 1} de ${total}</div>
-      <h3>${esc(p.paso)}</h3>
-      ${p.medir ? `<div class="medir"><div><b>Medir:</b> ${esc(prueba ? prueba.nombre : p.medir.prueba)}</div><div><b>Dónde:</b> ${esc(p.medir.punto)}</div>${p.medir.condicion ? `<div><b>Cómo:</b> ${esc(p.medir.condicion)}</div>` : ''}</div>` : ''}
-      <p><b>Valor esperado:</b> ${esc(p.esperado)}</p>
-      ${fallo ? `<div class="aviso rojo"><b>Diagnóstico:</b> ${esc(p.siNo || 'Revisa este punto antes de seguir.')}</div>
-        <div class="botones"><button class="boton claro" data-acc="seguir">Reparado, continuar</button><button class="boton claro" data-acc="reiniciar">Empezar de nuevo</button></div>`
-      : `<div class="botones">${p.medir || p.siNo ? `<button class="boton" data-acc="bien">Correcto</button><button class="boton mal" data-acc="mal">Con falla</button>` : `<button class="boton" data-acc="bien">Siguiente</button>`}${paso > 0 ? `<button class="boton claro" data-acc="atras">‹ Atrás</button>` : ''}</div>`}
-      ${prueba ? `<details style="margin-top:10px"><summary class="fuente" style="cursor:pointer">Cómo se mide: ${esc(prueba.nombre.toLowerCase())}</summary><p style="font-size:.9rem">${esc(prueba.comoSeHace)}</p>${prueba.cuidado ? `<p class="fuente" style="font-size:.86rem">${esc(prueba.cuidado)}</p>` : ''}</details>` : ''}
-    </div>`;
-  }
-  d.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => {
+  const d = document.getElementById('diag'), E = estadoCircuito, { paso, fallo, res } = E;
+  const total = c.diagnostico.length, p = c.diagnostico[paso];
+  const prueba = p?.medir ? PRUEBAS.find(x => x.id === p.medir.prueba) : null;
+  const reiniciar = '<button type="button" class="enlace" data-acc="reiniciar">Empezar de nuevo</button>';
+  const cuerpo = !p ? `<p class="num">${total} pasos revisados</p><h3>${Object.values(res).includes('rep') ? 'Revisión terminada, con reparaciones' : 'Todas las mediciones son correctas'}</h3>
+      <p>Si la falla sigue, revisa las variantes de más abajo: en autos recientes el circuito puede pasar por un módulo.</p><div class="diag-pie">${reiniciar}</div>`
+    : `<p class="num">Paso ${paso + 1} de ${total}</p><h3 tabindex="-1">${esc(p.paso)}</h3>
+      ${p.medir ? `<dl class="medir"><dt>Medir</dt><dd>${esc(prueba ? prueba.nombre : p.medir.prueba)}</dd><dt>Dónde</dt><dd>${esc(p.medir.punto)}</dd>${p.medir.condicion && !/^cualquiera/i.test(p.medir.condicion) ? `<dt>Con</dt><dd>${esc(p.medir.condicion)}</dd>` : ''}</dl>` : ''}
+      <div class="esperado"><span>Valor esperado</span><b>${esc(p.esperado)}</b></div>
+      ${fallo ? `<div class="causa"><b>Revisa aquí</b>${esc(p.siNo || 'Corrige este punto antes de seguir.')}</div>
+        <div class="respuesta"><button type="button" class="boton solo" data-acc="seguir">Reparado, continuar</button></div>`
+      : `<div class="respuesta">${p.medir || p.siNo ? '<button type="button" class="boton bien" data-acc="bien">Correcto</button><button type="button" class="boton falla" data-acc="mal">Con falla</button>' : '<button type="button" class="boton solo" data-acc="bien">Siguiente</button>'}</div>`}
+      ${prueba ? `<details><summary>Cómo se mide</summary><p>${esc(prueba.comoSeHace)}</p>${prueba.cuidado ? `<p class="fuente">${esc(prueba.cuidado)}</p>` : ''}</details>` : ''}
+      ${paso || fallo ? `<div class="diag-pie">${paso ? '<button type="button" class="enlace" data-acc="atras">Paso anterior</button>' : ''}${reiniciar}</div>` : ''}`;
+  d.innerHTML = `<section class="diag"><ol class="diag-pasos" aria-label="Pasos">${c.diagnostico.map((x, i) => `<li class="${i === paso ? 'si' : res[i] || ''}"><button type="button" data-paso="${i}" data-n="${i + 1}" title="${esc(x.paso)}" ${i === paso ? 'aria-current="step"' : ''}>${esc(x.paso)}</button></li>`).join('')}</ol><div class="diag-paso">${cuerpo}</div></section>`;
+  d.querySelectorAll('[data-acc], [data-paso]').forEach(b => b.addEventListener('click', () => {
     const a = b.dataset.acc;
-    if (a === 'bien' || a === 'seguir') Object.assign(estadoCircuito, { paso: estadoCircuito.paso + 1, fallo: false });
-    else if (a === 'mal') estadoCircuito.fallo = true;
-    else if (a === 'atras') Object.assign(estadoCircuito, { paso: Math.max(0, estadoCircuito.paso - 1), fallo: false });
-    else if (a === 'reiniciar') Object.assign(estadoCircuito, { paso: 0, fallo: false });
+    if (b.dataset.paso) Object.assign(E, { paso: +b.dataset.paso, fallo: false });
+    else if (a === 'bien' || a === 'seguir') { res[paso] = a === 'bien' ? 'ok' : 'rep'; Object.assign(E, { paso: paso + 1, fallo: false }); }
+    else if (a === 'mal') E.fallo = true;
+    else if (a === 'atras') Object.assign(E, { paso: paso - 1, fallo: false });
+    else Object.assign(E, { paso: 0, fallo: false, res: {} });
     pintarDiagnostico(c);
   }));
 }
@@ -637,9 +646,7 @@ function pintarDiagnostico(c) {
 function vistaEsquema(id) {
   const ci = CIRCUITOS.findIndex(c => c.id === id);
   app.innerHTML = `
-    <div class="migas"><a href="#/biblioteca/circuitos">‹ Circuitos y diagnóstico</a></div>
-    <h1>Todos los circuitos</h1>
-    <p class="sub">Circuitos tipo en una sola hoja, como en un manual de taller. Elige un circuito o toca un cable.</p>
+    ${banda({ volver: ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: 'Todos los circuitos', sub: 'Elige un circuito o toca un cable para ver su recorrido.' })}
     <div id="visor" class="visor-ancho"></div>`;
   crearVisor(document.getElementById('visor'), CIRCUITOS, { titulo: 'Circuitos tipo', circuito: ci >= 0 ? ci : null });
 }
@@ -650,11 +657,9 @@ function vistaDistribucion(id) {
   if (!t) return noEncontrado(tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : undefined);
   const m = MODELOS_TOP.find(x => x.marca === t.marca && x.modelo === t.modelo);
   app.innerHTML = `
-    <div class="migas"><a href="#/m/${slug(m)}/fusibles">‹ ${esc(m.marca)} ${esc(m.modelo)}</a> · <a href="#/t/${esc(t.id)}">Ver como lista</a></div>
-    <h1>Distribución de fusibles</h1>
-    <p class="sub">${esc(t.etiqueta)}</p>
-    <div class="aviso">Armado con la tabla del manual del propietario: dice qué protege cada fusible, no los colores de cable ni de qué alimentación viene cada uno. Ante cualquier diferencia, vale lo que indica la tapa de la caja.</div>
+    ${cabVersion(m, t, 'diagrama')}
     <div id="dist"></div>
+    <div class="aviso">Armado con la tabla del manual del propietario: dice qué protege cada fusible, no los colores de cable ni de qué alimentación viene cada uno. Ante cualquier diferencia, vale lo que indica la tapa de la caja.</div>
     ${t.nota ? `<p class="fuente">${esc(t.nota)}</p>` : ''}
     ${t.fuente.url ? `<p class="fuente"><a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">Ver el manual ↗</a></p>` : ''}`;
   crearDistribucion(document.getElementById('dist'), t, { terminos: terminosBusqueda });
@@ -662,14 +667,15 @@ function vistaDistribucion(id) {
 
 // ----- circuitos levantados -----
 const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-CL') : '';
-function itemLevantado(c) {
+const accionesDiagrama = q => `<div class="botones parejos"><a class="boton acento" href="#/mis/nuevo${q}">${ic('lapiz')} Dibujar circuito</a><a class="boton claro" href="#/subir${q}">${ic('subir')} Subir foto o PDF</a></div>`;
+function itemLevantado(c, sinAuto) {
   const v = c.vehiculo || {};
   const auto = [v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || 'Vehículo sin indicar';
-  return `<a class="item" href="#/mis/${esc(c.id)}">${ic('esquema')}<div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${esc(auto)} · ${c.componentes.length} componentes · ${c.conexiones.length} cables · ${esc(fecha(c.modificado))}</div></div></a>`;
+  return `<a class="item" href="#/mis/${esc(c.id)}">${ic('esquema')}<div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${sinAuto ? (v.anio ? esc(v.anio) + ' · ' : '') : esc(auto) + ' · '}Circuito dibujado · ${c.componentes.length} componentes · ${esc(fecha(c.modificado))}</div></div></a>`;
 }
-function itemDiagrama(d) {
+function itemDiagrama(d, sinAuto) {
   const n = d.archivos.length;
-  return `<a class="item" href="#/diag/${esc(d.id)}">${ic('manual')}<div class="txt"><div class="tit">${esc(d.titulo)}</div><div class="det">${esc([`${d.marca} ${d.modelo}`, d.anios, d.motor, `${n} ${n === 1 ? 'archivo' : 'archivos'}`, fecha(d.modificado)].filter(Boolean).join(' · '))}</div></div></a>`;
+  return `<a class="item" href="#/diag/${esc(d.id)}">${ic('manual')}<div class="txt"><div class="tit">${esc(d.titulo)}</div><div class="det">${esc([sinAuto ? '' : `${d.marca} ${d.modelo}`, d.anios, d.motor, `${n} ${n === 1 ? 'archivo' : 'archivos'}`, fecha(d.modificado)].filter(Boolean).join(' · '))}</div></div></a>`;
 }
 function descargar(nombre, texto) {
   const a = document.createElement('a');
@@ -684,16 +690,14 @@ function vistaMis() {
   const autos = new Map(), sueltos = [];
   for (const [v, cosa] of [...ds.map(d => [d, d]), ...ls.map(c => [c.vehiculo || {}, c])]) {
     if (!v.marca || !v.modelo) { sueltos.push(cosa); continue; }
-    const a = autos.get(slug(v)) || autos.set(slug(v), { v, n: 0, t: '' }).get(slug(v));
-    a.n++; if ((cosa.modificado || '') > a.t) a.t = cosa.modificado;
+    const a = autos.get(slug(v)) || autos.set(slug(v), { v, cosas: [], t: '' }).get(slug(v));
+    a.cosas.push(cosa); if ((cosa.modificado || '') > a.t) a.t = cosa.modificado;
   }
   app.innerHTML = `
-    <h1>Guardados</h1>
+    ${banda({ titulo: 'Guardados', sub: ds.length + ls.length ? `${cuenta(ds.length + ls.length, 'documento', 'documentos')} en este equipo` : 'Los diagramas que subas o dibujes quedan aquí, ordenados por vehículo.', abajo: accionesDiagrama('') })}
     ${AVISO_SIN_GUARDAR()}
-    ${autos.size ? `<div class="grandes">${[...autos.entries()].sort((a, b) => b[1].t.localeCompare(a[1].t)).map(([k, a]) => `<a class="grande" href="#/m/${k}/diagramas"><span><b>${esc(a.v.marca + ' ' + a.v.modelo)}</b><small>${cuenta(a.n, 'diagrama', 'diagramas')} · ${esc(fecha(a.t))}</small></span></a>`).join('')}</div>` : ''}
-    ${sueltos.length ? `<h2>Sin vehículo asignado</h2><div class="lista">${sueltos.map(itemLevantado).join('')}</div>` : ''}
-    ${ds.length + ls.length ? '' : '<p class="sub">No hay documentos guardados. Los diagramas que subas o dibujes quedarán aquí, ordenados por vehículo.</p>'}
-    <div class="botones" style="margin-bottom:24px"><a class="boton acento" href="#/mis/nuevo">${ic('lapiz')} Dibujar circuito</a><a class="boton claro" href="#/subir">${ic('subir')} Subir foto o PDF</a></div>
+    ${[...autos.values()].sort((a, b) => b.t.localeCompare(a.t)).map(a => `<h2><a class="titulo-enlace" href="#/m/${slug(a.v)}/diagramas">${esc(a.v.marca + ' ' + a.v.modelo)}</a></h2><div class="lista">${a.cosas.map(x => x.archivos ? itemDiagrama(x, true) : itemLevantado(x, true)).join('')}</div>`).join('')}
+    ${sueltos.length ? `<h2>Sin vehículo asignado</h2><div class="lista">${sueltos.map(x => itemLevantado(x)).join('')}</div>` : ''}
     <details class="tarjeta"><summary>Respaldo y traspaso a otro equipo</summary>
       <p>La información se guarda únicamente en este equipo. Para respaldarla o usarla en otro, expórtala a un archivo.</p>
       <div class="botones">
@@ -733,9 +737,7 @@ function vistaSubir(q) {
   const inicial = m ? { marca: m.marca, modelo: m.modelo } : pendiente;
   pendiente = {};
   app.innerHTML = `
-    <div class="migas"><a href="${m ? '#/m/' + slug(m) + '/diagramas' : '#/mis'}">‹ ${m ? esc(m.marca + ' ' + m.modelo) : 'Guardados'}</a></div>
-    <h1>Subir un diagrama</h1>
-    <p class="sub">De cualquier vehículo. Si no está en la lista, se agrega al guardar.</p>
+    ${banda({ volver: m ? ['#/m/' + slug(m) + '/diagramas', esc(m.marca + ' ' + m.modelo)] : ['#/mis', 'Guardados'], titulo: 'Subir un diagrama', sub: 'Si el vehículo no está en la lista, se agrega al guardar.' })}
     ${AVISO_SIN_GUARDAR()}
     <div id="subida"></div>`;
   montarSubida(document.getElementById('subida'), { modelos: todos(), slug, inicial });
@@ -743,8 +745,8 @@ function vistaSubir(q) {
 function vistaDiagrama(id, editar) {
   const d = obtenerDiagrama(id);
   if (!d) return noEncontrado('Ese diagrama no está en este equipo.');
-  if (!editar) return montarDiagrama(app, d, { slug, itemLevantado, descargar, circuitos: listar().filter(c => c.diagrama === id) });
-  app.innerHTML = `<div class="migas"><a href="#/diag/${esc(id)}">‹ Ver el diagrama</a></div><h1>Editar diagrama</h1><div id="subida"></div>`;
+  if (!editar) return montarDiagrama(app, d, { cab: bandaAuto(todos().find(x => slug(x) === slug(d)) || { ...d, propio: true }, 'diagramas') + subtitulo('#/m/' + slug(d) + '/diagramas', 'Todos los diagramas', esc(d.titulo)), slug, itemLevantado, descargar, circuitos: listar().filter(c => c.diagrama === id) });
+  app.innerHTML = `${banda({ volver: ['#/diag/' + esc(id), 'Ver el diagrama'], titulo: 'Editar diagrama' })}<div id="subida"></div>`;
   montarSubida(document.getElementById('subida'), { modelos: todos(), slug, d });
 }
 
@@ -761,21 +763,21 @@ function vistaNuevo(q) {
     return;
   }
   const extra = dg ? '&diagrama=' + dg.id : m ? '&modelo=' + slug(m) : '';
-  const volver = `<a href="${dg ? '#/diag/' + dg.id : m ? '#/m/' + slug(m) + '/diagramas' : '#/mis'}">‹ ${dg ? esc(dg.titulo) : m ? esc(m.marca + ' ' + m.modelo) : 'Guardados'}</a>`;
+  const volver = dg ? ['#/diag/' + dg.id, esc(dg.titulo)] : m ? ['#/m/' + slug(m) + '/diagramas', esc(m.marca + ' ' + m.modelo)] : ['#/mis', 'Guardados'];
+  const alInicio = ['#/mis/nuevo?' + extra.slice(1), 'Nuevo circuito'];
   const paso = q.get('paso');
   if (paso === 'asistente') {
-    app.innerHTML = `<div class="migas"><a href="#/mis/nuevo?${extra.slice(1)}">‹ Nuevo circuito</a></div><div id="asistente"></div>`;
+    app.innerHTML = `${banda({ volver: alInicio, titulo: 'Asistente de circuito' })}<div id="asistente"></div>`;
     montarAsistente(document.getElementById('asistente'), partes => { const c = crear({ partes, vehiculo, diagrama: dg?.id }); location.replace('#/mis/' + c.id + '/editar'); });
     return;
   }
   if (paso === 'conocido') {
-    app.innerHTML = `<div class="migas"><a href="#/mis/nuevo?${extra.slice(1)}">‹ Nuevo circuito</a></div><h1>Circuitos base</h1><p class="sub">Elige el más parecido; después se corrige en el editor.</p>
+    app.innerHTML = `${banda({ volver: alInicio, titulo: 'Circuitos base', sub: 'Elige el más parecido; después se corrige en el editor.' })}
       <div class="lista dos">${CIRCUITOS.map(c => itemCircuito(c, `#/mis/nuevo?desde=${esc(c.id)}${extra}`, `${c.componentes.length} componentes`)).join('')}</div>`;
     return;
   }
   app.innerHTML = `
-    <div class="migas">${volver}</div>
-    <h1>Nuevo circuito</h1>
+    ${banda({ volver, titulo: 'Nuevo circuito', sub: 'Elige cómo empezar. Todo se puede cambiar después.' })}
     <div class="grandes">
       ${grande('#/mis/nuevo?paso=asistente' + extra, 'lista', 'Asistente', 'Genera el circuito a partir de algunas preguntas')}
       ${grande('#/mis/nuevo?paso=conocido' + extra, 'esquema', 'Circuito base', 'Luces, partida, bocina, alzavidrios y otros')}
@@ -790,11 +792,10 @@ function vistaLevantado(id) {
   const m = v.marca && v.modelo ? todos().find(x => slug(x) === slug(v)) : null;
   const dg = c.diagrama ? obtenerDiagrama(c.diagrama) : null;
   const nombreDe = ref => { const [cid, pin] = ref.split('.'); const k = c.componentes.find(x => x.id === cid); return `${esc(k ? (k.codigo ? k.codigo + ' ' : '') + k.nombre : cid)} <span class="chip">${esc(pin)}</span>`; };
-  if (estadoCircuito.id !== id) Object.assign(estadoCircuito, { id, paso: 0, fallo: false, comp: null });
+  if (estadoCircuito.id !== id) Object.assign(estadoCircuito, { id, paso: 0, fallo: false, res: {} });
   app.innerHTML = `
-    <div class="migas"><a href="${m ? '#/m/' + slug(m) + '/diagramas' : '#/mis'}">‹ ${m ? esc(m.marca + ' ' + m.modelo) : 'Guardados'}</a></div>
-    <h1>${esc(c.nombre)}</h1>
-    <p class="sub">${esc(cajetinDe(c)[0])}${v.vin ? ` · <span class="vin-txt">${esc(v.vin)}</span>` : ''} · ${c.diagrama ? 'armado desde un diagrama,' : 'levantado en el taller,'} ${esc(fecha(c.modificado))}</p>
+    ${m ? bandaAuto(m, 'diagramas') + subtitulo('#/m/' + slug(m) + '/diagramas', 'Todos los diagramas', esc(c.nombre)) : banda({ volver: ['#/mis', 'Guardados'], titulo: esc(c.nombre) })}
+    <p class="sub">${esc(cajetinDe(c)[0])}${v.vin ? ` · <span class="vin-txt">${esc(v.vin)}</span>` : ''} · ${esc(fecha(c.modificado))}</p>
     ${dg ? `<p><a href="#/diag/${esc(dg.id)}">Ver el diagrama original ›</a></p>` : ''}
     ${c.desc ? `<p>${esc(c.desc)}</p>` : ''}
     <div id="visor"></div>
@@ -833,7 +834,7 @@ function vistaEditar(id) {
 }
 
 function noEncontrado(msg) {
-  app.innerHTML = `<h1>No encontrado</h1><p>${esc(msg || 'Esa página no existe.')}</p><p><a class="boton" href="#/">Ir a vehículos</a></p>`;
+  app.innerHTML = `${banda({ titulo: 'No encontrado' })}<p>${esc(msg || 'Esa página no existe.')}</p><p><a class="boton" href="#/">Ir a vehículos</a></p>`;
 }
 
 // ---------- rutas ----------
@@ -859,6 +860,8 @@ async function ruta() {
   else if (sec === 'mis' && sub === 'editar') vistaEditar(decodeURIComponent(arg));
   else if (sec === 'mis') vistaLevantado(decodeURIComponent(arg));
   else noEncontrado();
+  // un circuito o un diagrama de un vehículo también es parte de ese vehículo
+  if (document.querySelector('.con-pestanas')) document.querySelectorAll('.abajo a').forEach(a => a.classList.toggle('activa', a.dataset.sec === 'vehiculos'));
   const h1 = document.querySelector('#app h1');
   document.title = (h1 ? h1.textContent + ' · ' : '') + 'Taller Eléctrico';
   window.scrollTo(0, 0);

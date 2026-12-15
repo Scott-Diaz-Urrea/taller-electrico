@@ -147,8 +147,8 @@ export async function montarArchivos(cont, d) {
 export async function montarDiagrama(cont, d, ctx) {
   const auto = `${d.marca} ${d.modelo}`;
   cont.innerHTML = `
-    <div class="migas"><a href="#/m/${ctx.slug(d)}/diagramas">‹ ${esc(auto)}</a></div>
-    <header class="cabecera"><h1>${esc(d.titulo)}</h1><p>${esc([auto, d.anios, d.motor, ORIGENES[d.origen]].filter(Boolean).join(' · '))}</p></header>
+    ${ctx.cab}
+    <p class="sub">${esc([d.anios, d.motor, ORIGENES[d.origen]].filter(Boolean).join(' · '))}</p>
     <div id="archivos"><p class="cargando">Cargando…</p></div>
     ${d.notas ? `<div class="tarjeta">${esc(d.notas)}</div>` : ''}
     ${d.vin ? `<p class="fuente">VIN <span class="vin-txt">${esc(d.vin)}</span></p>` : ''}

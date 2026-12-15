@@ -31,6 +31,33 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 const slug = m => norm(m.marca + '-' + m.modelo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const numCL = n => String(n).replace('.', ',');
 const SEGMENTOS = { pasajeros: 'Autos de pasajeros', suv: 'SUV', camioneta: 'Camionetas', comercial: 'Comerciales' };
+const SEG_CORTO = { pasajeros: 'Pasajeros', suv: 'SUV', camioneta: 'Camionetas', comercial: 'Comerciales' };
+const numMiles = n => n.toLocaleString('es-CL');
+
+// Íconos de línea propios (SVG), para no depender de cómo cada sistema dibuja los emoji.
+const ICONO = {
+  rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  esquema: '<path d="M4 6h5v4H4zM15 14h5v4h-5zM9 8h4v8h2M6.5 10v6"/><circle cx="6.5" cy="17.5" r="1.5"/>',
+  libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/>',
+  lapiz: '<path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3"/>',
+  fusible: '<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 3v5M14 3v5M9 12h6M9 16h6"/>',
+  auto: '<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM5 11h14"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/>',
+  manual: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+  medidor: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v5H8zM10 16h.01M14 16h.01M12 12l2-3"/>',
+  camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+};
+const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONO[n] || ''}</g></svg>`;
+// Distintivo por marca: iniciales sobre un color estable (no es el logo de la marca).
+const PALETA = ['#e4572e', '#2b6cb0', '#2f855a', '#b7791f', '#6b46c1', '#c53030', '#2c7a7b', '#d53f8c', '#4a5568', '#dd6b20', '#3182ce', '#38a169'];
+function insignia(marca) {
+  let h = 0; for (const ch of marca) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const ps = marca.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, ' ').trim().split(/\s+/);
+  const ini = (ps.length > 1 ? ps[0][0] + ps[1][0] : ps[0].slice(0, 2)).toUpperCase();
+  return `<span class="insignia" style="--c:${PALETA[h % PALETA.length]}" aria-hidden="true">${esc(ini)}</span>`;
+}
+const ICONO_CIRCUITO = { luces_freno: '🛑', partida: '🔑', carga: '🔋', electroventilador: '🌀', bocina: '📯', faros: '💡', alzavidrios: '↕️', bomba_combustible: '⛽', intermitentes: '↔️', aire_acondicionado: '❄️', retroceso: '⏪', inyectores: '💧' };
+const itemCircuito = (c, href, det) => `<a class="item" href="${href}"><span class="tile" aria-hidden="true">${ICONO_CIRCUITO[c.id] || '⚡'}</span><div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${esc(det)}</div></div><span class="flecha">›</span></a>`;
+const titulo2 = (icono, texto, extra = '') => `<h2 class="sec">${ic(icono)}<span>${texto}</span>${extra}</h2>`;
 
 function resaltar(texto, q) {
   // q: texto o lista de términos (ya normalizados). Se resalta sin importar tildes.
@@ -97,21 +124,51 @@ const tablasDe = m => (TABLAS || []).filter(t => t.marca === m.marca && t.modelo
 
 // ---------- vistas ----------
 let busquedaInicio = '';
+const filtroInicio = { seg: '', conTabla: false };
 
 function vistaInicio() {
+  const nTablas = (TABLAS || []).length;
+  const nFus = (TABLAS || []).reduce((s, t) => s + t.cajas.reduce((u, c) => u + c.fusibles.length, 0), 0);
+  const conteo = seg => MODELOS_TOP.filter(m => !seg || m.segmento === seg).length;
   app.innerHTML = `
-    <h1>Vehículos</h1>
-    <p class="sub">Busca los diagramas por <b>VIN</b> (número de chasis) o por modelo.</p>
-    <div class="fila-busqueda">
-      <input class="buscador" id="q" type="search" placeholder="VIN o modelo (ej: KNA…, Morning)" value="${esc(busquedaInicio)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar por VIN o modelo">
-      <button type="button" class="boton-camara" id="escanear" hidden aria-label="Leer VIN con la cámara" title="Leer VIN con la cámara">📷</button>
+    <section class="hero">
+      <p class="hero-eti">${ic('rayo')} Diagnóstico eléctrico</p>
+      <h1>¿Qué auto llegó al taller?</h1>
+      <p class="hero-sub">Busca por <b>VIN</b> (número de chasis) o por modelo, y encuentra sus fusibles y esquemas.</p>
+      <div class="fila-busqueda">
+        <input class="buscador" id="q" type="search" placeholder="VIN o modelo (ej: KNA…, Morning)" value="${esc(busquedaInicio)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar por VIN o modelo">
+        <button type="button" class="boton-camara" id="escanear" hidden aria-label="Leer VIN con la cámara" title="Leer VIN con la cámara">${ic('camara')}</button>
+      </div>
+      <details class="hero-ayuda"><summary>¿Dónde está el VIN?</summary>En el padrón, en la base del parabrisas (lado del conductor) o en la etiqueta del marco de la puerta. En iPhone, mantén presionado el campo y toca "Escanear texto".</details>
+      <div class="cifras">
+        <div><b>${MODELOS_TOP.length}</b><span>modelos</span></div>
+        <div><b>${numMiles(nFus)}</b><span>fusibles</span></div>
+        <div><b>${CIRCUITOS.length}</b><span>circuitos tipo</span></div>
+      </div>
+    </section>
+    <div class="accesos" id="accesos">
+      <a class="acceso a1" href="#/esquema">${ic('esquema')}<b>Esquemas eléctricos</b><span>${CIRCUITOS.length} circuitos tipo con recorrido de la corriente</span></a>
+      <a class="acceso a2" href="#/biblioteca">${ic('medidor')}<b>Diagnóstico y mediciones</b><span>Cómo probar cada componente</span></a>
+      <a class="acceso a3" href="#/mis/nuevo">${ic('lapiz')}<b>Levantar un circuito</b><span>Anota cables, colores y pines del auto</span></a>
     </div>
-    <p class="ayuda">El VIN está en el padrón, en la base del parabrisas (lado del conductor) o en la etiqueta del marco de la puerta. En iPhone, mantén presionado el campo y toca "Escanear texto".</p>
+    <div class="filtro-seg" id="filtros" role="group" aria-label="Filtrar modelos">
+      ${['', ...Object.keys(SEGMENTOS)].map(k => `<button type="button" data-seg="${k}" class="${filtroInicio.seg === k ? 'si' : ''}">${k ? SEG_CORTO[k] : 'Todos'} <small>${conteo(k)}</small></button>`).join('')}
+      ${nTablas ? `<button type="button" data-tabla class="${filtroInicio.conTabla ? 'si' : ''}">${ic('fusible')} Con fusibles</button>` : ''}
+    </div>
     <div id="res"></div>`;
+  document.getElementById('filtros').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if ('tabla' in b.dataset) filtroInicio.conTabla = !filtroInicio.conTabla; else filtroInicio.seg = b.dataset.seg;
+    document.querySelectorAll('#filtros button').forEach(x => x.classList.toggle('si', 'tabla' in x.dataset ? filtroInicio.conTabla : x.dataset.seg === filtroInicio.seg));
+    pintar();
+  });
   const q = document.getElementById('q');
   const pintar = () => {
     busquedaInicio = q.value;
     const res = document.getElementById('res');
+    const pareceCodigo = /\d/.test(q.value) && q.value.trim().length >= 6;
+    document.getElementById('accesos').hidden = !!q.value.trim();
+    document.getElementById('filtros').hidden = pareceCodigo;
     const crudo = q.value.trim();
     const limpio = limpiarPatente(crudo);
     const pareceVin = limpio.length >= 15 && limpio.length <= 18 && /\d/.test(limpio) && /^[A-Z0-9]+$/.test(limpio);
@@ -128,12 +185,13 @@ function vistaInicio() {
       return;
     }
     const t = norm(crudo);
-    const lista = MODELOS_TOP.filter(m => !t || norm(m.marca + ' ' + m.modelo).includes(t));
-    if (!lista.length) { res.innerHTML = `<p class="ninguno">No está en la lista de los 50 modelos.</p>`; return; }
+    const lista = MODELOS_TOP.filter(m => (!t || norm(m.marca + ' ' + m.modelo).includes(t))
+      && (!filtroInicio.seg || m.segmento === filtroInicio.seg) && (!filtroInicio.conTabla || tablasDe(m).length));
+    if (!lista.length) { res.innerHTML = `<p class="ninguno">Ningún modelo coincide${filtroInicio.seg || filtroInicio.conTabla ? ' con el filtro' : ' en la lista de los 50 modelos'}.</p>`; return; }
     res.innerHTML = Object.entries(SEGMENTOS).map(([seg, nombre]) => {
       const de = lista.filter(m => m.segmento === seg).sort((a, b) => (a.marca + a.modelo).localeCompare(b.marca + b.modelo));
       if (!de.length) return '';
-      return `<h2>${nombre}</h2><div class="lista dos">${de.map(itemModelo).join('')}</div>`;
+      return `${titulo2('auto', nombre, `<small>${de.length}</small>`)}<div class="lista dos">${de.map(itemModelo).join('')}</div>`;
     }).join('');
   };
   q.addEventListener('input', pintar);
@@ -223,12 +281,13 @@ function tarjetaVin(r) {
 }
 
 function itemModelo(m) {
-  const n = tablasDe(m).length;
+  const ts = tablasDe(m);
+  const nf = ts.reduce((s, t) => s + t.cajas.reduce((u, c) => u + c.fusibles.length, 0), 0);
   const chips = [
-    n ? `<span class="chip tabla">${n} ${n === 1 ? 'tabla' : 'tablas'} de fusibles</span>` : '',
+    nf ? `<span class="chip tabla">${ic('fusible')} ${nf} fusibles</span>` : '',
     `<span class="chip ${m.manual.estado}">${esc(etiquetaCorta(m.manual.estado))}</span>`,
   ].join(' ');
-  return `<a class="item" href="#/m/${slug(m)}"><div class="txt"><div class="tit">${esc(m.marca)} ${esc(m.modelo)}</div><div class="det">${chips}</div></div><span class="flecha">›</span></a>`;
+  return `<a class="item modelo" href="#/m/${slug(m)}">${insignia(m.marca)}<div class="txt"><div class="marca-txt">${esc(m.marca)}</div><div class="tit">${esc(m.modelo)}</div><div class="det">${chips}</div></div><span class="flecha">›</span></a>`;
 }
 const etiquetaCorta = e => ({ chile: 'Manual de Chile', oficial: 'Manual oficial', otro_idioma: 'Manual en otro idioma', no_hallado: 'Sin manual en línea' }[e] || e);
 
@@ -239,29 +298,32 @@ function vistaModelo(s) {
   const man = m.manual;
   app.innerHTML = `
     <div class="migas"><a href="#/">‹ Vehículos</a></div>
-    <h1>${esc(m.marca)} ${esc(m.modelo)}</h1>
-    <p class="sub">${esc(SEGMENTOS[m.segmento])} · en el ranking de ventas ANAC ${m.anios.join(', ')}</p>
+    <section class="ficha">
+      ${insignia(m.marca)}
+      <div><p class="ficha-marca">${esc(m.marca)}</p><h1>${esc(m.modelo)}</h1>
+      <p class="ficha-sub">${esc(SEGMENTOS[m.segmento])} · ranking de ventas ANAC ${m.anios.join(', ')}</p></div>
+    </section>
 
-    <h2>Cajas de fusibles</h2>
+    ${titulo2('fusible', 'Cajas de fusibles')}
     ${tablas.length ? `<div class="lista">${tablas.map(t => {
       const nf = t.cajas.reduce((s, c) => s + c.fusibles.length, 0);
-      return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(t.etiqueta)}</div><div class="det">${t.cajas.length} ${t.cajas.length === 1 ? 'caja' : 'cajas'} · ${nf} fusibles</div></div><span class="flecha">›</span></a>`;
+      return `<a class="item" href="#/t/${esc(t.id)}"><span class="tile amarillo" aria-hidden="true">${ic('fusible')}</span><div class="txt"><div class="tit">${esc(t.etiqueta)}</div><div class="det">${t.cajas.length} ${t.cajas.length === 1 ? 'caja' : 'cajas'} · ${nf} fusibles</div></div><span class="flecha">›</span></a>`;
     }).join('')}</div>
     <div class="aviso">El manual de un año o país distinto sirve de guía. Antes de cambiar un fusible, confírmalo con la tapa de la caja del auto.</div>`
     : `<div class="tarjeta"><p class="vacio">${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : 'Todavía no hay una tabla de fusibles de este modelo.'}</p>
        <p>${esc(MODELOS_NOTA.texto)}</p></div>`}
 
-    <h2>Esquemas eléctricos</h2>
-    ${tablas.length ? `<div class="lista" style="margin-bottom:8px">${tablas.map(t => `<a class="item destacado" href="#/d/${esc(t.id)}"><span style="font-size:1.5rem" aria-hidden="true">🗂️</span><div class="txt"><div class="tit">Distribución de fusibles</div><div class="det">${esc(t.etiqueta.split(' · ')[0])} · según su manual</div></div><span class="flecha">›</span></a>`).join('')}</div>` : ''}
-    <div class="lista dos">${CIRCUITOS.map(c => `<a class="item" href="#/esquema/${esc(c.id)}"><div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">Circuito tipo</div></div><span class="flecha">›</span></a>`).join('')}</div>
+    ${titulo2('esquema', 'Esquemas eléctricos')}
+    ${tablas.length ? `<div class="lista" style="margin-bottom:8px">${tablas.map(t => `<a class="item destacado" href="#/d/${esc(t.id)}"><span class="tile azul" aria-hidden="true">${ic('esquema')}</span><div class="txt"><div class="tit">Distribución de fusibles</div><div class="det">${esc(t.etiqueta.split(' · ')[0])} · según su manual</div></div><span class="flecha">›</span></a>`).join('')}</div>` : ''}
+    <div class="lista dos">${CIRCUITOS.map(c => itemCircuito(c, '#/esquema/' + esc(c.id), 'Circuito tipo')).join('')}</div>
     <p class="fuente">Son circuitos tipo: muestran cómo funciona cada sistema en cualquier auto. Los colores de cable y los pines de este modelo están en su manual de servicio, o se levantan midiendo el auto.</p>
 
-    <h2>Circuitos levantados en el taller</h2>
+    ${titulo2('lapiz', 'Circuitos levantados en el taller')}
     ${(() => { const ls = listar().filter(c => c.vehiculo?.marca === m.marca && c.vehiculo?.modelo === m.modelo);
       return ls.length ? `<div class="lista">${ls.map(itemLevantado).join('')}</div>` : '<p class="vacio">Todavía no hay circuitos levantados de este modelo en este equipo.</p>'; })()}
     <div class="botones"><a class="boton" href="#/mis/nuevo?modelo=${slug(m)}">✏️ Levantar un circuito de este modelo</a></div>
 
-    <h2>Manual del propietario</h2>
+    ${titulo2('manual', 'Manual del propietario')}
     <div class="tarjeta">
       <p><span class="chip ${man.estado}">${esc(ESTADOS_MANUAL[man.estado])}</span></p>
       ${man.nota ? `<p>${esc(man.nota)}</p>` : ''}
@@ -357,15 +419,15 @@ const fuenteDe = x => x && x.fuente ? `<div class="fuente">${esc(x.fuente)}${x.c
 function vistaBiblioteca() {
   const porCat = Object.entries(CATEGORIAS).map(([k, nombre]) => ({ nombre, comps: COMPONENTES.filter(c => c.categoria === k) })).filter(g => g.comps.length);
   app.innerHTML = `
-    <h1>Biblioteca</h1>
-    <p class="sub">Circuitos tipo, cómo probar cada componente, valores de referencia y normas. Sirve para cualquier marca.</p>
+    <section class="hero chico"><p class="hero-eti">${ic('libro')} Biblioteca</p><h1>Diagnóstico para cualquier marca</h1>
+    <p class="hero-sub">Circuitos tipo, cómo probar cada componente, valores de referencia y normas.</p></section>
 
-    <h2>Circuitos tipo y diagnóstico</h2>
-    <a class="item destacado" href="#/esquema"><span style="font-size:1.6rem" aria-hidden="true">🗺️</span><div class="txt"><div class="tit">Esquema completo</div><div class="det">Los ${CIRCUITOS.length} circuitos en una hoja, con zoom y recorrido de la corriente</div></div><span class="flecha">›</span></a>
+    ${titulo2('esquema', 'Circuitos tipo y diagnóstico')}
+    <a class="item destacado" href="#/esquema"><span class="tile azul" aria-hidden="true">${ic('esquema')}</span><div class="txt"><div class="tit">Esquema completo</div><div class="det">Los ${CIRCUITOS.length} circuitos en una hoja, con zoom y recorrido de la corriente</div></div><span class="flecha">›</span></a>
     <div style="height:8px"></div>
-    <div class="lista dos">${CIRCUITOS.map(c => `<a class="item" href="#/c/${esc(c.id)}"><div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${c.diagnostico.length} pasos de diagnóstico</div></div><span class="flecha">›</span></a>`).join('')}</div>
+    <div class="lista dos">${CIRCUITOS.map(c => itemCircuito(c, '#/c/' + esc(c.id), c.diagnostico.length + ' pasos de diagnóstico')).join('')}</div>
 
-    <h2>Mediciones</h2>
+    ${titulo2('medidor', 'Mediciones')}
     ${PRUEBAS.map(p => `<details class="tarjeta"><summary>${esc(p.nombre)}</summary>
       <p><b>Cómo se hace:</b> ${esc(p.comoSeHace)}</p><p><b>Para qué sirve:</b> ${esc(p.paraQueSirve)}</p>
       ${p.cuidado ? `<div class="aviso">${esc(p.cuidado)}</div>` : ''}</details>`).join('')}
@@ -376,7 +438,7 @@ function vistaBiblioteca() {
       <table class="tabla"><tr><th>Voltaje</th><th>Carga</th></tr>${CARGA_BATERIA.filas.map(f => `<tr><td>${esc(f.voltios)} V</td><td>${esc(f.carga)}</td></tr>`).join('')}</table>
       <p class="fuente" style="font-size:.88rem">${esc(CARGA_BATERIA.nota)}</p></details>
 
-    <h2>Componentes: cómo probarlos</h2>
+    ${titulo2('fusible', 'Componentes: cómo probarlos')}
     ${porCat.map(g => `<h3 style="margin-top:14px">${esc(g.nombre)}</h3>${g.comps.map(c => `<details class="tarjeta"><summary>${esc(c.nombre)}</summary>
       <p>${esc(c.desc)}</p>
       ${c.pines ? `<p><b>Pines:</b> ${c.pines.map(esc).join(' · ')}</p>` : ''}
@@ -384,7 +446,7 @@ function vistaBiblioteca() {
       ${c.fallasTipicas ? `<p><b>Fallas típicas</b></p><ul class="limpia">${c.fallasTipicas.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${c.nota ? `<div class="aviso">${esc(c.nota)}</div>` : ''}</details>`).join('')}`).join('')}
 
-    <h2>Normas</h2>
+    ${titulo2('libro', 'Normas')}
     <details class="tarjeta"><summary>Fusibles: color y amperaje</summary>
       <table class="tabla"><tr><th></th><th>Amperaje</th><th>Color</th></tr>${FUSIBLES_CUCHILLA.map(f => `<tr><td><span class="muestra" style="background:${f.hex}"></span></td><td>${numCL(f.amperes)} A</td><td>${esc(f.color)}</td></tr>`).join('')}</table>
       <p class="fuente" style="font-size:.88rem">${esc(FUSIBLES_CUCHILLA[0].nota)}</p>${fuenteDe(FUSIBLES_CUCHILLA[0])}
@@ -499,7 +561,7 @@ const fecha = iso => iso ? new Date(iso).toLocaleDateString('es-CL') : '';
 function itemLevantado(c) {
   const v = c.vehiculo || {};
   const auto = [v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || 'Vehículo sin indicar';
-  return `<a class="item" href="#/mis/${esc(c.id)}"><div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${esc(auto)} · ${c.componentes.length} componentes · ${c.conexiones.length} cables · ${esc(fecha(c.modificado))}</div></div><span class="flecha">›</span></a>`;
+  return `<a class="item" href="#/mis/${esc(c.id)}">${v.marca ? insignia(v.marca) : `<span class="tile" aria-hidden="true">${ic('lapiz')}</span>`}<div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${esc(auto)} · ${c.componentes.length} componentes · ${c.conexiones.length} cables · ${esc(fecha(c.modificado))}</div></div><span class="flecha">›</span></a>`;
 }
 function descargar(nombre, texto) {
   const a = document.createElement('a');
@@ -511,11 +573,11 @@ function descargar(nombre, texto) {
 function vistaMis() {
   const ls = listar();
   app.innerHTML = `
-    <h1>Mis circuitos</h1>
-    <p class="sub">Circuitos levantados midiendo los autos del taller: componentes, códigos, amperajes y cada cable con su color, sección y pin de conector.</p>
-    <div class="botones"><a class="boton" href="#/mis/nuevo">✏️ Levantar un circuito</a></div>
+    <section class="hero chico"><p class="hero-eti">${ic('lapiz')} Mis circuitos</p><h1>Circuitos levantados en el taller</h1>
+    <p class="hero-sub">Componentes, códigos, amperajes y cada cable con su color, sección y pin de conector.</p>
+    <div class="botones"><a class="boton acento" href="#/mis/nuevo">${ic('lapiz')} Levantar un circuito</a></div></section>
     ${ls.length ? `<div class="lista" style="margin-top:12px">${ls.map(itemLevantado).join('')}</div>` : '<p class="vacio" style="margin-top:12px">Todavía no hay circuitos levantados en este equipo.</p>'}
-    <h2>Pasar a otro equipo</h2>
+    ${titulo2('manual', 'Pasar a otro equipo')}
     <div class="tarjeta">
       <p>Los circuitos se guardan solo en este equipo. Para tenerlos en otro celular o computador del taller, guárdalos en un archivo y ábrelo allá.</p>
       <div class="botones">
@@ -547,8 +609,8 @@ function vistaNuevo(q) {
     <h1>Levantar un circuito</h1>
     <p class="sub">${m ? `Para el ${esc(m.marca + ' ' + m.modelo)}. ` : ''}Parte de un circuito tipo y corrígelo con lo que mides en el auto, o empieza en blanco.</p>
     <div class="lista dos">
-      <a class="item destacado" href="#/mis/nuevo?desde=blanco${extra}"><div class="txt"><div class="tit">En blanco</div><div class="det">Solo batería y masa</div></div><span class="flecha">›</span></a>
-      ${CIRCUITOS.map(c => `<a class="item" href="#/mis/nuevo?desde=${esc(c.id)}${extra}"><div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${c.componentes.length} componentes · ${c.conexiones.length} cables</div></div><span class="flecha">›</span></a>`).join('')}
+      <a class="item destacado" href="#/mis/nuevo?desde=blanco${extra}"><span class="tile" aria-hidden="true">${ic('lapiz')}</span><div class="txt"><div class="tit">En blanco</div><div class="det">Solo batería y masa</div></div><span class="flecha">›</span></a>
+      ${CIRCUITOS.map(c => itemCircuito(c, `#/mis/nuevo?desde=${esc(c.id)}${extra}`, `${c.componentes.length} componentes · ${c.conexiones.length} cables`)).join('')}
     </div>`;
 }
 

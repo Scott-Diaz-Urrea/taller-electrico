@@ -23,6 +23,8 @@ import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../cono
 import { lectorDisponible, abrirEscaner } from './escaner.js';
 import { consultarNhtsa, cruzarModelo } from './nhtsa.js';
 import { buscarConfirmado, confirmarLocal, quitarLocal, sugerirModelo } from '../conocimiento/vin-confirmados.js';
+import { leerFoto } from './leer-foto.js';
+import { crearHoja } from './hoja.js';
 import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimiento/ficha.js';
 import { COMPONENTES, CATEGORIAS } from '../conocimiento/componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from '../conocimiento/mediciones.js';
@@ -163,8 +165,12 @@ function vistaInicio() {
         <button type="button" class="boton-camara" id="escanear" hidden aria-label="Leer VIN con la cámara" title="Leer VIN con la cámara">${ic('camara')}</button>
       </div>
       <details class="hero-ayuda"><summary>¿Dónde está el VIN?</summary>En el padrón, en la base del parabrisas (lado del conductor) o en la etiqueta del marco de la puerta. En iPhone, mantén presionado el campo y toca "Escanear texto".</details>
-      <details class="hero-ayuda" id="ficha"><summary>Pegar la ficha del auto</summary>
-        <p>Copia el texto de la ficha o del padrón y pégalo aquí: la app saca sola la marca, el modelo, el año y el VIN. Si la tienes en una foto, copia el texto con la galería o Google Lens.</p>
+      <details class="hero-ayuda" id="ficha"><summary>Leer la ficha del auto (foto o texto)</summary>
+        <p>Sube una foto o captura de la ficha o del padrón: la app saca sola la marca, el modelo, el año y el VIN. La foto no sale de este equipo.</p>
+        <div class="botones"><label class="boton acento">${ic('camara')} Elegir foto<input type="file" data-foto accept="image/*"></label>
+          <label class="boton claro solo-tactil">Tomar foto<input type="file" data-foto accept="image/*" capture="environment"></label></div>
+        <p id="foto-estado" role="status"></p>
+        <p>También puedes pegar el texto:</p>
         <textarea class="buscador" id="texto-ficha" rows="4" aria-label="Texto de la ficha del auto" placeholder="Marca: HYUNDAI&#10;Modelo: ACCENT RB GL CRDI 1.6&#10;Año: 2020&#10;N° Chasis/VIN: …"></textarea></details>
       <div class="cifras">
         <div><b>${MODELOS.length}</b><span>modelos</span></div>
@@ -221,42 +227,77 @@ function vistaInicio() {
       return `${titulo2('auto', nombre, `<small>${de.length}</small>`)}<div class="lista dos">${de.map(itemModelo).join('')}</div>`;
     }).join('');
   };
-  q.addEventListener('input', () => { tf.value = ''; pintar(); });
+  q.addEventListener('input', () => { tf.value = ''; foto = null; pintar(); });
   // ficha pegada: en su cuadro o directamente en el buscador (que perdería los saltos de línea)
   let fichaVista = {};
   const tf = document.getElementById('texto-ficha');
+  let foto = null; // { url, vin, ok }: lo leído de una foto no vale hasta que alguien compare el VIN
   const verFicha = () => {
-    if (!tf.value.trim()) { pintar(); return; }
+    if (!tf.value.trim() && !foto) { pintar(); return; }
     const f = leerFicha(tf.value), res = document.getElementById('res');
+    if (foto) f.vin = foto.vin;
     document.getElementById('accesos').hidden = document.getElementById('filtros').hidden = true;
-    if (!f.marca && !f.modelo && !f.vin) { res.innerHTML = '<p class="ninguno">No encontramos la marca, el modelo ni el VIN en ese texto.</p>'; return; }
+    if (!f.marca && !f.modelo && !f.vin && !foto) { res.innerHTML = '<p class="ninguno">No encontramos la marca, el modelo ni el VIN en ese texto.</p>'; return; }
     const v = f.vin ? leerVin(f.vin) : null;
     const marca = f.marca || v?.fabricante?.marca || '';
     const m = f.modelo ? modeloDeFicha(todos(), marca, f.modelo) : null;
     const conf = v?.valido ? buscarConfirmado(v.vin) : null;
     // la ficha es la prueba del modelo: se recuerda para los próximos VIN iguales
     const marcaOk = !v?.fabricante || mismaMarca(v.fabricante.marca, marca);
-    const recordar = !!(m && v?.valido && marcaOk && !conf);
+    const recordar = !!(m && v?.valido && marcaOk && !conf && (!foto || foto.ok));
     if (recordar) confirmarLocal(v.vin, m.marca, m.modelo);
     const choca = conf && m && slug(conf) !== slug(m);
     fichaVista = { marca: m?.marca || marca, modelo: m?.modelo || f.modelo.slice(0, 40), anios: f.anio, motor: m ? f.modelo.slice(0, 40) : '', vin: f.vin };
     res.innerHTML = `<div class="tarjeta">
         <h3>${esc([marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Auto sin marca ni modelo')}</h3>
-        ${f.vin ? `<p class="vin-txt">${esc(f.vin)}</p>` : ''}
-        ${v && !v.valido ? `<p class="aviso">El VIN del texto tiene un error: ${esc(v.errores.join(' '))}</p>` : ''}
+        ${foto && !foto.ok ? `<div id="foto-ficha"></div>
+          <label class="campo">VIN leído de la foto<input id="foto-vin" class="vin-txt" value="${esc(f.vin)}" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="No se pudo leer: escríbelo"></label>
+          ${foto.dudas.length && f.vin.length === 17 ? `<p class="vin-dudas" aria-label="Caracteres dudosos del VIN">${[...f.vin].map((x, i) => foto.dudas.includes(i) ? `<mark>${esc(x)}</mark>` : esc(x)).join('')}</p><p class="fuente">En amarillo, lo que el lector no vio claro. Puede haber errores sin marcar: revisa todo.</p>` : ''}
+          <p class="aviso"><b>Compáralo letra por letra con la foto.</b> El lector a veces confunde B con 8, S con 5, G con 6 y Z con 2.</p>
+          <div class="botones"><button type="button" class="boton ok" data-vin-ok ${v?.valido ? '' : 'disabled'}>El VIN está igual a la foto</button></div>`
+          : f.vin ? `<p class="vin-txt">${esc(f.vin)}</p>${foto ? '<p class="ok-txt">✓ VIN comparado con la foto.</p>' : ''}` : ''}
+        ${v && !v.valido ? `<p class="aviso">El VIN tiene un error: ${esc(v.errores.join(' '))}</p>` : ''}
         ${v?.valido && !marcaOk ? `<p class="aviso">El VIN es de ${esc(v.fabricante.marca)} y la ficha dice ${esc(marca)}. Revisa los datos antes de seguir.</p>` : ''}
         ${v?.valido && f.anio && v.anios.length && !v.anios.includes(+f.anio) ? `<p class="aviso">La ficha dice ${esc(f.anio)} y el VIN indica año modelo ${v.anios[0]}. Puede ser normal por un año de diferencia; si es más, revisa los datos.</p>` : ''}
         ${choca ? `<p class="aviso">Antes se confirmó este tipo de VIN como ${esc(conf.marca)} ${esc(conf.modelo)}. Revisa cuál es el correcto.</p>` : ''}
         ${m ? `<div class="lista">${itemModelo(m)}</div>${recordar ? '<p class="ok-txt">✓ La próxima vez basta con escribir el VIN de un auto igual.</p>' : ''}`
-          : '<p>Ese modelo no está en la lista. Puedes agregarlo subiendo un diagrama.</p>'}
+          : f.modelo ? '<p>Ese modelo no está en la lista. Puedes agregarlo subiendo un diagrama.</p>' : '<p>No se leyó el modelo. Corrige el texto de arriba o busca el modelo por su nombre.</p>'}
         ${conf?.nota && !choca ? `<p class="aviso">${esc(conf.nota)}</p>` : tablasDe(m || {}).length ? '<p class="fuente">Compara el año y la versión con los de cada tabla de fusibles: entre generaciones cambian.</p>' : ''}
         <div class="botones"><a class="boton claro" href="#/subir" data-subir-ficha>${ic('subir')} Subir un diagrama de este auto</a></div></div>`;
+    const marco = document.getElementById('foto-ficha');
+    if (marco) crearHoja(marco, foto.url, 'Foto de la ficha');
   };
-  tf.addEventListener('input', verFicha);
+  tf.addEventListener('input', () => { if (!tf.value.trim()) foto = null; verFicha(); });
+  const estado = document.getElementById('foto-estado');
+  let turno = 0;
+  document.getElementById('ficha').addEventListener('change', async ev => {
+    const campo = ev.target; if (!('foto' in campo.dataset)) return;
+    const archivo = campo.files[0]; campo.value = ''; if (!archivo) return;
+    const mio = ++turno, vigente = () => mio === turno && estado.isConnected;
+    if (foto) URL.revokeObjectURL(foto.url);
+    foto = null; tf.value = ''; q.value = busquedaInicio = ''; pintar();
+    try {
+      const { texto, vin, dudas } = await leerFoto(archivo, t => { if (vigente()) estado.textContent = t; });
+      if (!vigente()) return;
+      const f = leerFicha(texto);
+      if (!f.marca && !f.modelo && !vin) { estado.textContent = 'No se pudo leer la ficha en esa foto. Prueba con una más nítida, de frente y sin reflejos, o pega el texto.'; tf.value = texto; return; }
+      estado.textContent = 'Listo. Revisa los datos abajo.';
+      foto = { url: URL.createObjectURL(archivo), vin, dudas, ok: false };
+      tf.value = texto; verFicha();
+      document.getElementById('res').scrollIntoView({ block: 'start' });
+    } catch (e) { if (vigente()) estado.textContent = e.message; }
+  });
+  document.getElementById('res').addEventListener('input', ev => {
+    if (ev.target.id !== 'foto-vin' || !foto) return;
+    foto.vin = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); foto.dudas = []; // al escribir solo se habilita el botón; la tarjeta se rehace al salir del campo
+    document.querySelector('[data-vin-ok]').disabled = !leerVin(foto.vin).valido;
+  });
+  document.getElementById('res').addEventListener('change', ev => { if (ev.target.id === 'foto-vin' && foto && !foto.ok) { const y = scrollY; setTimeout(() => { if (foto && !foto.ok) { verFicha(); scrollTo(0, y); } }, 150); } });
+  document.getElementById('res').addEventListener('click', ev => { if (ev.target.closest('[data-vin-ok]') && foto) { foto.ok = true; verFicha(); } });
   q.addEventListener('paste', ev => {
     const t = ev.clipboardData?.getData('text') || '';
     if (!pareceFicha(t)) return;
-    ev.preventDefault(); q.value = busquedaInicio = ''; document.getElementById('ficha').open = true; tf.value = t; verFicha();
+    ev.preventDefault(); q.value = busquedaInicio = ''; document.getElementById('ficha').open = true; foto = null; tf.value = t; verFicha();
   });
   document.getElementById('res').addEventListener('click', ev => {
     const s = ev.target.closest('[data-subir-vin]');
@@ -292,7 +333,7 @@ async function pintarNhtsa(r, sigueVigente) {
   if (!n.modelo && buscarConfirmado(r.vin)) { caja.innerHTML = `<p class="fuente">NHTSA (EE. UU.) no tiene el modelo de este VIN; vale la confirmación del taller.</p>`; return; }
   if (!n.modelo && sugerirModelo(r.vin)) { caja.innerHTML = '<p class="fuente">La base de EE. UU. (NHTSA) no tiene el modelo exacto de este VIN. Vale lo que diga el padrón.</p>'; return; }
   if (!n.modelo) {
-    caja.innerHTML = `<p class="ok-txt">✓ El VIN tiene el formato correcto.</p><p><b>Falta saber el modelo.</b> Lo buscamos en la base pública de EE. UU. (NHTSA) y no lo tiene: es normal en autos hechos para otros países. Míralo en el padrón y confírmalo aquí, o pega la ficha del auto y la app lo saca sola.</p>${pie}`;
+    caja.innerHTML = `<p class="ok-txt">✓ El VIN tiene el formato correcto.</p><p><b>Falta saber el modelo.</b> Lo buscamos en la base pública de EE. UU. (NHTSA) y no lo tiene: es normal en autos hechos para otros países. Míralo en el padrón y confírmalo aquí, o sube una foto de la ficha del auto y la app lo saca sola.</p>${pie}`;
     return;
   }
   const marca = r.fabricante?.marca;

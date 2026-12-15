@@ -1,0 +1,2 @@
+Tesseract.js 7.0.0 y tesseract.js-core 7.0.0 (Apache-2.0), idioma español 4.0.0_best_int (@tesseract.js-data/spa 1.0.0), copiados desde npm sin cambios.
+Usados por js/leer-foto.js para leer fotos de la ficha dentro del equipo.

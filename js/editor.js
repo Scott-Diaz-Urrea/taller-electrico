@@ -18,7 +18,7 @@ const PIN_TXT = { entrada: 'entrada', salida: 'salida', '+': '+', '-': '−', ma
 export const cajetinDe = c => {
   const v = c.vehiculo || {};
   const auto = [v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || 'Vehículo sin indicar';
-  return [auto, 'Levantado en el taller · ' + (c.modificado || c.creado || '').slice(0, 10)];
+  return [auto, (c.diagrama ? 'Armado desde un diagrama · ' : 'Levantado en el taller · ') + (c.modificado || c.creado || '').slice(0, 10)];
 };
 
 export function montarEditor(cont, c) {

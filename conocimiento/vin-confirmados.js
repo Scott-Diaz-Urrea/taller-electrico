@@ -7,6 +7,9 @@
 // Los que vienen en este archivo son para todos los equipos. Los que el taller confirma
 // desde la app quedan en el equipo (localStorage) hasta que se pasen a este archivo.
 
+import { WMI } from './vin.js';
+import { VIN_MODELOS, VIN_DOS_MODELOS, VIN_LINEAS } from './vin-modelos.js';
+
 export const PREFIJO_LARGO = 8;
 
 export const VIN_CONFIRMADOS = [
@@ -43,4 +46,25 @@ export function confirmarLocal(vin, marca, modelo) {
 
 export function quitarLocal(prefijo) {
   localStorage.setItem(CLAVE, JSON.stringify(confirmadosLocales().filter(x => x.prefijo !== prefijo)));
+}
+
+// ---------- sugerencia de modelo (sin confirmar) ----------
+const EXACTOS = new Map();
+for (const [marca, ms] of Object.entries(VIN_MODELOS)) for (const [modelo, ps] of Object.entries(ms)) for (const p of ps.split(' ')) EXACTOS.set(p, { marca, modelos: [modelo] });
+for (const [p, modelos] of Object.entries(VIN_DOS_MODELOS)) EXACTOS.set(p, { marca: WMI[p.slice(0, 3)].marca, modelos });
+
+// Devuelve { marca, modelos:[1 o 2], base:'sernac'|'parecido'|'nhtsa' } o null si no hay una pista clara.
+// 'parecido': el código exacto no está, pero todos los que empiezan igual (7, 6 o 5 caracteres, mínimo dos códigos) son de un mismo modelo.
+export function sugerirModelo(vin) {
+  const v = String(vin || ''), e = EXACTOS.get(v.slice(0, PREFIJO_LARGO));
+  if (e) return { ...e, base: 'sernac' };
+  for (const n of [7, 6, 5]) {
+    const de = [...EXACTOS].filter(([p]) => p.startsWith(v.slice(0, n))).map(([, x]) => x);
+    if (!de.length) continue;
+    const ms = new Set(de.flatMap(x => x.modelos));
+    if (ms.size > 1) break; // ya hay dos modelos con ese comienzo: no se adivina
+    if (de.length >= 2) return { ...de[0], base: 'parecido' };
+  }
+  const linea = VIN_LINEAS[v.slice(0, 5)];
+  return linea ? { marca: WMI[v.slice(0, 3)].marca, modelos: [linea], base: 'nhtsa' } : null;
 }

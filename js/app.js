@@ -22,7 +22,7 @@ import { montarSubida, montarDiagrama, montarArchivos, soltarArchivos } from './
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
 import { lectorDisponible, abrirEscaner } from './escaner.js';
 import { consultarNhtsa, cruzarModelo } from './nhtsa.js';
-import { buscarConfirmado, confirmarLocal, quitarLocal } from '../conocimiento/vin-confirmados.js';
+import { buscarConfirmado, confirmarLocal, quitarLocal, sugerirModelo } from '../conocimiento/vin-confirmados.js';
 import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimiento/ficha.js';
 import { COMPONENTES, CATEGORIAS } from '../conocimiento/componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from '../conocimiento/mediciones.js';
@@ -270,6 +270,9 @@ function vistaInicio() {
       confirmarLocal(c.dataset.confirmar, m.marca, m.modelo);
       pintar();
     }
+    const si = ev.target.closest('[data-si]');
+    if (si) { confirmarLocal(si.dataset.vin, si.dataset.marca, si.dataset.si); pintar(); }
+    if (ev.target.closest('[data-no]')) { document.getElementById('sugerencia').remove(); document.getElementById('modelo-confirmar')?.scrollIntoView({ block: 'center' }); }
     const x = ev.target.closest('[data-quitar]');
     if (x && confirm('¿Quitar esta confirmación de este equipo?')) { quitarLocal(x.dataset.quitar); pintar(); }
   });
@@ -287,8 +290,9 @@ async function pintarNhtsa(r, sigueVigente) {
   // En autos que no son de Norteamérica ni China el dígito 9 no es verificador: NHTSA lo reporta como error y como "carácter inválido".
   if (!r.digito.obligatorio) n.problemas = n.problemas.filter(t => t !== 'el dígito verificador no calza' && t !== 'el VIN tiene caracteres inválidos');
   if (!n.modelo && buscarConfirmado(r.vin)) { caja.innerHTML = `<p class="fuente">NHTSA (EE. UU.) no tiene el modelo de este VIN; vale la confirmación del taller.</p>`; return; }
+  if (!n.modelo && sugerirModelo(r.vin)) { caja.innerHTML = '<p class="fuente">La base de EE. UU. (NHTSA) no tiene el modelo exacto de este VIN. Vale lo que diga el padrón.</p>'; return; }
   if (!n.modelo) {
-    caja.innerHTML = `<p class="ok-txt">✓ El VIN está bien escrito.</p><p><b>Falta saber el modelo.</b> Lo buscamos en la base pública de EE. UU. (NHTSA) y no lo tiene${n.problemas.length ? ' (' + esc(n.problemas.join('; ')) + ')' : ''}: es normal en autos hechos para otros países. Míralo en el padrón y elígelo abajo, o pega la ficha del auto y la app lo saca sola.</p>${pie}`;
+    caja.innerHTML = `<p class="ok-txt">✓ El VIN tiene el formato correcto.</p><p><b>Falta saber el modelo.</b> Lo buscamos en la base pública de EE. UU. (NHTSA) y no lo tiene: es normal en autos hechos para otros países. Míralo en el padrón y confírmalo aquí, o pega la ficha del auto y la app lo saca sola.</p>${pie}`;
     return;
   }
   const marca = r.fabricante?.marca;
@@ -321,6 +325,20 @@ function tarjetaVin(r) {
       ${mConf ? `<div class="lista">${itemModelo(mConf)}</div>` : ''}
       ${conf.local ? `<div class="botones"><button type="button" class="boton claro" data-quitar="${esc(conf.prefijo)}">Quitar confirmación</button></div>` : ''}
     </div>` : '';
+  const sug = conf ? null : sugerirModelo(r.vin);
+  const bloqueSug = sug ? (() => {
+    const fichas = sug.modelos.map(n => todos().find(m => m.marca === sug.marca && m.modelo === n)).filter(Boolean);
+    const porque = { sernac: 'Autos con este mismo comienzo de VIN aparecen así en las alertas de SERNAC en Chile.',
+      parecido: 'Los autos con un comienzo de VIN parecido aparecen así en las alertas de SERNAC en Chile.',
+      nhtsa: 'Así figura esta línea de modelo en la base pública de EE. UU. (NHTSA).' }[sug.base];
+    return `<div class="tarjeta confirmar" id="sugerencia">
+      <h3>Probablemente es ${sug.modelos.map(n => `${esc(sug.marca)} ${esc(n)}`).join(' o ')}</h3>
+      <p class="fuente">${porque} Compruébalo en el padrón antes de confirmar.</p>
+      <div class="botones">${sug.modelos.map(n => `<button type="button" class="boton ok" data-si="${esc(n)}" data-marca="${esc(sug.marca)}" data-vin="${esc(r.vin)}">${sug.modelos.length > 1 ? 'Es ' + esc(n) : 'Sí, es correcto'}</button>`).join('')}
+      <button type="button" class="boton claro" data-no>No, es otro</button></div>
+      ${fichas.length ? `<div class="lista" style="margin-top:10px">${fichas.map(itemModelo).join('')}</div>` : ''}
+    </div>`;
+  })() : '';
   const otros = modelos.filter(m => m !== mConf);
   const bloqueConfirmar = f && !conf && modelos.length ? `<div class="tarjeta confirmar">
       <h3>¿Sabes el modelo?</h3>
@@ -338,7 +356,7 @@ function tarjetaVin(r) {
     </dl>
     ${r.avisos.map(a => `<p class="aviso">${esc(a)}</p>`).join('')}
   </div>
-  ${bloqueConf}
+  ${bloqueConf}${bloqueSug}
   <div id="nhtsa" class="tarjeta nhtsa"><p class="fuente">Buscando el modelo en NHTSA (EE. UU.)…</p></div>
   ${otros.length ? `<h2>${conf ? 'Otros modelos ' + esc(f.marca) : 'Elige el modelo ' + esc(f.marca)}</h2>
     ${conf ? '' : '<p class="fuente">El VIN dice la marca y el año, pero no el modelo de forma pública.</p>'}

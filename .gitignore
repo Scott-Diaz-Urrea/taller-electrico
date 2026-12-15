@@ -1,2 +1,6 @@
 manuales/
 __pycache__/
+
+# datos bajados de SERNAC (traen VIN completos)
+herramientas/vin-sernac/*
+!herramientas/vin-sernac/*.py

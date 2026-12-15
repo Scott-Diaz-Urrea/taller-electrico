@@ -655,7 +655,7 @@ export function crearVisor(cont, circuitos, opciones = {}) {
         <p><b>Conexiones</b></p>${propios.map(w => `<div class="cx"><span class="linea rol-${esc(w.rol)}"></span>${esc(nombreDe(w.a))}${pinTxt(w.a, w.pa)} → ${esc(nombreDe(w.b))}${pinTxt(w.b, w.pb)}</div>`).join('')}</div>`;
     }
     if (st.ci === null) {
-      if (!html) html = `<h3>${esc(titulo)}</h3><p>Elige un circuito arriba, o toca un cable o un componente en el esquema. El circuito queda resaltado en amarillo y lo que tocaste, en rosado.</p>`;
+      if (!html) html = `<h3>${esc(titulo)}</h3><p>Elige un circuito arriba, o toca un cable o un componente en el esquema. El circuito queda resaltado en ámbar y la selección, en azul.</p>`;
     } else {
       const c = circuitos[st.ci], gr = grupos(st.ci);
       html += `<h3>${esc(c.nombre)}</h3><p>${esc(c.desc)}</p>

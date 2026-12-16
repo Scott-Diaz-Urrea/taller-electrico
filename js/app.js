@@ -30,6 +30,8 @@ import { crearHoja } from './hoja.js';
 import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimiento/ficha.js';
 import { cargarCodigos, obtenerCodigo, buscarCodigos, leerCodigos, FRECUENTES } from '../conocimiento/codigos.js';
 import { fichasDe, SECCIONES_FICHA, notaDe, guardarNota } from '../conocimiento/fichas.js';
+import { cargarClientes, listarAutos, buscarClientes, exportarClientes, importarClientes, marcarRespaldo } from './clientes.js';
+import { vistaClientes, itemCliente, datosDeBusqueda } from './clientes-vista.js';
 import { VIN_MODELOS } from '../conocimiento/vin-modelos.js';
 import { COMPONENTES, CATEGORIAS } from '../conocimiento/componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from '../conocimiento/mediciones.js';
@@ -70,6 +72,7 @@ const ICONO = {
   aire_acondicionado: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/>',
   retroceso: '<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 5 5v1"/>',
   inyectores: '<path d="M9 3h6v5l-1 2v5l-2 3-2-3v-5L9 8zM9 6h6M12 20v1.500M8.500 19.500l-.7 1.300M15.500 19.500l.7 1.300"/>',
+  cliente: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-5 3.500-7 8-7s7.500 2 8 7"/>',
   buscar: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
   codigo: '<path d="M4 7h16l-2 10H6zM8 10.5h.01M11 10.5h.01M14 10.5h.01M17 10.5h-.5M9.500 13.700h.01M12 13.700h.01M14.500 13.700h.01"/>',
   camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -155,7 +158,7 @@ async function cargarTablas() {
 // circuitos levantados en este equipo, así no hay que registrarlos aparte.
 function modelosPropios() {
   const vistos = new Set(MODELOS_TOP.map(slug)), propios = [];
-  for (const v of [...listarDiagramas(), ...listar().map(c => c.vehiculo || {})]) {
+  for (const v of [...listarDiagramas(), ...listar().map(c => c.vehiculo || {}), ...listarAutos()]) {
     if (!v.marca || !v.modelo || vistos.has(slug(v))) continue;
     vistos.add(slug(v));
     propios.push({ marca: v.marca, modelo: v.modelo, segmento: 'propio', propio: true, anios: [], manual: { estado: 'no_hallado' } });
@@ -187,7 +190,7 @@ function vistaInicio() {
     <header class="banda"><h1>Buscar vehículo</h1>
       <div class="buscar" id="ficha">
         <div class="fila-busqueda">${ic('buscar')}
-          <input class="buscador" id="q" type="search" placeholder="Modelo, VIN o código" value="${esc(busquedaInicio)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar por modelo, VIN o código de falla">
+          <input class="buscador" id="q" type="search" placeholder="Modelo, patente, cliente o código" value="${esc(busquedaInicio)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar por modelo, patente, cliente, VIN o código de falla">
           <button type="button" class="boton-camara" id="escanear" hidden aria-label="Leer VIN con la cámara" title="Leer VIN con la cámara">${ic('camara')}</button>
         </div>
         <label class="boton amarillo">${ic('camara')} Fotografiar la ficha<input type="file" data-foto accept="image/*"></label>
@@ -215,9 +218,11 @@ function vistaInicio() {
     const crudo = q.value.trim();
     const limpio = limpiarPatente(crudo);
     const pareceVin = limpio.length >= 15 && limpio.length <= 18 && /\d/.test(limpio) && /^[A-Z0-9]+$/.test(limpio);
+    const suyos = crudo.length >= 3 ? buscarClientes(crudo, false) : [];
+    const deClientes = suyos.length ? `<h2 class="sin-margen">${suyos.length === 1 ? 'Cliente del taller' : 'Clientes del taller'}</h2><div class="lista">${suyos.slice(0, 5).map(c => itemCliente(c, ic)).join('')}</div>${suyos.length > 5 ? `<p><a href="#/clientes">Ver todos en Clientes ›</a></p>` : ''}` : '';
     if (pareceVin) {
       const r = leerVin(crudo);
-      res.innerHTML = tarjetaVin(r);
+      res.innerHTML = deClientes + tarjetaVin(r);
       if (r.valido) pintarNhtsa(r, () => q.value.trim() === crudo);
       return;
     }
@@ -228,9 +233,9 @@ function vistaInicio() {
       return;
     }
     if (formatoPatente(limpio)) {
-      res.innerHTML = `<div class="tarjeta">
-        <p>La patente <b class="patente">${esc(mostrarPatente(limpio))}</b> no dice qué auto es: en Chile no hay un registro público y gratuito que entregue el modelo a partir de la patente.</p>
-        <p>Escribe el <b>VIN</b> (está en el padrón, junto a la patente) o busca por modelo.</p></div>`;
+      res.innerHTML = deClientes || `<div class="tarjeta"><h3>La patente <span class="patente">${esc(mostrarPatente(limpio))}</span> no está registrada</h3>
+        <p>Registra al cliente y su vehículo para guardar el historial de servicios. Para identificar el modelo, usa el VIN del padrón: la patente por sí sola no lo indica.</p>
+        <div class="botones"><a class="boton acento" href="#/clientes/nuevo" data-registrar>Registrar cliente</a></div></div>`;
       return;
     }
     const t = norm(crudo);
@@ -239,8 +244,8 @@ function vistaInicio() {
     // el nombre exacto de una marca muestra solo esa marca
     const deMarca = MODELOS.filter(m => norm(m.marca) === t).sort(porNombre);
     const lista = deMarca.length ? deMarca : MODELOS.filter(m => norm(m.marca + ' ' + m.modelo).includes(t)).sort(porNombre);
-    res.innerHTML = lista.length ? `<div class="res-cab"><h2>${lista.length} ${lista.length === 1 ? 'modelo' : 'modelos'}</h2><button type="button" class="enlace" data-limpiar>Limpiar búsqueda</button></div><div class="lista">${lista.map(itemModelo).join('')}</div>`
-      : `<p class="ninguno">No hay modelos que coincidan con la búsqueda.</p><div class="grandes">${grande('#/subir', 'subir', 'Agregar un vehículo', 'Se crea al subir su primer diagrama')}</div>`;
+    res.innerHTML = lista.length ? `${deClientes}<div class="res-cab${deClientes ? ' otra' : ''}"><h2>${lista.length} ${lista.length === 1 ? 'modelo' : 'modelos'}</h2><button type="button" class="enlace" data-limpiar>Limpiar búsqueda</button></div><div class="lista">${lista.map(itemModelo).join('')}</div>`
+      : deClientes || `<p class="ninguno">No hay modelos ni clientes que coincidan con la búsqueda.</p><div class="grandes">${grande('#/subir', 'subir', 'Agregar un vehículo', 'Se crea al subir su primer diagrama')}</div>`;
   };
   q.addEventListener('input', () => { tf.value = ''; foto = null; pintar(); });
   // ficha pegada: en su cuadro o directamente en el buscador (que perdería los saltos de línea)
@@ -278,7 +283,7 @@ function vistaInicio() {
         ${m ? `<div class="lista">${itemModelo(m)}</div>${recordar ? '<p class="ok-txt">Modelo registrado: los próximos VIN iguales se reconocerán automáticamente.</p>' : ''}`
           : f.modelo ? '<p>Ese modelo no está en la lista. Puedes agregarlo subiendo un diagrama.</p>' : '<p>No se leyó el modelo. Corrige el texto de arriba o busca el modelo por su nombre.</p>'}
         ${conf?.nota && !choca ? `<p class="aviso">${esc(conf.nota)}</p>` : tablasDe(m || {}).length ? '<p class="fuente">Compara el año y la versión con los de cada tabla de fusibles: entre generaciones cambian.</p>' : ''}
-        <div class="botones"><a class="boton claro" href="#/subir" data-subir-ficha>${ic('subir')} Subir un diagrama de este vehículo</a></div></div>`;
+        <div class="botones"><a class="boton claro" href="#/subir" data-subir-ficha>${ic('subir')} Subir un diagrama de este vehículo</a><a class="boton claro" href="#/clientes/nuevo" data-registrar-ficha>${ic('cliente')} Registrar cliente</a></div></div>`;
     const marco = document.getElementById('foto-ficha');
     if (marco) crearHoja(marco, foto.url, 'Foto de la ficha');
   };
@@ -318,6 +323,8 @@ function vistaInicio() {
     const s = ev.target.closest('[data-subir-vin]');
     if (s) { const c = buscarConfirmado(s.dataset.subirVin); pendiente = { vin: s.dataset.subirVin, marca: c?.marca || '', modelo: c?.modelo || '' }; }
     if (ev.target.closest('[data-subir-ficha]')) pendiente = { ...fichaVista };
+    if (ev.target.closest('[data-registrar]')) pendiente = datosDeBusqueda(q.value);
+    if (ev.target.closest('[data-registrar-ficha]')) pendiente = { marca: fichaVista.marca, modelo: fichaVista.modelo, motor: fichaVista.motor, anio: /^\d{4}$/.test(fichaVista.anios) ? fichaVista.anios : '', vin: !foto || foto.ok ? fichaVista.vin : '' };
     const c = ev.target.closest('[data-confirmar]');
     if (c) {
       const sel = document.getElementById('modelo-confirmar');
@@ -672,7 +679,7 @@ function montarFicha(caja, m) {
     </div>
     ${f ? `${f.nota ? `<p class="aviso">${esc(f.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(f.fuente)}.${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''} Puede incluir motores o versiones que no se vendieron en Chile: compara con la pieza que trae el auto.${f.bateria ? '' : ' El manual no indica la medida de la batería: usa la que trae el auto.'}</p>`
       : `<p class="aviso">${m.propio ? 'Vehículo agregado en el taller: anota aquí lo que vayas midiendo.' : 'Todavía no hay datos técnicos con fuente oficial para este modelo. Anota aquí lo que compruebes en el taller.'}</p>`}
-    <section class="tarjeta"><label class="campo sin-margen">Apuntes del taller<textarea id="nota-auto" rows="4" maxlength="2000" placeholder="Medida de batería, ampolletas, ubicación de relés…">${esc(notaDe(id))}</textarea></label><p class="fuente" id="nota-estado" role="status">Se guardan solos en este equipo. No anotes patentes ni datos del cliente.</p></section>
+    <section class="tarjeta"><label class="campo sin-margen">Apuntes del taller<textarea id="nota-auto" rows="4" maxlength="2000" placeholder="Medida de batería, ampolletas, ubicación de relés…">${esc(notaDe(id))}</textarea></label><p class="fuente" id="nota-estado" role="status">Se guardan solos en este equipo. Lo de un auto en particular va en la ficha de su cliente.</p></section>
     ${m.propio ? '' : `<details class="tarjeta"><summary>Manual del propietario</summary><p>${esc(ESTADOS_MANUAL[man.estado])}</p>${man.nota ? `<p class="fuente">${esc(man.nota)}</p>` : ''}${man.url ? `<div class="botones"><a class="boton" href="${esc(man.url)}" target="_blank" rel="noopener">Abrir manual oficial ↗</a></div>` : ''}</details>`}
     ${prefijos.length ? `<details class="tarjeta"><summary>Comienzos de VIN conocidos</summary><p class="vin-txt">${prefijos.map(esc).join(' · ')}</p><p class="fuente">Sacados de las alertas de seguridad de SERNAC. No son todos los que existen.</p></details>` : ''}`;
   document.getElementById('ver-ficha')?.addEventListener('change', ev => { versionFicha[s] = +ev.target.value; montarFicha(caja, m); document.getElementById('ver-ficha').focus(); });
@@ -797,12 +804,14 @@ function vistaMis() {
       <p>La información se guarda únicamente en este equipo. Para respaldarla o usarla en otro, expórtala a un archivo.</p>
       <div class="botones">
         <button type="button" class="boton claro" id="expd" ${ds.length ? '' : 'disabled'}>Exportar diagramas</button>
+        <button type="button" class="boton claro" id="expc" ${listarAutos().length ? '' : 'disabled'}>Exportar clientes</button>
         <button type="button" class="boton claro" id="exp" ${ls.length ? '' : 'disabled'}>Exportar circuitos</button>
         <label class="boton claro">Importar archivo<input type="file" id="imp" accept=".json,application/json" hidden></label>
       </div>
     </details>`;
   const hoy = new Date().toISOString().slice(0, 10);
   document.getElementById('exp').addEventListener('click', () => descargar(`circuitos-taller-${hoy}.json`, exportar()));
+  document.getElementById('expc').addEventListener('click', () => { descargar(`clientes-taller-${hoy}.json`, exportarClientes()); marcarRespaldo(); });
   document.getElementById('expd').addEventListener('click', async ev => {
     const b = ev.currentTarget; b.disabled = true;
     try { descargar(`diagramas-taller-${hoy}.json`, await exportarDiagramas()); } catch (e) { alert('No se pudo crear el archivo: ' + e.message); }
@@ -813,7 +822,10 @@ function vistaMis() {
     try {
       const texto = await f.text();
       let d; try { d = JSON.parse(texto); } catch { throw new Error('no es un archivo guardado desde esta app.'); }
-      if (Array.isArray(d?.diagramas)) {
+      if (Array.isArray(d?.clientes)) {
+        const r = await importarClientes(d);
+        alert(`Listo: ${cuenta(r.nuevos, 'registro nuevo', 'registros nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);
+      } else if (Array.isArray(d?.diagramas)) {
         const r = await importarDiagramas(d);
         const rc = Array.isArray(d.circuitos) ? importar(texto) : null; // un paquete de vehículo trae los diagramas y sus circuitos ya dibujados
         alert(`Listo: ${cuenta(r.nuevos, 'diagrama nuevo', 'diagramas nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.${r.omitidos ? ` ${cuenta(r.omitidos, 'ya estaba', 'ya estaban')}.` : ''}${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}${rc ? ` ${cuenta(rc.nuevos, 'circuito nuevo', 'circuitos nuevos')} y ${cuenta(rc.actualizados, 'actualizado', 'actualizados')}.` : ''}`);
@@ -935,15 +947,19 @@ function noEncontrado(msg) {
 
 // ---------- rutas ----------
 async function ruta() {
-  await Promise.all([cargarTablas(), cargarDiagramas()]);
+  await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
   soltarArchivos();
   document.body.classList.remove('editando');
   const [h, qs] = (location.hash.replace(/^#/, '') || '/').split('?');
-  const [, sec, arg, sub] = h.split('/');
-  const seccion = sec === 'c' && /(^|&)auto=/.test(qs || '') ? 'vehiculos' : sec === 'codigos' ? 'codigos' : ['biblioteca', 'c', 'esquema'].includes(sec) ? 'biblioteca' : ['mis', 'subir', 'diag'].includes(sec) ? 'mis' : 'vehiculos';
+  const partes = h.split('/').map(decodeURIComponent), [, sec, arg, sub] = h.split('/');
+  const seccion = sec === 'c' && /(^|&)auto=/.test(qs || '') ? 'vehiculos' : ['codigos', 'clientes'].includes(sec) ? sec : ['biblioteca', 'c', 'esquema'].includes(sec) ? 'biblioteca' : ['mis', 'subir', 'diag'].includes(sec) ? 'mis' : 'vehiculos';
   document.querySelectorAll('.abajo a').forEach(a => a.classList.toggle('activa', a.dataset.sec === seccion));
   if (!sec) vistaInicio();
   else if (sec === 'm') vistaModelo(decodeURIComponent(arg || ''), sub);
+  else if (sec === 'clientes') {
+    const inicial = pendiente; pendiente = {};
+    vistaClientes(partes, { app, banda, ic, modelos: todos(), slug, inicial, llevar: d => { pendiente = d; }, noEncontrado, descargar });
+  }
   else if (sec === 't') vistaTabla(decodeURIComponent(arg || ''));
   else if (sec === 'd') vistaDistribucion(decodeURIComponent(arg || ''));
   else if (sec === 'codigos') await vistaCodigos(decodeURIComponent(arg || ''), new URLSearchParams(qs || ''));

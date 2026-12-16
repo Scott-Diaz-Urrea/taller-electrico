@@ -2,6 +2,8 @@
 // Nunca se ponen nombres, teléfonos ni patentes en la dirección: solo ids.
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
 import * as B from './clientes.js';
+import { hayNube, conSesion, nube } from './nube.js';
+import { vistaIngreso, vistaCuenta, textoEstado } from './cuenta-vista.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dos = n => String(n).padStart(2, '0');
@@ -25,15 +27,49 @@ export function itemCliente(c, ic) {
     <div class="det">${v ? 'Última visita ' + fechaCL(v) : 'Sin servicios'}</div></div></a>`;
 }
 
+// Llega algo de otro equipo o cambia la conexión: se actualiza lo que se ve sin tocar un formulario a medio llenar.
+let refrescar = null, visto = '';
+export function cambioNube() {
+  const firma = conSesion() + nube.estado.replace(/^(?!sin-acceso|sin-sesion|error).*$/, 'ok') + nube.correo;
+  const otra = firma !== visto; visto = firma;
+  refrescar?.(otra);
+}
 let busqueda = '';
 // ctx: { app, banda, ic, modelos, slug, inicial, llevar, noEncontrado, descargar }
 export function vistaClientes(partes, ctx) {
   const [, , id, sub, x, y] = partes;
+  refrescar = null;
+  const repetir = () => vistaClientes(partes, ctx);
+  if (hayNube && (!conSesion() || nube.estado === 'sin-acceso')) {
+    const dentro = conSesion(); // en el ingreso no se vuelve a pintar mientras alguien escribe
+    refrescar = otra => { if (conSesion() !== dentro || (otra && (dentro || (nube.estado === 'error' && !ctx.app.querySelector('[name=correo]')?.value)))) repetir(); };
+    if (dentro) { vistaCuenta(ctx); return; }
+    return vistaIngreso(ctx);
+  }
+  // en un formulario solo importa si se cerró la sesión o se perdió el acceso
+  refrescar = () => { if (!conSesion() || nube.estado === 'sin-acceso') repetir(); };
+  if (hayNube && id === 'cuenta') {
+    let dueno = nube.dueno; vistaCuenta(ctx);
+    refrescar = () => {
+      if (!conSesion() || nube.estado === 'sin-acceso' || nube.dueno !== dueno) { repetir(); return; }
+      textoEstado().then(t => { const e = document.getElementById('estado-c'); if (e) e.textContent = t; });
+    };
+    return;
+  }
   if (!id) return lista(ctx);
   if (id === 'nuevo') return formulario(ctx, { nuevo: true });
   const c = B.cliente(id);
   if (!c) return ctx.noEncontrado('Ese cliente no está en este equipo.');
-  if (!sub) return ficha(ctx, c);
+  if (!sub) {
+    ficha(ctx, c);
+    let antes = B.exportarClientes().replace(/"exportado":"[^"]*"/, '');
+    refrescar = () => {
+      const ahora = B.exportarClientes().replace(/"exportado":"[^"]*"/, '');
+      if (conSesion() && nube.estado !== 'sin-acceso' && ahora === antes) return;
+      const y = scrollY; repetir(); scrollTo(0, y);
+    };
+    return;
+  }
   if (sub === 'editar') return formulario(ctx, { c });
   const a = x ? B.auto(x) : null;
   if (x && a?.cliente !== c.id) return ctx.noEncontrado('Ese vehículo no está en este equipo.');
@@ -47,16 +83,18 @@ export function vistaClientes(partes, ctx) {
 }
 
 function lista(ctx) {
-  const { app, banda, ic } = ctx, n = B.listarClientes().length, e = B.estadoRespaldo();
+  const { app, banda, ic } = ctx, n = B.listarClientes().length, e = B.estadoRespaldo(), rep = B.patentesRepetidas();
   app.innerHTML = `
     ${banda({ titulo: 'Clientes', abajo: `<div class="buscar"><div class="fila-busqueda">${ic('buscar')}
         <input class="buscador" id="qc" type="search" placeholder="Nombre, teléfono o patente" value="${esc(busqueda)}" autocomplete="off" spellcheck="false" aria-label="Buscar cliente por nombre, teléfono o patente"></div>
       <a class="boton amarillo" href="#/clientes/nuevo">Nuevo cliente</a></div>` })}
     ${B.clientesError ? '<div class="aviso rojo">Este navegador no permite guardar clientes (puede ser una ventana privada).</div>' : ''}
-    ${e.avisar ? `<p class="aviso">Hay ${cuenta(e.pendientes, 'registro', 'registros')} sin respaldar. Descarga el respaldo al final de esta página.</p>` : ''}
+    ${hayNube ? '<p class="estado-nube"><span id="estado-nube" role="status"></span><a href="#/clientes/cuenta">Cuenta y equipo</a></p>' : ''}
+    ${rep.length ? `<p class="aviso">Una patente está en más de una ficha: ${rep.map(p => esc(mostrarPatente(p))).join(', ')}. Búscala y deja solo una.</p>` : ''}
+    ${e.avisar && !hayNube ? `<p class="aviso">Hay ${cuenta(e.pendientes, 'registro', 'registros')} sin respaldar. Descarga el respaldo al final de esta página.</p>` : ''}
     <div id="res-c" aria-live="polite"></div>
     <details class="tarjeta" id="respaldo-c"><summary>Respaldo</summary>
-      <p>Los clientes se guardan únicamente en este equipo. Descarga un respaldo con frecuencia y guárdalo en un lugar seguro: contiene datos personales.</p>
+      <p>${hayNube ? 'Los clientes se comparten entre los equipos del taller. Aun así, descarga un respaldo cada cierto tiempo' : 'Los clientes se guardan únicamente en este equipo. Descarga un respaldo con frecuencia'} y guárdalo en un lugar seguro: contiene datos personales.</p>
       <p class="fuente">${e.ultimo ? 'Último respaldo: ' + new Date(e.ultimo).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin respaldos todavía'}. Para recuperarlo: Guardados, Respaldo, Importar archivo.</p>
       <div class="botones"><button type="button" class="boton claro" id="exp-c" ${n ? '' : 'disabled'}>Descargar respaldo</button></div></details>`;
   const q = document.getElementById('qc'), res = document.getElementById('res-c');
@@ -65,7 +103,7 @@ function lista(ctx) {
     const crudo = q.value.trim();
     if (!crudo) {
       const ult = B.listarClientes().map(c => [B.ultimaVisita(c.id) || c.modificado.slice(0, 10), c]).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 15).map(p => p[1]);
-      res.innerHTML = ult.length ? `<h2 class="sin-margen">${n > 15 ? 'Últimos atendidos' : cuenta(n, 'cliente', 'clientes')}</h2><div class="lista">${ult.map(c => itemCliente(c, ic)).join('')}</div>` : '<p class="ninguno">Todavía no hay clientes registrados.</p>';
+      res.innerHTML = ult.length ? `<h2 class="sin-margen">${B.listarClientes().length > 15 ? 'Últimos atendidos' : cuenta(ult.length, 'cliente', 'clientes')}</h2><div class="lista">${ult.map(c => itemCliente(c, ic)).join('')}</div>` : '<p class="ninguno">Todavía no hay clientes registrados.</p>';
       return;
     }
     const l = B.buscarClientes(crudo);
@@ -76,6 +114,9 @@ function lista(ctx) {
   res.addEventListener('click', ev => { if (ev.target.closest('#crear-c')) ctx.llevar(datosDeBusqueda(q.value)); });
   document.getElementById('exp-c').addEventListener('click', () => { ctx.descargar(`clientes-taller-${hoy()}.json`, B.exportarClientes()); B.marcarRespaldo(); lista(ctx); document.getElementById('respaldo-c').open = true; });
   pintar();
+  const estado = () => textoEstado().then(t => { const x = document.getElementById('estado-nube'); if (x) x.textContent = t; });
+  if (hayNube) estado();
+  refrescar = () => { if (!conSesion() || nube.estado === 'sin-acceso') { vistaClientes(['', 'clientes'], ctx); return; } if (q.isConnected) { pintar(); estado(); document.getElementById('exp-c').disabled = !B.listarClientes().length; } };
 }
 // Lo que se buscó sirve para empezar el registro.
 export function datosDeBusqueda(q) {

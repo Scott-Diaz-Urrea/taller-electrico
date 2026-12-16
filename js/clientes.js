@@ -1,8 +1,10 @@
 // Clientes del taller, sus vehículos y los servicios realizados. Solo datos, sin pantalla.
-// Se guardan en este equipo (IndexedDB "taller_clientes"), no se publican ni se envían. Tres almacenes:
+// Se guardan en este equipo (IndexedDB "taller_clientes"). js/nube.js los comparte con los demás equipos
+// si el taller tiene Firebase configurado. Almacenes:
 //   clientes:  { id:'p-…', nombre, telefono, notas, creado, modificado }
 //   autos:     { id:'v-…', cliente, patente, marca, modelo, anio, motor, vin, creado, modificado }
 //   servicios: { id:'s-…', auto, fecha:'AAAA-MM-DD', km, tipo, falla, trabajo, repuestos, garantia (meses), creado, modificado }
+//   pendientes: { id, clase, borrado, modificado } lo que falta enviar; meta: { k, v } hasta dónde se recibió
 // El historial es del vehículo: si cambia de dueño, se cambia "cliente" en el auto y los servicios lo siguen.
 import { limpiarPatente } from '../conocimiento/vin.js';
 
@@ -14,14 +16,16 @@ const CAMPOS = {
 };
 const LETRA = { clientes: 'p', autos: 'v', servicios: 's' };
 const CLASES = Object.keys(CAMPOS);
+const TODOS = [...CLASES, 'pendientes', 'meta'];
 const CLAVE_RESPALDO = 'taller_clientes_respaldo_v1';
 
 let bd = null;
 const abrir = () => bd || (bd = new Promise((ok, mal) => {
-  const r = indexedDB.open('taller_clientes', 1);
-  r.onupgradeneeded = () => CLASES.forEach(k => r.result.createObjectStore(k, { keyPath: 'id' }));
-  r.onsuccess = () => ok(r.result);
+  const r = indexedDB.open('taller_clientes', 2);
+  r.onupgradeneeded = () => TODOS.filter(k => !r.result.objectStoreNames.contains(k)).forEach(k => r.result.createObjectStore(k, { keyPath: k === 'meta' ? 'k' : 'id' }));
+  r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); bd = null; }; ok(r.result); };
   r.onerror = () => { bd = null; mal(r.error); };
+  r.onblocked = () => { bd = null; mal(new Error('la app está abierta en otra pestaña con una versión anterior. Ciérrala.')); };
 }));
 const terminar = tx => new Promise((ok, mal) => { tx.oncomplete = () => ok(); tx.onabort = tx.onerror = () => mal(tx.error); });
 
@@ -31,7 +35,11 @@ export async function cargarClientes() {
   try {
     const tx = (await abrir()).transaction(CLASES), l = {};
     CLASES.forEach(k => { const r = tx.objectStore(k).getAll(); r.onsuccess = () => { l[k] = r.result; }; });
-    await terminar(tx); D = l; clientesError = false;
+    await terminar(tx); clientesError = false;
+    // un auto sin cliente o un servicio sin auto puede quedar si dos equipos trabajan a la vez: no se muestra
+    const ids = new Set(l.clientes.map(x => x.id)); l.autos = l.autos.filter(a => ids.has(a.cliente));
+    const autos = new Set(l.autos.map(x => x.id)); l.servicios = l.servicios.filter(x => autos.has(x.auto));
+    D = l;
   } catch { D = { clientes: [], autos: [], servicios: [] }; clientesError = true; }
 }
 
@@ -74,27 +82,37 @@ export function buscarClientes(q, porVehiculo = true) {
   });
 }
 
+// Un cambio nuevo siempre queda después del anterior, aunque el reloj de un equipo esté atrasado.
+function fechas(antes) {
+  const ahora = new Date(Math.max(Date.now(), Date.parse(antes?.modificado || 0) + 1)).toISOString();
+  return { creado: antes?.creado || ahora, modificado: ahora };
+}
+let trasGuardar = () => {};
+export const alGuardar = f => { trasGuardar = f; };
 // Guarda uno o varios registros a la vez: [{ clase, datos }]. Con datos.id actualiza; sin id crea.
 export async function guardar(...regs) {
-  const ahora = new Date().toISOString();
   const filas = regs.map(({ clase, datos }) => {
     const antes = datos.id ? D[clase].find(x => x.id === datos.id) : null;
-    return { clase, fila: { ...limpiar(clase, { ...antes, ...datos }), id: datos.id || nuevoId(clase), creado: antes?.creado || ahora, modificado: ahora } };
+    return { clase, fila: { ...limpiar(clase, { ...antes, ...datos }), id: datos.id || nuevoId(clase), ...fechas(antes) } };
   });
   // el auto creado junto a su cliente apunta al id recién hecho
   const nuevo = filas.find(f => f.clase === 'clientes')?.fila;
   if (nuevo) filas.forEach(f => { if (f.clase === 'autos' && !f.fila.cliente) f.fila.cliente = nuevo.id; });
-  const tx = (await abrir()).transaction(CLASES, 'readwrite'), fin = terminar(tx);
-  filas.forEach(f => tx.objectStore(f.clase).put(f.fila));
+  const tx = (await abrir()).transaction(TODOS, 'readwrite'), fin = terminar(tx);
+  filas.forEach(f => { tx.objectStore(f.clase).put(f.fila); tx.objectStore('pendientes').put({ id: f.fila.id, clase: f.clase, borrado: false, modificado: f.fila.modificado }); });
   await fin;
   navigator.storage?.persist?.().catch(() => {}); // pide al navegador no borrar los datos por falta de espacio
   await cargarClientes();
+  trasGuardar();
   return filas.map(f => f.fila);
 }
 async function quitar(ids) {
-  const tx = (await abrir()).transaction(CLASES, 'readwrite'), fin = terminar(tx);
-  for (const [k, l] of Object.entries(ids)) l.forEach(id => tx.objectStore(k).delete(id));
-  await fin; await cargarClientes();
+  const tx = (await abrir()).transaction(TODOS, 'readwrite'), fin = terminar(tx);
+  for (const [k, l] of Object.entries(ids)) l.forEach(id => {
+    tx.objectStore('pendientes').put({ id, clase: k, borrado: true, ...fechas(D[k].find(x => x.id === id)) });
+    tx.objectStore(k).delete(id);
+  });
+  await fin; await cargarClientes(); trasGuardar();
 }
 export const borrarServicio = id => quitar({ servicios: [id] });
 export const borrarAuto = id => quitar({ autos: [id], servicios: serviciosDe(id).map(s => s.id) });
@@ -127,8 +145,62 @@ export async function importarClientes(d) {
     r[antes ? 'actualizados' : 'nuevos']++;
     filas.push([k, { ...o, id: x.id, creado: x.creado, modificado: x.modificado }]);
   }
-  const tx = (await abrir()).transaction(CLASES, 'readwrite'), fin = terminar(tx);
-  filas.forEach(([k, f]) => tx.objectStore(k).put(f));
-  await fin; await cargarClientes();
+  const tx = (await abrir()).transaction(TODOS, 'readwrite'), fin = terminar(tx);
+  filas.forEach(([k, f]) => { tx.objectStore(k).put(f); tx.objectStore('pendientes').put({ id: f.id, clase: k, borrado: false, modificado: f.modificado }); });
+  await fin; await cargarClientes(); trasGuardar();
   return r;
+}
+
+// ---------- intercambio con la nube (lo usa js/nube.js) ----------
+const pedir = r => new Promise((ok, mal) => { r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+const leer = async k => pedir((await abrir()).transaction(k).objectStore(k).getAll());
+export const cuantosPendientes = async () => (await leer('pendientes')).length;
+export const cursorNube = async () => (await leer('meta')).find(x => x.k === 'cursor')?.v || 0;
+// Registros completos por enviar. Los borrados van sin datos personales.
+export async function pendientesNube() {
+  const r = Object.fromEntries(await Promise.all(CLASES.map(async k => [k, new Map((await leer(k)).map(x => [x.id, x]))])));
+  // primero clientes, después autos y servicios: así otro equipo nunca recibe un servicio suelto
+  return (await leer('pendientes')).sort((a, b) => CLASES.indexOf(a.clase) - CLASES.indexOf(b.clase)).map(p => {
+    const x = r[p.clase].get(p.id);
+    return p.borrado || !x ? { id: p.id, clase: p.clase, borrado: true, creado: p.creado || p.modificado, modificado: p.modificado } : { ...x, clase: p.clase, borrado: false };
+  });
+}
+export async function enviadoANube(p) {
+  const tx = (await abrir()).transaction('pendientes', 'readwrite'), fin = terminar(tx), st = tx.objectStore('pendientes'), r = st.get(p.id);
+  r.onsuccess = () => { if (r.result?.modificado === p.modificado) st.delete(p.id); }; // si cambió mientras se enviaba, sigue pendiente
+  await fin;
+}
+// Al conectar un equipo por primera vez se sube lo que tenía, menos lo que la nube ya trae igual o más nuevo.
+export async function encolarTodoUnaVez(filas) {
+  const enNube = new Map(filas.map(f => [f.id, f.modificado]));
+  if ((await leer('meta')).some(x => x.k === 'subido')) return;
+  const todo = await Promise.all(CLASES.map(async k => (await leer(k)).map(x => ({ id: x.id, clase: k, borrado: false, modificado: x.modificado }))));
+  const tx = (await abrir()).transaction(['pendientes', 'meta'], 'readwrite'), fin = terminar(tx);
+  todo.flat().filter(p => !(enNube.get(p.id) >= p.modificado)).forEach(p => tx.objectStore('pendientes').put(p));
+  tx.objectStore('meta').put({ k: 'subido', v: true });
+  await fin;
+}
+// Recibe registros de otros equipos. Un cambio local sin enviar y más nuevo no se pisa.
+export async function aplicarDeNube(filas, cursor) {
+  const esperando = new Map((await leer('pendientes')).map(p => [p.id, p]));
+  const tx = (await abrir()).transaction(TODOS, 'readwrite'), fin = terminar(tx);
+  for (const x of filas) {
+    if (!CLASES.includes(x.clase) || (esperando.get(x.id)?.modificado || '') >= x.modificado) continue;
+    if (x.borrado) tx.objectStore(x.clase).delete(x.id);
+    else tx.objectStore(x.clase).put({ ...limpiar(x.clase, x), id: x.id, creado: x.creado, modificado: x.modificado });
+    tx.objectStore('pendientes').delete(x.id);
+  }
+  if (cursor) tx.objectStore('meta').put({ k: 'cursor', v: cursor });
+  await fin;
+  if (filas.length) await cargarClientes();
+}
+export async function vaciarEquipo() {
+  const tx = (await abrir()).transaction(TODOS, 'readwrite'), fin = terminar(tx);
+  TODOS.forEach(k => tx.objectStore(k).clear());
+  await fin; await cargarClientes();
+}
+// Dos equipos sin señal pueden registrar la misma patente: se avisa para corregirlo a mano.
+export function patentesRepetidas() {
+  const n = {}; D.autos.forEach(a => { if (a.patente) n[a.patente] = (n[a.patente] || 0) + 1; });
+  return Object.keys(n).filter(p => n[p] > 1);
 }

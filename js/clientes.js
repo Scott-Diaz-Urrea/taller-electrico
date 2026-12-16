@@ -3,7 +3,7 @@
 // si el taller tiene Firebase configurado. Almacenes:
 //   clientes:  { id:'p-…', nombre, telefono, notas, creado, modificado }
 //   autos:     { id:'v-…', cliente, patente, marca, modelo, anio, motor, vin, creado, modificado }
-//   servicios: { id:'s-…', auto, fecha:'AAAA-MM-DD', km, tipo, falla, trabajo, repuestos, garantia (meses), creado, modificado }
+//   servicios: { id:'s-…', auto, fecha:'AAAA-MM-DD', km, tipo, falla, codigos, trabajo, repuestos, garantia (meses), creado, modificado }
 //   pendientes: { id, clase, borrado, modificado } lo que falta enviar; meta: { k, v } hasta dónde se recibió
 // El historial es del vehículo: si cambia de dueño, se cambia "cliente" en el auto y los servicios lo siguen.
 import { limpiarPatente } from '../conocimiento/vin.js';
@@ -12,7 +12,7 @@ export const TIPOS_SERVICIO = ['Batería', 'Alternador', 'Motor de partida', 'Lu
 const CAMPOS = {
   clientes: { nombre: 80, telefono: 20, notas: 400 },
   autos: { cliente: 40, patente: 10, marca: 30, modelo: 40, anio: 4, motor: 40, vin: 17 },
-  servicios: { auto: 40, fecha: 10, km: 7, tipo: 40, falla: 600, trabajo: 1200, repuestos: 400, garantia: 2 },
+  servicios: { auto: 40, fecha: 10, km: 7, tipo: 40, falla: 600, codigos: 200, trabajo: 1200, repuestos: 400, garantia: 2 },
 };
 const LETRA = { clientes: 'p', autos: 'v', servicios: 's' };
 const CLASES = Object.keys(CAMPOS);

@@ -2,6 +2,8 @@
 // Nunca se ponen nombres, teléfonos ni patentes en la dirección: solo ids.
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
 import * as B from './clientes.js';
+import { leerCodigos } from '../conocimiento/codigos.js';
+import { botonFoto, activarFotoCodigos } from './foto-codigos.js';
 import { hayNube, conSesion, nube } from './nube.js';
 import { vistaIngreso, vistaCuenta, textoEstado } from './cuenta-vista.js';
 
@@ -129,9 +131,10 @@ export function datosDeBusqueda(q) {
 function ficha(ctx, c) {
   const { app, banda, ic, slug } = ctx, as = B.autosDe(c.id), base = '#/clientes/' + esc(c.id);
   const fila = (a, s) => {
-    const g = garantiaHasta(s), datos = [['Falla', s.falla], ['Trabajo', s.trabajo], ['Repuestos', s.repuestos], ['Garantía', g && (g >= hoy() ? 'Vigente hasta el ' : 'Venció el ') + fechaCL(g)]];
+    const g = garantiaHasta(s), enlaces = leerCodigos(s.codigos).map(x => `<a href="#/codigos/${x}?auto=${slug(a)}">${x}</a>`).join(' ');
+    const datos = [['Falla', s.falla], ['Códigos', enlaces, true], ['Trabajo', s.trabajo], ['Repuestos', s.repuestos], ['Garantía', g && (g >= hoy() ? 'Vigente hasta el ' : 'Venció el ') + fechaCL(g)]];
     return `<li class="servicio"><div class="serv-cab"><b>${esc(s.tipo || 'Servicio')}</b><span>${fechaCL(s.fecha)}${s.km ? ` · ${miles(s.km)} km` : ''}</span></div>
-      <dl>${datos.filter(p => p[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <dl>${datos.filter(p => p[1]).map(([k, v, html]) => `<dt>${k}</dt><dd${html ? ' class="codigos-serv"' : ''}>${html ? v : esc(v)}</dd>`).join('')}</dl>
       <a class="serv-editar" href="${base}/servicio/${esc(a.id)}/${esc(s.id)}" aria-label="Editar servicio del ${fechaCL(s.fecha)}">Editar</a></li>`;
   };
   const seccion = a => {
@@ -228,20 +231,27 @@ function formulario(ctx, { nuevo, c, a, conAuto }) {
 }
 
 function formServicio(ctx, c, a, s) {
-  const { app, banda } = ctx, volver = ['#/clientes/' + esc(c.id), esc(c.nombre)];
-  const v = s || { fecha: hoy(), km: '', tipo: '', falla: '', trabajo: '', repuestos: '', garantia: '' };
+  const { app, banda, ic } = ctx, volver = ['#/clientes/' + esc(c.id), esc(c.nombre)];
+  const v = s || { fecha: hoy(), km: '', tipo: '', falla: '', codigos: '', trabajo: '', repuestos: '', garantia: '' };
   const anteriores = B.serviciosDe(a.id).filter(x => x.id !== s?.id && x.km);
   app.innerHTML = `${banda({ volver, titulo: s ? 'Editar servicio' : 'Registrar servicio', sub: esc([nombreAuto(a), mostrarPatente(a.patente)].filter(Boolean).join(' · ')) })}<form class="subida" novalidate><section class="tarjeta">
       <label class="campo">Tipo de servicio *<select name="tipo"><option value="">Elige…</option>${B.TIPOS_SERVICIO.map(t => `<option ${t === v.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <div class="campos-2"><label class="campo">Fecha *<input type="date" name="fecha" value="${esc(v.fecha)}" max="${hoy()}"></label>
         <label class="campo">Kilometraje<input name="km" inputmode="numeric" maxlength="9" value="${v.km ? miles(v.km) : ''}" autocomplete="off"></label></div>
       <label class="campo">Falla que presenta<textarea name="falla" rows="2" maxlength="600" placeholder="Ej: no da partida en la mañana">${esc(v.falla)}</textarea></label>
+      <label class="campo">Códigos del escáner<input name="codigos" maxlength="200" value="${esc(v.codigos)}" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Ej: P0562 U0100"></label>
+      <div id="boton-foto">${botonFoto(ic('camara'), 'claro')}</div><div id="foto-c"></div>
       <label class="campo">Trabajo realizado *<textarea name="trabajo" rows="3" maxlength="1200" placeholder="Ej: cambio de batería, carga medida en 14,1 V">${esc(v.trabajo)}</textarea></label>
       <label class="campo">Repuestos instalados<input name="repuestos" maxlength="400" value="${esc(v.repuestos)}" autocomplete="off" placeholder="Ej: batería 55 Ah, marca y modelo"></label>
       <label class="campo">Garantía en meses<input name="garantia" inputmode="numeric" maxlength="2" value="${esc(v.garantia)}" autocomplete="off"></label></section>
     <div class="aviso rojo" data-error role="alert" hidden></div>
     <div class="botones"><button class="boton acento">Guardar servicio</button><a class="boton claro" href="${volver[0]}">Cancelar</a>${s ? '<button type="button" class="boton mal" data-borrar>Borrar servicio</button>' : ''}</div></form>`;
+  const campoC = app.querySelector('[name=codigos]');
+  activarFotoCodigos(document.getElementById('boton-foto'), document.getElementById('foto-c'), cs => { campoC.value = [...new Set([...leerCodigos(campoC.value), ...cs])].join(' '); campoC.scrollIntoView({ block: 'center' }); });
   enviar(app, async d => {
+    if (document.querySelector('#foto-c [data-ok]')) throw falla('Confirma o descarta los códigos de la foto antes de guardar.');
+    if (d.codigos.split(/[\s,;]+/).some(t => t && !leerCodigos(t).length)) throw falla('Revisa los códigos: llevan una letra (P, B, C o U) y cuatro caracteres, por ejemplo P0562.');
+    d.codigos = leerCodigos(d.codigos).join(' ');
     if (!d.tipo) throw falla('Elige el tipo de servicio.');
     if (!d.fecha || d.fecha > hoy()) throw falla('Revisa la fecha: no puede estar vacía ni ser futura.');
     if (!d.trabajo) throw falla('Escribe el trabajo realizado.');

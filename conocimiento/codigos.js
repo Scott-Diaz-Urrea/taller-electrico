@@ -25,6 +25,22 @@ export function estructura(c) {
 // Saca todos los códigos que haya en un texto: "P0171, p 0300 y u0100" -> [P0171, P0300, U0100]
 export const leerCodigos = t => [...new Set([...String(t || '').toUpperCase().matchAll(/(?<![A-Z0-9])([PBCU])[\s-]?([0-3][0-9A-F]{3})(?![A-Z0-9])/g)].map(m => m[1] + m[2]))];
 
+// Lo mismo, pero con un texto leído de una foto, donde el lector confunde letras y números (O por 0, S por 5…).
+// Devuelve [{ codigo, duda }]: hay duda si hubo que corregir algo o si el código genérico no existe en la lista.
+const PARECIDOS = { O: '0', Q: '0', I: '1', L: '1', '|': '1', '!': '1', S: '5', Z: '2', G: '6', T: '7' };
+export function codigosDeFoto(t) {
+  const r = new Map();
+  for (const m of String(t || '').toUpperCase().matchAll(/(?<![A-Z0-9])([PBCUFV])[ ]?([0-3OQDILZ|!][0-9A-FOQILSZGT|!]{3})(?![A-Z0-9|!])/g)) {
+    const cifras = (m[2].match(/\d/g) || []).length;
+    if (!cifras || ('FV'.includes(m[1]) && cifras < 3)) continue; // palabras sueltas como "CODES"
+    const l = { F: 'P', V: 'U' }[m[1]] || m[1], n = [...m[2]].map((x, i) => (i === 0 && x === 'D' ? '0' : PARECIDOS[x] || x)).join('');
+    const codigo = l + n, limpio = codigo === m[1] + m[2], e = estructura(codigo);
+    const duda = !limpio || (e.generico && !!DATOS && !DATOS.codigos[codigo]);
+    r.set(codigo, r.has(codigo) ? r.get(codigo) && duda : duda);
+  }
+  return [...r].map(([codigo, duda]) => ({ codigo, duda }));
+}
+
 export function obtenerCodigo(c) {
   const d = DATOS?.codigos[c], e = estructura(c);
   return { codigo: c, ...e, titulo: d ? d[0] : '', luz: !!(d && d[1] & 1), limitado: !!(d && d[1] & 2), ingles: !!(d && d[1] & 4), relacionados: d && d[2] ? d[2].split(' ').filter(x => DATOS.codigos[x]) : [], causas: e.generico ? causasDe(c) : [], revisar: d ? revisarPor(c, d[0]) : null, circuito: d ? circuitoDe(c) : '' };

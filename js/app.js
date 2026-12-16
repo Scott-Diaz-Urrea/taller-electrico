@@ -27,6 +27,7 @@ import { consultarNhtsa, cruzarModelo } from './nhtsa.js';
 import { buscarConfirmado, confirmarLocal, quitarLocal, sugerirModelo } from '../conocimiento/vin-confirmados.js';
 import { leerFoto } from './leer-foto.js';
 import { crearHoja } from './hoja.js';
+import { botonFoto, activarFotoCodigos } from './foto-codigos.js';
 import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimiento/ficha.js';
 import { cargarCodigos, obtenerCodigo, buscarCodigos, leerCodigos, FRECUENTES } from '../conocimiento/codigos.js';
 import { fichasDe, SECCIONES_FICHA, notaDe, guardarNota } from '../conocimiento/fichas.js';
@@ -637,12 +638,12 @@ async function vistaCodigos(cod, q) {
   const c = cod ? leerCodigos(cod)[0] : '';
   if (cod && !c) return noEncontrado('Ese código no tiene un formato válido.');
   const pie = `<p class="fuente">Significado de los códigos: <a href="https://github.com/foerbsnavi/OBDex" target="_blank" rel="noopener">OBDex ↗</a> (datos libres CC0), traducido para esta app. Las revisiones son pruebas eléctricas generales: si el fabricante indica otra cosa, vale la del fabricante.</p>`;
-  const campo = `<div class="buscar una"><div class="fila-busqueda">${ic('buscar')}<input class="buscador" id="qc" type="search" placeholder="Ej: P0171" value="${esc(busquedaCodigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código del escáner o nombre de la pieza"></div></div>`;
+  const campo = `<div class="buscar una"><div class="fila-busqueda">${ic('buscar')}<input class="buscador" id="qc" type="search" placeholder="Ej: P0171" value="${esc(busquedaCodigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código del escáner o nombre de la pieza"></div>${botonFoto(ic('camara'), m ? '' : 'amarillo')}</div>`;
   const volverA = [`#/codigos${m ? '?auto=' + slug(m) : ''}`, 'Buscar otro código'];
   if (c) { app.innerHTML = `${m ? bandaAuto(m, 'falla') + `<div class="migas"><a href="${volverA[0]}">‹ ${volverA[1]}</a></div>` : banda({ volver: volverA, titulo: 'Código ' + esc(c) })}${fichaCodigo(c, m)}${pie}`; return; }
   const ayuda = 'Escribe uno o varios códigos del escáner, o el nombre de la pieza.';
   app.innerHTML = `${m ? bandaAuto(m, 'falla') + subtitulo(`#/m/${slug(m)}/falla`, 'Diagnóstico', 'Códigos del escáner') + `<p class="sub">${ayuda}</p><div class="en-claro">${campo}</div>` : banda({ titulo: 'Códigos OBD2', sub: ayuda, abajo: campo })}
-    <div id="resc" aria-live="polite"></div>`;
+    <div id="foto-c"></div><div id="resc" aria-live="polite"></div>`;
   const qc = document.getElementById('qc'), res = document.getElementById('resc');
   const pintar = () => {
     busquedaCodigo = qc.value;
@@ -659,7 +660,8 @@ async function vistaCodigos(cod, q) {
     res.innerHTML = r.length ? `<h2 class="sin-margen">${r.length} ${r.length === 1 ? 'código' : 'códigos'}</h2><div class="lista">${r.slice(0, tope).map(x => itemCodigo(x, m)).join('')}</div>${r.length > tope ? `<p class="fuente">Se muestran los primeros ${tope}. Agrega otra palabra para acotar.</p>` : ''}${pie}`
       : '<p class="ninguno">Ningún código coincide. Un código tiene una letra (P, B, C o U) y cuatro caracteres, por ejemplo P0171.</p>';
   };
-  qc.addEventListener('input', pintar);
+  const cerrarFoto = activarFotoCodigos(app.querySelector('.buscar'), document.getElementById('foto-c'), cs => { qc.value = cs.join(' '); pintar(); window.scrollTo(0, 0); }, () => { qc.value = busquedaCodigo = ''; res.innerHTML = ''; });
+  qc.addEventListener('input', () => { cerrarFoto(); pintar(); });
   pintar();
 }
 

@@ -104,7 +104,7 @@ ul.limpia li { margin: 4px 0; }
 .fila-busqueda { display: flex; gap: 8px; }
 .fila-busqueda > input, .fila-busqueda > select { flex: 1; min-width: 0; }
 .boton-camara { flex: none; width: 48px; display: grid; place-items: center; border: 1px solid var(--linea-2); border-radius: var(--radio); background: var(--sup); cursor: pointer; }
-input[type=file][data-foto], .subida input[type=file] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; }
+input[type=file][data-foto], input[type=file][data-foto-codigos], .subida input[type=file] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; }
 label.boton { position: relative; }
 label.boton:focus-within { outline: 2px solid var(--azul); outline-offset: 2px; }
 .chip { display: inline-block; padding: 0 6px; border: 1px solid var(--linea); border-radius: 3px; background: var(--sup-2); color: var(--suave); font-size: .78rem; font-weight: 500; }
@@ -445,3 +445,5 @@ main svg text { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .servicio dl { grid-column: 1 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 10px; margin: 6px 0 0; font-size: .95rem; } .servicio dt { color: var(--suave); } .servicio dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .serv-editar { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .estado-nube { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; margin: 0 0 12px; color: var(--suave); font-size: .92rem; } .estado-nube a { display: inline-flex; align-items: center; min-height: 44px; }
+.foto-codigos { margin-top: 12px; } #foto-c { scroll-margin-top: 74px; } .foto-codigos .hoja-foto { height: 260px; min-height: 0; } .foto-codigos h2:focus { outline: none; }
+.codigos-serv a { display: inline-flex; align-items: center; min-height: 32px; margin-right: 12px; font: 600 1rem/1 var(--tit); }

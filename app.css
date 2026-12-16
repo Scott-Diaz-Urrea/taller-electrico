@@ -444,3 +444,4 @@ main svg text { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .serv-cab b { display: block; font: 600 1.05rem/1.25 var(--tit); } .serv-cab span { color: var(--suave); font-size: .9rem; }
 .servicio dl { grid-column: 1 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 10px; margin: 6px 0 0; font-size: .95rem; } .servicio dt { color: var(--suave); } .servicio dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .serv-editar { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.estado-nube { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; margin: 0 0 12px; color: var(--suave); font-size: .92rem; } .estado-nube a { display: inline-flex; align-items: center; min-height: 44px; }

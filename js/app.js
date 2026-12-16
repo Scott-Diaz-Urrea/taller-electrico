@@ -31,7 +31,8 @@ import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimien
 import { cargarCodigos, obtenerCodigo, buscarCodigos, leerCodigos, FRECUENTES } from '../conocimiento/codigos.js';
 import { fichasDe, SECCIONES_FICHA, notaDe, guardarNota } from '../conocimiento/fichas.js';
 import { cargarClientes, listarAutos, buscarClientes, exportarClientes, importarClientes, marcarRespaldo } from './clientes.js';
-import { vistaClientes, itemCliente, datosDeBusqueda } from './clientes-vista.js';
+import { vistaClientes, itemCliente, datosDeBusqueda, cambioNube } from './clientes-vista.js';
+import { iniciarNube, conSesion } from './nube.js';
 import { VIN_MODELOS } from '../conocimiento/vin-modelos.js';
 import { COMPONENTES, CATEGORIAS } from '../conocimiento/componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from '../conocimiento/mediciones.js';
@@ -218,7 +219,7 @@ function vistaInicio() {
     const crudo = q.value.trim();
     const limpio = limpiarPatente(crudo);
     const pareceVin = limpio.length >= 15 && limpio.length <= 18 && /\d/.test(limpio) && /^[A-Z0-9]+$/.test(limpio);
-    const suyos = crudo.length >= 3 ? buscarClientes(crudo, false) : [];
+    const suyos = crudo.length >= 3 && conSesion() ? buscarClientes(crudo, false) : [];
     const deClientes = suyos.length ? `<h2 class="sin-margen">${suyos.length === 1 ? 'Cliente del taller' : 'Clientes del taller'}</h2><div class="lista">${suyos.slice(0, 5).map(c => itemCliente(c, ic)).join('')}</div>${suyos.length > 5 ? `<p><a href="#/clientes">Ver todos en Clientes ›</a></p>` : ''}` : '';
     if (pareceVin) {
       const r = leerVin(crudo);
@@ -804,7 +805,7 @@ function vistaMis() {
       <p>La información se guarda únicamente en este equipo. Para respaldarla o usarla en otro, expórtala a un archivo.</p>
       <div class="botones">
         <button type="button" class="boton claro" id="expd" ${ds.length ? '' : 'disabled'}>Exportar diagramas</button>
-        <button type="button" class="boton claro" id="expc" ${listarAutos().length ? '' : 'disabled'}>Exportar clientes</button>
+        <button type="button" class="boton claro" id="expc" ${listarAutos().length && conSesion() ? '' : 'disabled'}>Exportar clientes</button>
         <button type="button" class="boton claro" id="exp" ${ls.length ? '' : 'disabled'}>Exportar circuitos</button>
         <label class="boton claro">Importar archivo<input type="file" id="imp" accept=".json,application/json" hidden></label>
       </div>
@@ -823,6 +824,7 @@ function vistaMis() {
       const texto = await f.text();
       let d; try { d = JSON.parse(texto); } catch { throw new Error('no es un archivo guardado desde esta app.'); }
       if (Array.isArray(d?.clientes)) {
+        if (!conSesion()) throw new Error('primero ingresa con tu cuenta en Clientes.');
         const r = await importarClientes(d);
         alert(`Listo: ${cuenta(r.nuevos, 'registro nuevo', 'registros nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);
       } else if (Array.isArray(d?.diagramas)) {
@@ -957,7 +959,7 @@ async function ruta() {
   if (!sec) vistaInicio();
   else if (sec === 'm') vistaModelo(decodeURIComponent(arg || ''), sub);
   else if (sec === 'clientes') {
-    const inicial = pendiente; pendiente = {};
+    const inicial = pendiente; if (conSesion()) pendiente = {};
     vistaClientes(partes, { app, banda, ic, modelos: todos(), slug, inicial, llevar: d => { pendiente = d; }, noEncontrado, descargar });
   }
   else if (sec === 't') vistaTabla(decodeURIComponent(arg || ''));
@@ -980,7 +982,7 @@ async function ruta() {
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', ruta);
-ruta();
+ruta().then(() => iniciarNube(() => { if (/^#\/clientes/.test(location.hash)) cambioNube(); }));
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});

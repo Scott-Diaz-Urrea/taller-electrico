@@ -161,7 +161,7 @@ export function leerVin(entrada) {
   const anios = aniosPosibles(vin[9], vin[6]).filter(a => a <= new Date().getFullYear() + 1).reverse();
   if (vin[9] === '0') avisos.push('El carácter 10 es "0": fuera de Norteamérica muchas marcas no ponen el año en el VIN. Revisa el año en el padrón o en la placa del auto.');
   else if (!anios.length) avisos.push(`El carácter 10 ("${vin[9]}") no corresponde a un año (U y Z no se usan como año).`);
-  if (!fab) avisos.push(`El código de fabricante "${wmi}" no está en la tabla de la app (solo tiene las marcas de los 50 modelos).`);
+  if (!fab) avisos.push(`El código de fabricante "${wmi}" no está en la tabla de la app: la marca y el modelo se consultan abajo en la base de EE. UU. (NHTSA).`);
   return { vin, valido: true, errores, avisos, wmi, fabricante: fab, pais, digito: { ...dv, obligatorio }, anios, serie: vin.slice(11) };
 }
 

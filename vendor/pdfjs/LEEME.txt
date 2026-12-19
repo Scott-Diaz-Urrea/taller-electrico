@@ -1,0 +1,3 @@
+pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), build "legacy" para teléfonos más antiguos.
+De npm pdfjs-dist@4.10.38: legacy/build/pdf.min.mjs y pdf.worker.min.mjs, sin cambios.
+Lo usa js/visor-pdf.js para mostrar los diagramas en PDF dentro de la app y buscar texto en ellos.

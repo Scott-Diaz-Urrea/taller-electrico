@@ -3,7 +3,11 @@
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { leerVin } from '../conocimiento/vin.js';
 import { crearHoja } from './hoja.js';
-import { MAX_ARCHIVO, ORIGENES, blobDe, guardarDiagrama, borrarDiagrama, exportarDiagramas, nuevoIdArchivo, tipoReal } from './diagramas.js';
+import { tarjetaColores, activarColores } from './colores.js';
+import { crearVisorPdf } from './visor-pdf.js';
+import { montarMediciones } from './mediciones-taller.js';
+import { montarConexiones } from './conexiones-vista.js';
+import { MAX_ARCHIVO, ORIGENES, textoVersion, blobDe, guardarDiagrama, borrarDiagrama, exportarDiagramas, nuevoIdArchivo, tipoReal } from './diagramas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SISTEMAS = ['Diagrama completo del vehículo', 'Caja de fusibles y relés', ...CIRCUITOS.map(c => c.nombre), 'Motor y computador (ECU)', 'Airbag', 'ABS', 'Radio y audio', 'Tablero de instrumentos', 'Cierre centralizado', 'Conectores y masas'];
@@ -22,7 +26,7 @@ function seVe(url) { return new Promise(ok => { const i = new Image(); i.onload 
 // ctx: { modelos, slug, inicial:{marca, modelo, vin}, d (al editar) }
 export async function montarSubida(cont, ctx) {
   const { modelos, slug, d } = ctx;
-  const v = d || { marca: '', modelo: '', anios: '', motor: '', vin: '', titulo: '', sistema: '', origen: '', notas: '', ...ctx.inicial };
+  const v = d || { marca: '', modelo: '', anios: '', version: '', motor: '', traccion: '', carroceria: '', transmision: '', vin: '', titulo: '', sistema: '', origen: '', notas: '', ...ctx.inicial };
   const deLista = v.modelo ? modelos.find(m => slug(m) === slug(v)) : null;
   const hojas = [];
   let perdidas = 0;
@@ -42,7 +46,12 @@ export async function montarSubida(cont, ctx) {
       <datalist id="marcas">${marcas.map(m => `<option value="${esc(m)}">`).join('')}</datalist>
       <div class="campos-2">
         <label class="campo">Año o años<input name="anios" maxlength="20" value="${esc(v.anios)}" placeholder="Ej: 2017 o 2014-2019"></label>
-        <label class="campo">Motor o versión<input name="motor" maxlength="40" value="${esc(v.motor)}" placeholder="Ej: 1.2 bencina"></label></div>
+        <label class="campo">Motor<input name="motor" maxlength="40" value="${esc(v.motor)}" placeholder="Ej: 1.2 bencina o 5.7L (VIN T)"></label></div>
+      <label class="campo">Versión<input name="version" maxlength="80" value="${esc(v.version)}" placeholder="Ej: GLS, Pursuit o Limited"></label>
+      <div class="campos-2">
+        <label class="campo">Tracción<input name="traccion" maxlength="20" value="${esc(v.traccion)}" placeholder="Ej: 4WD, AWD o 4x2"></label>
+        <label class="campo">Carrocería<input name="carroceria" maxlength="40" value="${esc(v.carroceria)}" placeholder="Ej: 4P Sedan"></label></div>
+      <label class="campo">Transmisión<input name="transmision" maxlength="20" value="${esc(v.transmision)}" placeholder="Ej: Manual o Automática"></label>
       <label class="campo">VIN (opcional)<input name="vin" maxlength="17" value="${esc(v.vin)}" autocapitalize="characters" spellcheck="false" autocomplete="off"></label>
       <p class="fuente" data-vin></p>
     </section>
@@ -113,6 +122,7 @@ export async function montarSubida(cont, ctx) {
     try {
       const sistema = E.sistema.value.trim();
       const r = await guardarDiagrama({ id: d?.id, marca, modelo, sistema, titulo: sistema || 'Diagrama eléctrico', anios: E.anios.value, motor: E.motor.value,
+        version: E.version.value, traccion: E.traccion.value, carroceria: E.carroceria.value, transmision: E.transmision.value,
         vin: E.vin.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), origen: E.origen.value, notas: E.notas.value }, hojas);
       location.hash = '#/diag/' + r.id;
     } catch (e) { avisar(textoError(e)); boton.disabled = false; boton.textContent = 'Guardar diagrama'; }
@@ -125,7 +135,7 @@ export async function montarSubida(cont, ctx) {
 export async function montarArchivos(cont, d) {
   const hojas = await Promise.all(d.archivos.map(async a => ({ ...a, blob: await blobDe(a.id).catch(() => null) })));
   if (!cont.isConnected) return hojas;
-  let n = 0;
+  let n = 0, cerrarPdf = () => {};
   hojas.forEach(h => { if (h.blob) h.url = urlDe(h.blob); });
   const pintar = () => {
     const h = hojas[n];
@@ -134,8 +144,7 @@ export async function montarArchivos(cont, d) {
     const c = cont.querySelector('[data-hoja]');
     if (!h.url) c.innerHTML = '<p class="aviso rojo">Falta este archivo en el equipo.</p>';
     else if (!esPdf(h.tipo)) crearHoja(c, h.url, `${d.titulo}, hoja ${n + 1}`);
-    else if (navigator.pdfViewerEnabled && matchMedia('(pointer: fine)').matches) c.innerHTML = `<iframe class="hoja-pdf" src="${h.url}" title="${esc(h.nombre)}"></iframe>`;
-    else c.innerHTML = `<div class="tarjeta"><p>Este diagrama es un PDF.</p><div class="botones"><a class="boton" href="${h.url}" target="_blank" rel="noopener">Abrir PDF ↗</a></div></div>`;
+    else { cerrarPdf(); crearVisorPdf(c, h.blob, `${d.titulo}`).then(f => { cerrarPdf = f; }); }
   };
   cont.onclick = ev => { const b = ev.target.closest('[data-n]'); if (b) { n = +b.dataset.n; pintar(); } };
   pintar();
@@ -148,8 +157,11 @@ export async function montarDiagrama(cont, d, ctx) {
   const auto = `${d.marca} ${d.modelo}`;
   cont.innerHTML = `
     ${ctx.cab}
-    <p class="sub">${esc([d.anios, d.motor, ORIGENES[d.origen]].filter(Boolean).join(' · '))}</p>
+    <p class="sub">${esc([d.anios, textoVersion(d), ORIGENES[d.origen]].filter(Boolean).join(' · '))}</p>
     <div id="archivos"><p class="cargando">Cargando…</p></div>
+    <div data-conexiones></div>
+    ${tarjetaColores(esc)}
+    <div data-mediciones></div>
     ${d.notas ? `<div class="tarjeta">${esc(d.notas)}</div>` : ''}
     ${d.vin ? `<p class="fuente">VIN <span class="vin-txt">${esc(d.vin)}</span></p>` : ''}
     <h2>${ctx.circuitos.length > 1 ? `${ctx.circuitos.length} circuitos interactivos` : 'Circuito interactivo'}</h2>
@@ -164,6 +176,9 @@ export async function montarDiagrama(cont, d, ctx) {
     <p class="fuente">Está solo en este equipo. "Exportar" crea un archivo con los datos y las páginas, para importarlo en otro equipo desde Guardados.</p>`;
   const raiz = cont.querySelector('#archivos');
   const comp = cont.querySelector('[data-comp]');
+  activarColores(cont, esc);
+  montarConexiones(cont.querySelector('[data-conexiones]'), d, { esc });
+  montarMediciones(cont.querySelector('[data-mediciones]'), d, { esc, mismoAuto: x => ctx.slug(x) === ctx.slug(d) });
   cont.querySelector('[data-exp]').addEventListener('click', async ev => {
     const b = ev.currentTarget; b.disabled = true;
     try { ctx.descargar(`diagrama-${ctx.slug(d)}-${d.id}.json`, await exportarDiagramas([d.id])); } catch (e) { alert('No se pudo crear el archivo: ' + e.message); }

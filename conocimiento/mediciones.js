@@ -108,4 +108,61 @@ export const VALORES_REFERENCIA = [
     confianza: 'alta',
     refs: ['https://www.hella.com/resources-soe/assets/documents/2263-Kurz-Info-Minirelais-Mikrorelais-Hochleistungsrelais-FORVIA-HELLA-EN.pdf'],
   },
+  // Sensores del motor (2026-12-18, pedido del usuario: rangos típicos para mostrar junto a
+  // los diagramas del auto). Son de diseño general, no del modelo: van marcados como típicos.
+  {
+    id: 'referencia_5v',
+    nombre: 'Voltaje de referencia de los sensores (cable de alimentación del sensor)',
+    valor: 'Muy cerca de 5 V, con contacto puesto',
+    nota: 'Lo entrega el computador a sensores como el del acelerador (TPS/APP) o el de presión (MAP). Si falta, revisar el cable y el computador: un sensor en corto puede botar la referencia de varios sensores a la vez.',
+    confianza: 'alta',
+    refs: ['https://www.aa1car.com/library/tps_sensors.htm', 'https://www.aa1car.com/library/map_sensors.htm'],
+  },
+  {
+    id: 'tps',
+    nombre: 'Señal del sensor de posición de mariposa (TPS), tipo analógico',
+    valor: 'Desde aprox. 1 V o menos con mariposa cerrada, subiendo parejo hasta cerca de 5 V a fondo',
+    nota: 'Lo importante es que suba sin saltos: mover lento entre 0 y 20 % y ver que no caiga de golpe. Los pedales electrónicos usan dos señales y algunos sensores son digitales: ahí mandan los valores del fabricante.',
+    confianza: 'alta',
+    refs: ['https://www.aa1car.com/library/tps_sensors.htm'],
+  },
+  {
+    id: 'map',
+    nombre: 'Señal del sensor de presión del múltiple (MAP), tipo analógico',
+    valor: 'Aprox. 1 a 2 V en ralentí (mucho vacío) y 4,5 a 5 V acelerando a fondo',
+    nota: 'Con contacto y motor apagado marca la presión atmosférica (voltaje alto). Algunos Ford usan MAP digital: se mide en Hz (unos 100 Hz o menos en ralentí, 150 Hz o más a fondo).',
+    confianza: 'alta',
+    refs: ['https://www.aa1car.com/library/map_sensors.htm'],
+  },
+  {
+    id: 'sonda_o2',
+    nombre: 'Señal de la sonda lambda de zirconio (banda angosta)',
+    valor: 'Oscila entre aprox. 0,1 V (pobre) y 0,9 V (rica), cruzando 0,45 V varias veces por segundo',
+    nota: 'Solo con motor caliente y la sonda a temperatura (lazo cerrado). Una señal lenta o plana indica sonda, calefactor o cableado. Las sondas de banda ancha (A/F) funcionan distinto: no aplicar este rango.',
+    confianza: 'alta',
+    refs: ['https://fluke.com/en-in/learn/blog/digital-multimeters/how-to-monitor-oxygen-sensor-voltage-with-a-multimeter'],
+  },
+  {
+    id: 'inyector_resistencia',
+    nombre: 'Resistencia de la bobina de un inyector de gasolina',
+    valor: 'Alta impedancia: 12 a 16 Ω. Baja impedancia: 1 a 4 Ω',
+    nota: 'Medir desconectado. Comparar entre inyectores del mismo motor: uno muy distinto a los demás es sospechoso. Los inyectores diésel y de inyección directa tienen valores propios.',
+    confianza: 'alta',
+    refs: ['https://www.fluke.com/en-gb/learn/blog/digital-multimeters/how-to-measure-fuel-injector-pulse-width-and-resistance-with-a-multimeter'],
+  },
 ].map(v => ({ ...v, nivel: 'referencia', fuente: v.refs ? FUENTES.tecnica : FUENTES.general }));
+
+// Con qué sistemas de un diagrama se muestra cada valor (palabras sin tildes, en minúsculas).
+export const VALORES_POR_SISTEMA = {
+  voltaje_carga: ['carga', 'partida', 'arranque', 'alternador', 'bateria'],
+  voltaje_partida: ['partida', 'arranque', 'bateria'],
+  caida_cables_partida: ['partida', 'arranque', 'masa'],
+  caida_conexion: ['*'],
+  can_terminacion: ['can', 'redes', 'red de datos', 'comunicacion'],
+  rele_bobina: ['*'],
+  referencia_5v: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', 'sensor'],
+  tps: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion'],
+  map: ['motor', 'ecu', 'computador', 'inyeccion'],
+  sonda_o2: ['motor', 'ecu', 'computador', 'inyeccion', 'emisiones'],
+  inyector_resistencia: ['motor', 'ecu', 'computador', 'inyeccion', 'combustible'],
+};

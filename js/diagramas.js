@@ -1,6 +1,7 @@
 // Diagramas subidos por el taller (PDF o fotos), de cualquier vehículo. Se guardan en
 // este equipo con IndexedDB: localStorage no alcanza para archivos. Dos almacenes:
-//   diagramas: { id, titulo, sistema, marca, modelo, anios, motor, vin, origen, notas,
+//   diagramas: { id, titulo, sistema, marca, modelo, anios, version, motor, traccion,
+//                carroceria, transmision, vin, origen, notas,
 //                archivos:[{id, nombre, tipo, tam}], creado, modificado }
 //   archivos:  { id, blob }
 // No se publican ni se envían a ninguna parte. Cada registro lleva id único y fecha de
@@ -14,7 +15,11 @@ export const ORIGENES = {
   otro: 'Otro origen',
   nose: 'No sé',
 };
-const CAMPOS = { titulo: 80, sistema: 60, marca: 30, modelo: 40, anios: 20, motor: 40, vin: 17, origen: 20, notas: 600 };
+const CAMPOS = { titulo: 80, sistema: 60, marca: 30, modelo: 40, anios: 20, version: 80, motor: 40, traccion: 20,
+  carroceria: 40, transmision: 20, vin: 17, origen: 20, notas: 600 };
+// Datos de la versión en una línea: "Durango Pursuit · 5.7L (VIN T) · AWD".
+export const textoVersion = d => [d.version, d.motor && !String(d.version || '').includes(String(d.motor).split(' ')[0]) ? d.motor : '',
+  d.traccion && !String(d.version || '').includes(d.traccion) ? d.traccion : '', d.carroceria, d.transmision].filter(Boolean).join(' · ');
 
 let bd = null;
 function abrir() {
@@ -45,6 +50,7 @@ export async function blobDe(idArchivo) {
 
 const azar = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const nuevoIdArchivo = () => 'a-' + azar();
+const conexionesValidas = c => !!c && typeof c === 'object' && Array.isArray(c.componentes) && Array.isArray(c.cables) && c.cables.length < 20000;
 const limpiar = d => Object.fromEntries(Object.entries(CAMPOS).map(([k, n]) => [k, String(d[k] ?? '').trim().slice(0, n)]));
 
 // El tipo se decide por el contenido y no por el nombre: solo PDF e imágenes.
@@ -65,6 +71,8 @@ export async function guardarDiagrama(datos, archivos) {
   const ahora = new Date().toISOString();
   const d = {
     id: datos.id || 'd-' + azar(), ...limpiar(datos),
+    // Componentes y cables leídos del PDF (herramientas/conexiones_pdf.py); se conservan al editar los datos.
+    ...(conexionesValidas(datos.conexiones) ? { conexiones: datos.conexiones } : conexionesValidas(antes?.conexiones) ? { conexiones: antes.conexiones } : {}),
     archivos: archivos.map(a => ({ id: a.id, nombre: String(a.nombre || 'archivo').slice(0, 120), tipo: a.blob.type, tam: a.blob.size })),
     creado: datos.creado || antes?.creado || ahora, modificado: datos.modificado || ahora,
   };

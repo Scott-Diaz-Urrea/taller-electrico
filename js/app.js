@@ -13,13 +13,15 @@
 //   #/diag/<id>        un diagrama subido; #/diag/<id>/editar cambia sus datos o páginas
 
 import { MODELOS_TOP, ESTADOS_MANUAL } from '../conocimiento/modelos.js';
+import { canonico } from '../conocimiento/alias-modelos.js';
+import { textoExtremo, colorCable } from './conexiones-vista.js';
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { listar, obtener, crear, borrar, duplicar, exportar, importar } from './levantados.js';
 import { montarEditor, cajetinDe } from './editor.js';
 import { montarAsistente } from './asistente.js';
 import { crearDistribucion } from './distribucion.js';
-import { cargarDiagramas, listarDiagramas, obtenerDiagrama, exportarDiagramas, importarDiagramas, diagramasError } from './diagramas.js';
+import { cargarDiagramas, listarDiagramas, textoVersion, obtenerDiagrama, exportarDiagramas, importarDiagramas, diagramasError } from './diagramas.js';
 import { montarSubida, montarDiagrama, montarArchivos, soltarArchivos } from './subir.js';
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
 import { lectorDisponible, abrirEscaner } from './escaner.js';
@@ -44,7 +46,11 @@ const app = document.getElementById('app');
 // ---------- utilidades ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const slug = m => norm(m.marca + '-' + m.modelo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Marca y modelo con los nombres de la lista ("Mazda CX5" de LEMON es el "Mazda CX-5"),
+// así los diagramas, circuitos y autos de clientes caen en el modelo correcto.
+const canonicos = new Map();
+const canon = v => { const k = (v?.marca ?? '') + '\u0001' + (v?.modelo ?? ''); if (!canonicos.has(k)) canonicos.set(k, canonico(v, MODELOS_TOP)); return canonicos.get(k); };
+const slug = m => { const c = canon(m); return norm(c.marca + '-' + c.modelo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
 const numCL = n => String(n).replace('.', ',');
 const SEGMENTOS = { propio: 'Agregados en el taller', pasajeros: 'Autos de pasajeros', suv: 'SUV', camioneta: 'Camionetas', comercial: 'Comerciales' };
 
@@ -163,7 +169,8 @@ function modelosPropios() {
   for (const v of [...listarDiagramas(), ...listar().map(c => c.vehiculo || {}), ...listarAutos()]) {
     if (!v.marca || !v.modelo || vistos.has(slug(v))) continue;
     vistos.add(slug(v));
-    propios.push({ marca: v.marca, modelo: v.modelo, segmento: 'propio', propio: true, anios: [], manual: { estado: 'no_hallado' } });
+    const c = canon(v);
+    propios.push({ marca: c.marca, modelo: c.modelo, segmento: 'propio', propio: true, anios: [], manual: { estado: 'no_hallado' } });
   }
   return propios;
 }
@@ -360,8 +367,10 @@ async function pintarNhtsa(r, sigueVigente) {
     caja.innerHTML = `<p class="ok-txt">El VIN tiene el formato correcto.</p><p><b>Falta saber el modelo.</b> Lo buscamos en la base pública de EE. UU. (NHTSA) y no lo tiene: es normal en autos hechos para otros países. Míralo en el padrón y confírmalo aquí, o sube una foto de la ficha del auto y la app lo saca sola.</p>${pie}`;
     return;
   }
-  const marca = r.fabricante?.marca;
-  const m = cruzarModelo(MODELOS_TOP, marca, n.modelo);
+  const marca = r.fabricante?.marca || canon({ marca: n.marca, modelo: '' }).marca;
+  // Primero la lista de 50; si no está, los modelos que llegaron con los diagramas (LEMON y otros).
+  const m = cruzarModelo(MODELOS_TOP, marca, n.modelo) || todos().find(x => slug(x) === slug({ marca, modelo: n.modelo }))
+    || todos().find(x => norm(x.marca) === norm(marca) && (norm(x.modelo).split(/\s*\/\s*/).includes(norm(n.modelo)) || norm(n.modelo).startsWith(norm(x.modelo) + ' ')));
   const detalle = [n.version, n.carroceria, n.cilindrada ? n.cilindrada + ' L' : '', n.combustible].filter(Boolean).map(esc).join(' · ');
   caja.innerHTML = `
     <h3>Modelo según NHTSA: ${esc(n.marca)} ${esc(n.modelo)}${n.anio ? ' ' + esc(n.anio) : ''}</h3>
@@ -369,8 +378,28 @@ async function pintarNhtsa(r, sigueVigente) {
     ${n.exacto ? '<p class="ok-txt">VIN leído sin errores.</p>'
       : n.aproximado ? `<p class="aviso">Resultado aproximado: ${esc(n.problemas.join('; '))}. Revisa el VIN y confirma el modelo con el padrón.</p>`
       : `<p class="fuente">Nota de NHTSA: ${esc(n.problemas.join('; '))}.</p>`}
-    ${m ? `<div class="lista">${itemModelo(m)}</div>` : `<p>Ese modelo no está en la lista de los 50 modelos.</p>`}
+    ${m ? `<div class="lista">${itemModelo(m)}</div>${versionesDeVin(m, r.vin, n)}` : `<p>Ese modelo no está en la lista ni en los diagramas guardados en este equipo.</p>`}
     ${pie}`;
+}
+
+// Con el modelo, el año (carácter 10 o NHTSA), la cilindrada y el código de motor del VIN
+// (carácter 8 en Ford, GM, Chrysler y otros de EE. UU.; LEMON lo escribe "5.7L Eng VIN T"),
+// lleva directo a la versión exacta del auto en los diagramas guardados.
+function versionesDeVin(m, vin, n) {
+  const anio = String(n.anio || '');
+  const ds = diagramasDe(m).filter(d => anioDe(d) === anio);
+  if (!ds.length) return diagramasDe(m).length ? `<p class="fuente">No hay diagramas del año ${esc(anio)} de este modelo en este equipo.</p>` : '';
+  const grupos = gruposVersion(ds), letra = vin[7], cil = n.cilindrada ? String(n.cilindrada).replace(/\.0$/, '') : '';
+  const puntaje = ([k, xs]) => {
+    const t = k + ' ' + (xs[0].motor || '');
+    return (letra && new RegExp('VIN ' + letra + '\\b').test(t) ? 2 : 0) + (cil && new RegExp('\\b' + cil.replace('.', '\\.') + '\\s*L?\\b').test(t) ? 1 : 0);
+  };
+  const conPuntaje = grupos.map((g, i) => ({ g, i, p: puntaje(g) })).sort((a, b) => b.p - a.p);
+  const mejor = conPuntaje[0].p, exactas = conPuntaje.filter(x => x.p === mejor && mejor > 0);
+  const lista = (exactas.length ? exactas : conPuntaje).slice(0, 8);
+  return `<h3>${exactas.length ? (exactas.length === 1 ? 'Versión que calza con este VIN' : 'Versiones que calzan con este VIN') : 'Diagramas de este modelo y año'}</h3>
+    ${exactas.length && mejor >= 2 ? `<p class="fuente">Calza el código de motor del VIN (carácter 8: <b>${esc(letra)}</b>)${cil ? ' y la cilindrada' : ''}.</p>` : exactas.length ? `<p class="fuente">Calza la cilindrada (${esc(cil)} L); confirma la versión en el padrón.</p>` : '<p class="fuente">No se pudo saber la versión exacta: elige la que diga el padrón.</p>'}
+    <div class="lista">${lista.map(({ g: [k, xs], i }) => `<a class="item" href="#/m/${slug(m)}/diagramas?a=${encodeURIComponent(anio)}&v=${i}">${ic('manual')}<div class="txt"><div class="tit">${esc(m.modelo)} ${esc(anio)} · ${esc(k ? sinModelo(k, m.modelo) : 'versión sin nombre')}</div><div class="det">${xs.length} sistemas${xs[0].motor ? ' · motor ' + esc(xs[0].motor) : ''}</div></div></a>`).join('')}</div>`;
 }
 
 async function activarEscaner(boton, alLeer) {
@@ -438,32 +467,126 @@ function resumenAuto(m) {
 }
 
 // Ficha del vehículo: cada pestaña muestra solo lo suyo.
-function vistaModelo(s, sub) {
+function vistaModelo(s, sub, qs = new URLSearchParams()) {
   const m = todos().find(x => slug(x) === s);
   if (!m) return noEncontrado();
   const subidos = diagramasDe(m), circuitos = circuitosDe(m), tablas = tablasDe(m);
   const fus = t => t.cajas.reduce((n, c) => n + c.fusibles.length, 0);
   const ver = !sub || sub === 'manual' ? 'ficha' : sub; // el manual ahora va dentro de la ficha
   if (!['ficha', 'fusibles', 'falla', 'diagramas'].includes(ver)) return noEncontrado();
-  if (ver === 'fusibles' && tablas.length === 1) return vistaTabla(tablas[0].id); // una sola tabla: se ve altiro
+  const fusDiag = subidos.filter(d => /distribuci|fusible|power distribution/i.test((d.sistema || '') + ' ' + d.titulo));
+  if (ver === 'fusibles' && tablas.length === 1 && !fusDiag.length) return vistaTabla(tablas[0].id); // una sola tabla: se ve altiro
+  // Los manuales importados traen su propia hoja de distribución de corriente y fusibles.
+  const fusManual = () => !fusDiag.length ? '' : `<h2 class="grande-2">En el manual del vehículo</h2>
+      ${fusDiag.length <= 6 ? `<div class="lista">${ordenarDiagramas(fusDiag).map(d => itemDiagrama(d, true)).join('')}</div>`
+      : `<div class="grandes">${grande('#/m/' + slug(m) + '/diagramas', 'fusible', 'Distribución de corriente y fusibles', `${fusDiag.length} hojas: elige el año y la versión, y después "Distribución"`)}</div>`}`;
   const cuerpo = {
-    fusibles: () => tablas.length ? `<h2 class="grande-2">¿De qué año es?</h2>
+    fusibles: () => (tablas.length ? `<h2 class="grande-2">¿De qué año es?</h2>
       <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
-      : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
-      <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`,
+      : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : fusDiag.length ? 'No hay tabla de fusibles del manual del propietario. Usa la hoja del manual de abajo y confírmala con la tapa de la caja.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
+      <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`) + fusManual(),
     ficha: () => '<div id="ficha-auto"></div>',
     falla: () => `<div class="grandes">${grande('#/codigos?auto=' + slug(m), 'codigo', 'Buscar un código del escáner', 'Significado y qué revisar', 'principal')}</div>
       ${circuitos.length ? `<h2 class="grande-2">Circuitos de este vehículo</h2>
       <div class="lista dos">${circuitos.map(c => itemLevantado(c, true)).join('')}</div>
       <h2 class="grande-2">Circuitos generales</h2>` : '<h2 class="grande-2">¿Qué sistema falla?</h2>'}
       <div class="lista dos">${CIRCUITOS.filter(c => !circuitos.some(x => x.base === c.id && x.diagnostico?.length)).map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`,
-    diagramas: () => `<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
-      ${subidos.length + circuitos.length ? `<div class="lista">${subidos.map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
+    diagramas: () => subidos.length > MUCHOS_DIAGRAMAS ? diagramasPorVersion(m, subidos, circuitos, qs)
+      : `<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
+      ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
       ${accionesDiagrama('?modelo=' + slug(m))}`,
   };
   app.innerHTML = `${bandaAuto(m, ver)}${cuerpo[ver]()}`;
   if (ver === 'ficha') montarFicha(document.getElementById('ficha-auto'), m);
+  if (ver === 'diagramas') activarFiltroSistemas();
 }
+
+// ----- diagramas de un vehículo: año → versión → sistema -----
+// Con los manuales de LEMON un modelo trae cientos de diagramas (un juego de ~34 sistemas
+// por versión y año). En vez de una lista plana, el mecánico elige el año, después la
+// versión (motor, tracción…) y llega a una grilla con los sistemas de ese auto.
+const MUCHOS_DIAGRAMAS = 12;
+const LEER = /c[oó]mo leer|colores, s[ií]mbolos/i;
+const ordenarDiagramas = ds => [...ds].sort((a, b) => String(b.anios).localeCompare(String(a.anios)) || claveVersion(a).localeCompare(claveVersion(b))
+  || (LEER.test(b.titulo) - LEER.test(a.titulo)) || String(a.sistema || a.titulo).localeCompare(String(b.sistema || b.titulo), 'es'));
+// Diagramas importados antes de tener el campo `version` la traen en las notas.
+const claveVersion = d => d.version || (String(d.notas || '').match(/Versi[oó]n del manual: ([^.]+(?:\.\d[^.]*)*)\./) || [])[1] || '';
+const anioDe = d => String(d.anios || '').trim() || 'Sin año';
+// "CX-5 Sport, AWD" dentro del Mazda CX-5 se muestra como "Sport, AWD".
+function sinModelo(version, modelo) {
+  for (const p of String(modelo).split(/\s*\/\s*/)) {
+    const re = new RegExp('^' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[-\s]+/g, '[-\\s]*') + '\\b[\\s,]*', 'i');
+    if (re.test(version)) return version.replace(re, '') || version;
+  }
+  return version;
+}
+function gruposVersion(ds) {
+  const g = new Map();
+  for (const d of ds) { const k = claveVersion(d); if (!g.has(k)) g.set(k, []); g.get(k).push(d); }
+  return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es'));
+}
+function resumenDiagramas(v, cosas) {
+  const ds = cosas.filter(x => x.archivos), anios = [...new Set(ds.map(anioDe))].sort();
+  const otros = cosas.length - ds.length;
+  return `<a class="item" href="#/m/${slug(v)}/diagramas">${ic('manual')}<div class="txt"><div class="tit">${ds.length} diagramas${otros ? ` y ${otros} circuitos` : ''}</div><div class="det">${esc(anios.length > 1 ? `Años ${anios[0]} a ${anios[anios.length - 1]}` : anios[0] || '')} · elegir año, versión y sistema</div></div></a>`;
+}
+function diagramasPorVersion(m, subidos, circuitos, qs) {
+  const base = `#/m/${slug(m)}/diagramas`;
+  const porAnio = new Map();
+  for (const d of subidos) { const a = anioDe(d); if (!porAnio.has(a)) porAnio.set(a, []); porAnio.get(a).push(d); }
+  const anios = [...porAnio.keys()].sort((a, b) => b.localeCompare(a));
+  const anio = porAnio.has(qs.get('a')) ? qs.get('a') : anios.length === 1 ? anios[0] : null;
+  const pie = `${circuitos.length ? `<h2 class="grande-2">Circuitos dibujados en el taller</h2><div class="lista">${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : ''}${accionesDiagrama('?modelo=' + slug(m))}`;
+  if (!anio) {
+    return `<h2 class="grande-2">¿De qué año es?</h2>
+      <div class="grandes numeros anios">${anios.map(a => { const n = gruposVersion(porAnio.get(a)).length; return `<a class="grande" href="${base}?a=${encodeURIComponent(a)}"><span><b>${esc(a)}</b><small>${n === 1 ? '1 versión' : n + ' versiones'}</small></span></a>`; }).join('')}</div>
+      <p class="fuente">${subidos.length} diagramas guardados de este modelo. El año está en el padrón o en el carácter 10 del VIN.</p>${pie}`;
+  }
+  const grupos = gruposVersion(porAnio.get(anio));
+  const vi = qs.has('v') ? +qs.get('v') : grupos.length === 1 ? 0 : -1;
+  const volverAnio = anios.length > 1 ? `<div class="migas"><a href="${base}">‹ Otro año</a></div>` : '';
+  if (!(vi >= 0 && vi < grupos.length)) {
+    return `${volverAnio}<h2 class="grande-2">${esc(m.modelo)} ${esc(anio)}: ¿qué versión?</h2>
+      <p class="sub">Si no sabes la versión, mira el motor en el padrón o bajo el capó. Si dos versiones dicen "mismos diagramas", da igual cuál elijas.</p>
+      <div class="lista">${grupos.map(([k, ds], i) => { const d = ds[0]; const det = [d.motor && `Motor ${d.motor}`, d.traccion, d.carroceria, d.transmision && `Caja ${d.transmision.toLowerCase()}`, `${ds.length} sistemas`].filter(Boolean).join(' · ');
+        return `<a class="item" href="${base}?a=${encodeURIComponent(anio)}&v=${i}">${ic('auto')}<div class="txt"><div class="tit">${esc(k ? sinModelo(k, m.modelo) : 'Versión sin nombre')}</div><div class="det">${esc(det)}</div></div></a>`; }).join('')}</div>${pie}`;
+  }
+  const [k, ds] = grupos[vi], d0 = ds[0];
+  const sist = ordenarDiagramas(ds);
+  const otraVersion = grupos.length > 1 ? `<a href="${base}?a=${encodeURIComponent(anio)}">‹ Otra versión</a>` : volverAnio ? `<a href="${base}">‹ Otro año</a>` : '';
+  return `${otraVersion ? `<div class="migas">${otraVersion}</div>` : ''}
+    <div class="version"><div><h2>${esc(m.modelo)} ${esc(anio)}${k ? ' · ' + esc(sinModelo(k, m.modelo)) : ''}</h2>
+      <p class="fuente">${esc([d0.motor && `Motor ${d0.motor}`, d0.traccion, d0.carroceria, d0.transmision && `Caja ${d0.transmision.toLowerCase()}`].filter(Boolean).join(' · ') || 'Elige el sistema que falla.')}</p></div></div>
+    <div class="filtros"><input class="buscador" id="qs" type="search" placeholder="¿Qué sistema? Ej: luces, arranque, ABS" autocomplete="off" aria-label="Buscar sistema"></div>
+    <div class="grandes dos sistemas">${sist.map(d => `<a class="grande" href="#/diag/${esc(d.id)}" data-sis="${esc(norm((d.sistema || '') + ' ' + d.titulo))}">${ic(LEER.test(d.titulo) ? 'libro' : 'manual')}<span><b>${esc(d.sistema && !LEER.test(d.titulo) ? d.sistema : d.titulo)}</b>${d.archivos.length > 1 ? `<small>${d.archivos.length} archivos</small>` : ''}</span></a>`).join('')}</div>
+    <p class="sub" data-nada hidden>No hay un sistema con ese nombre. Prueba con otra palabra o revisa "Distribución de corriente".</p>${pie}`;
+}
+// Desde un diagrama se vuelve a la grilla de sistemas de su mismo año y versión.
+function volverDiagrama(d) {
+  const base = '#/m/' + slug(d) + '/diagramas', todos = listarDiagramas().filter(x => slug(x) === slug(d));
+  if (todos.length <= MUCHOS_DIAGRAMAS) return base;
+  const anio = anioDe(d), i = gruposVersion(todos.filter(x => anioDe(x) === anio)).findIndex(([k]) => k === claveVersion(d));
+  return `${base}?a=${encodeURIComponent(anio)}${i >= 0 ? '&v=' + i : ''}`;
+}
+function activarFiltroSistemas() {
+  const q = document.getElementById('qs'); if (!q) return;
+  const items = [...document.querySelectorAll('.sistemas [data-sis]')], nada = document.querySelector('[data-nada]');
+  q.addEventListener('input', () => {
+    const t = norm(q.value).trim().split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const a of items) { const ok = t.every(x => a.dataset.sis.includes(x) || (SINONIMOS_SISTEMA[x] || []).some(y => a.dataset.sis.includes(y))); a.hidden = !ok; n += ok; }
+    nada.hidden = n > 0;
+  });
+}
+// Palabras de taller → nombres de sistema de los manuales (ya en minúsculas y sin tildes).
+const SINONIMOS_SISTEMA = {
+  partida: ['arranque', 'carga'], arranque: ['partida'], bateria: ['carga', 'distribucion', 'masa'], masas: ['masa', 'tierra'],
+  luces: ['iluminacion', 'luz', 'faro'], focos: ['iluminacion', 'luz', 'faro'], intermitentes: ['senalizador', 'direccional', 'luz'],
+  alzavidrios: ['ventana', 'vidrio'], radio: ['audio'], ac: ['aire acondicionado', 'climatizador'], aire: ['aire acondicionado', 'climatizador'],
+  inyectores: ['motor', 'inyeccion', 'combustible'], bencina: ['combustible'], frenos: ['abs', 'freno'], tablero: ['instrumentos', 'testigos'],
+  cierre: ['cierre centralizado', 'bloqueo', 'puertas'], alarma: ['alarma', 'inmovilizador', 'antirrobo'], fusibles: ['distribucion', 'fusible'],
+  ventilador: ['enfriamiento', 'electroventilador', 'refrigeracion'], bocina: ['bocina', 'claxon'], limpia: ['limpiaparabrisas', 'lavaparabrisas'],
+};
 
 // ----- tabla de fusibles -----
 // Encabezado común de la tabla y del diagrama de fusibles: versión del auto y cambio de vista.
@@ -640,7 +763,7 @@ async function vistaCodigos(cod, q) {
   const pie = `<p class="fuente">Significado de los códigos: <a href="https://github.com/foerbsnavi/OBDex" target="_blank" rel="noopener">OBDex ↗</a> (datos libres CC0), traducido para esta app. Las revisiones son pruebas eléctricas generales: si el fabricante indica otra cosa, vale la del fabricante.</p>`;
   const campo = `<div class="buscar una"><div class="fila-busqueda">${ic('buscar')}<input class="buscador" id="qc" type="search" placeholder="Ej: P0171" value="${esc(busquedaCodigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código del escáner o nombre de la pieza"></div>${botonFoto(ic('camara'), m ? '' : 'amarillo')}</div>`;
   const volverA = [`#/codigos${m ? '?auto=' + slug(m) : ''}`, 'Buscar otro código'];
-  if (c) { app.innerHTML = `${m ? bandaAuto(m, 'falla') + `<div class="migas"><a href="${volverA[0]}">‹ ${volverA[1]}</a></div>` : banda({ volver: volverA, titulo: 'Código ' + esc(c) })}${fichaCodigo(c, m)}${pie}`; return; }
+  if (c) { app.innerHTML = `${m ? bandaAuto(m, 'falla') + `<div class="migas"><a href="${volverA[0]}">‹ ${volverA[1]}</a></div>` : banda({ volver: volverA, titulo: 'Código ' + esc(c) })}${fichaCodigo(c, m)}${m ? codigoEnAuto(c, m) : ''}${pie}`; return; }
   const ayuda = 'Escribe uno o varios códigos del escáner, o el nombre de la pieza.';
   app.innerHTML = `${m ? bandaAuto(m, 'falla') + subtitulo(`#/m/${slug(m)}/falla`, 'Diagnóstico', 'Códigos del escáner') + `<p class="sub">${ayuda}</p><div class="en-claro">${campo}</div>` : banda({ titulo: 'Códigos OBD2', sub: ayuda, abajo: campo })}
     <div id="foto-c"></div><div id="resc" aria-live="polite"></div>`;
@@ -692,6 +815,79 @@ function montarFicha(caja, m) {
 // ----- circuito tipo -----
 const estadoCircuito = { id: null, paso: 0, fallo: false, res: {} };
 
+// Qué hoja del manual del auto y qué palabras del dibujo corresponden a cada circuito tipo.
+const CIRCUITO_EN_AUTO = {
+  luces_freno: [/luces exteriores|freno|stop/i, /STOP|BRAKE/], partida: [/partida|arranque/i, /STARTER|START|CRANK/],
+  carga: [/partida|carga/i, /GENERATOR|ALTERNATOR|GEN |CHARG|BATTERY SENSOR/], electroventilador: [/electroventilador|enfriamiento|ventilador/i, /FAN/],
+  bocina: [/bocina/i, /HORN/], faros: [/focos|faros|luces exteriores|delanteros/i, /HEADLAMP|HEADLIGHT|HIGH BEAM|LOW BEAM|DIMMER/],
+  alzavidrios: [/alzavidrios|ventana/i, /WINDOW/], bomba_combustible: [/motor|combustible/i, /FUEL PUMP/],
+  intermitentes: [/luces exteriores|intermitente|señal/i, /TURN|HAZARD|FLASHER/], aire_acondicionado: [/aire|climatizador/i, /COMPRESSOR|A\/C CLUTCH|CLUTCH/],
+  retroceso: [/luces exteriores|retroceso/i, /BACKUP|BACK-UP|REVERSE/], inyectores: [/motor|inyecci/i, /INJ/],
+};
+// Cables reales del auto para este circuito, sacados de los diagramas importados (campo `conexiones`).
+function enEsteAuto(c, m) {
+  const regla = CIRCUITO_EN_AUTO[c.id]; if (!regla) return '';
+  return seccionEnAuto(m, regla[0], regla[1], 'En este auto, según su diagrama', 'Cables de este circuito leídos del manual del vehículo: color real, conector, pin y función.');
+}
+// Qué hoja del manual y qué componentes del dibujo mirar para cada código del escáner.
+// Rangos SAE J2012 genéricos; si el código no calza, se muestran las hojas de su sistema.
+function reglaCodigo(c) {
+  const [l] = c, n = parseInt(c.slice(1), 16), entre = (a, b) => n >= parseInt(a, 16) && n <= parseInt(b, 16);
+  if (l === 'U') return [/redes|datos|comunicaci|can\b/i, /CAN|LIN|BUS|DATA|DLC|DIAGNOSTIC/];
+  if (l === 'C') return [/abs|freno|tracci|estabilidad/i, /WHEEL SPEED|ABS|BRAKE|EBCM|YAW/];
+  if (l === 'B') return entre('0000', '00FF') ? [/airbag|srs|sujeci/i, /AIR ?BAG|SQUIB|IMPACT|PRETENS|CLOCKSPRING|OCCUPANT/] : [/carrocer|bcm|luces|cierre|ventana|tablero/i, /BODY CONTROL|BCM/];
+  if (l !== 'P') return null;
+  const motor = /motor|inyecci|encendido|ecm|pcm|computador/i;
+  if (entre('0560', '0563') || entre('0620', '0625')) return [/carga|partida|distribuci/i, /GENERATOR|ALTERNATOR|BATTERY|GEN /];
+  if (entre('0300', '0312') || entre('0350', '0362')) return [motor, /COIL|IGN|INJ|SPARK/];
+  if (entre('0200', '0212') || entre('0261', '0296')) return [motor, /INJ/];
+  if (entre('0335', '0339')) return [motor, /CRANK|CKP/];
+  if (entre('0340', '0349') || entre('0365', '0369')) return [motor, /CAM|CMP/];
+  if (entre('0100', '0104')) return [motor, /MAF|MASS AIR/];
+  if (entre('0105', '0109')) return [motor, /MAP|MANIFOLD ABS|BARO/];
+  if (entre('0110', '0114')) return [motor, /INTAKE AIR|IAT/];
+  if (entre('0115', '0119') || entre('0125', '0128')) return [motor, /COOLANT|ECT|THERMOSTAT/];
+  if (entre('0120', '0124') || entre('0220', '0229') || entre('2135', '2138')) return [motor, /THROTTLE|TP\b|TPS|APP|ACCEL/];
+  if (entre('0130', '0167') || entre('2195', '2199')) return [motor, /O2|OXYGEN|HO2S|A\/F|AIR ?FUEL/];
+  if (entre('0170', '0175')) return [motor, /MAF|O2|OXYGEN|INJ|FUEL/];
+  if (entre('0230', '0233') || entre('0460', '0464')) return [/motor|combustible|bomba/i, /FUEL PUMP|FUEL LEVEL|FPCM|FUEL TANK/];
+  if (entre('0325', '0334')) return [motor, /KNOCK/];
+  if (entre('0400', '0409')) return [motor, /EGR/];
+  if (entre('0440', '0459')) return [motor, /EVAP|PURGE|VENT|CANISTER/];
+  if (entre('0480', '0485')) return [/enfriamiento|ventilador|electroventilador/i, /FAN/];
+  if (entre('0500', '0503')) return [/motor|tablero|velocidad|transmisi|abs/i, /VEHICLE SPEED|VSS|OUTPUT SPEED|WHEEL SPEED/];
+  if (entre('0505', '0509')) return [motor, /IDLE|IAC|THROTTLE/];
+  if (entre('0600', '06FF')) return [motor, /ECM|PCM|POWERTRAIN|ENGINE CONTROL|GROUND|POWER/];
+  if (entre('0700', '0999')) return [/transmisi|caja/i, /TRANS|TCM|SHIFT|SOLENOID|RANGE|TURBINE/];
+  return [motor, null];
+}
+function codigoEnAuto(c, m) {
+  const regla = reglaCodigo(c); if (!regla) return '';
+  const [hoja, palabra] = regla;
+  if (!palabra) {
+    const hojas = diagramasDe(m).filter(d => hoja.test((d.sistema || '') + ' ' + d.titulo));
+    return hojas.length ? `<h2>Diagramas de este auto para este código</h2><div class="grandes">${grande('#/m/' + slug(m) + '/diagramas', 'manual', 'Ver los diagramas del motor', 'Elige el año y la versión')}</div>` : '';
+  }
+  return seccionEnAuto(m, hoja, palabra, 'Qué medir en este auto', 'Componentes de este código en el diagrama del vehículo: color real del cable, conector, pin y función. Mide ahí antes de cambiar piezas.');
+}
+function seccionEnAuto(m, hoja, palabra, titulo, texto) {
+  const grupos = new Map();
+  for (const d of diagramasDe(m)) {
+    if (!d.conexiones || !hoja.test((d.sistema || '') + ' ' + d.titulo)) continue;
+    const cables = d.conexiones.cables.filter(x => (x.e || []).some(e => palabra.test((e.n || '') + ' ' + (e.f || '') + ' ' + (e.a || ''))));
+    if (!cables.length) continue;
+    const k = anioDe(d) + ' · ' + (claveVersion(d) ? sinModelo(claveVersion(d), m.modelo) : 'versión sin nombre');
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push({ d, cables });
+  }
+  if (!grupos.size) return '';
+  const ks = [...grupos.keys()].sort((a, b) => b.localeCompare(a));
+  return `<h2>${esc(titulo)}</h2>
+    <p class="sub">${esc(texto)} Elige el año y la versión. Confírmalo en la hoja antes de medir.</p>
+    ${ks.slice(0, 40).map((k, i) => `<details class="tarjeta" ${ks.length === 1 ? 'open' : ''}><summary>${esc(k)} · ${grupos.get(k).reduce((n, g) => n + g.cables.length, 0)} cables</summary>
+      ${grupos.get(k).map(g => `<p class="fuente"><a href="#/diag/${esc(g.d.id)}">${esc(g.d.titulo)} ›</a></p><div class="lista">${g.cables.slice(0, 40).map(x => `<div class="item cx-item"><div class="txt"><div class="tit">${colorCable(x.c, esc)}${x.k ? ` <span class="chip">${esc(x.k)}</span>` : ''}</div>${(x.e || []).map(e => `<div class="det">${esc(textoExtremo(e))}</div>`).join('')}<div class="det">Página ${x.p}</div></div></div>`).join('')}</div>`).join('')}
+    </details>`).join('')}${ks.length > 40 ? `<p class="fuente">Hay ${ks.length} versiones; se muestran las 40 más nuevas.</p>` : ''}`;
+}
 function vistaCircuito(id, q) {
   const c = CIRCUITOS.find(x => x.id === id);
   if (!c) return noEncontrado();
@@ -706,6 +902,7 @@ function vistaCircuito(id, q) {
   app.innerHTML = `
     ${m ? bandaAuto(m, 'falla') + subtitulo(`#/m/${slug(m)}/falla`, 'Todos los sistemas', esc(c.nombre)) : banda({ volver: ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     <div id="diag"></div>
+    ${m ? enEsteAuto(c, m) : ''}
 
     <h2>Cómo funciona</h2>
     <p>${esc(c.desc)}</p>
@@ -780,7 +977,7 @@ function itemLevantado(c, sinAuto) {
 }
 function itemDiagrama(d, sinAuto) {
   const n = d.archivos.length;
-  return `<a class="item" href="#/diag/${esc(d.id)}">${ic('manual')}<div class="txt"><div class="tit">${esc(d.titulo)}</div><div class="det">${esc([sinAuto ? '' : `${d.marca} ${d.modelo}`, d.anios, d.motor, `${n} ${n === 1 ? 'archivo' : 'archivos'}`, fecha(d.modificado)].filter(Boolean).join(' · '))}</div></div></a>`;
+  return `<a class="item" href="#/diag/${esc(d.id)}">${ic('manual')}<div class="txt"><div class="tit">${esc(d.titulo)}</div><div class="det">${esc([sinAuto ? '' : `${d.marca} ${d.modelo}`, d.anios, textoVersion(d) || claveVersion(d), `${n} ${n === 1 ? 'archivo' : 'archivos'}`, fecha(d.modificado)].filter(Boolean).join(' · '))}</div></div></a>`;
 }
 function descargar(nombre, texto) {
   const a = document.createElement('a');
@@ -795,13 +992,13 @@ function vistaMis() {
   const autos = new Map(), sueltos = [];
   for (const [v, cosa] of [...ds.map(d => [d, d]), ...ls.map(c => [c.vehiculo || {}, c])]) {
     if (!v.marca || !v.modelo) { sueltos.push(cosa); continue; }
-    const a = autos.get(slug(v)) || autos.set(slug(v), { v, cosas: [], t: '' }).get(slug(v));
+    const a = autos.get(slug(v)) || autos.set(slug(v), { v: canon(v), cosas: [], t: '' }).get(slug(v));
     a.cosas.push(cosa); if ((cosa.modificado || '') > a.t) a.t = cosa.modificado;
   }
   app.innerHTML = `
     ${banda({ titulo: 'Guardados', sub: ds.length + ls.length ? `${cuenta(ds.length + ls.length, 'documento', 'documentos')} en este equipo` : 'Los diagramas que subas o dibujes quedan aquí, ordenados por vehículo.', abajo: accionesDiagrama('') })}
     ${AVISO_SIN_GUARDAR()}
-    ${[...autos.values()].sort((a, b) => b.t.localeCompare(a.t)).map(a => `<h2><a class="titulo-enlace" href="#/m/${slug(a.v)}/diagramas">${esc(a.v.marca + ' ' + a.v.modelo)}</a></h2><div class="lista">${a.cosas.map(x => x.archivos ? itemDiagrama(x, true) : itemLevantado(x, true)).join('')}</div>`).join('')}
+    ${[...autos.values()].sort((a, b) => b.t.localeCompare(a.t)).map(a => `<h2><a class="titulo-enlace" href="#/m/${slug(a.v)}/diagramas">${esc(a.v.marca + ' ' + a.v.modelo)}</a></h2><div class="lista">${a.cosas.length > MUCHOS_DIAGRAMAS ? resumenDiagramas(a.v, a.cosas) : a.cosas.map(x => x.archivos ? itemDiagrama(x, true) : itemLevantado(x, true)).join('')}</div>`).join('')}
     ${sueltos.length ? `<h2>Sin vehículo asignado</h2><div class="lista">${sueltos.map(x => itemLevantado(x)).join('')}</div>` : ''}
     <details class="tarjeta"><summary>Respaldo y traspaso a otro equipo</summary>
       <p>La información se guarda únicamente en este equipo. Para respaldarla o usarla en otro, expórtala a un archivo.</p>
@@ -809,7 +1006,9 @@ function vistaMis() {
         <button type="button" class="boton claro" id="expd" ${ds.length ? '' : 'disabled'}>Exportar diagramas</button>
         <button type="button" class="boton claro" id="expc" ${listarAutos().length && conSesion() ? '' : 'disabled'}>Exportar clientes</button>
         <button type="button" class="boton claro" id="exp" ${ls.length ? '' : 'disabled'}>Exportar circuitos</button>
-        <label class="boton claro">Importar archivo<input type="file" id="imp" accept=".json,application/json" hidden></label>
+        <label class="boton claro">Importar archivos<input type="file" id="imp" accept=".json,application/json" multiple hidden></label>
+        <label class="boton claro">Importar una carpeta<input type="file" id="imp-carpeta" webkitdirectory multiple hidden></label>
+        <p class="fuente" id="imp-estado" aria-live="polite"></p>
       </div>
     </details>`;
   const hoy = new Date().toISOString().slice(0, 10);
@@ -820,7 +1019,32 @@ function vistaMis() {
     try { descargar(`diagramas-taller-${hoy}.json`, await exportarDiagramas()); } catch (e) { alert('No se pudo crear el archivo: ' + e.message); }
     b.disabled = false;
   });
-  document.getElementById('imp').addEventListener('change', async ev => {
+  // Varios archivos o una carpeta entera (por ejemplo lemon-ordenado/Toyota): uno tras otro.
+  const importarVarios = async ev => {
+    const campo = ev.target, fs = [...campo.files].filter(f => /\.json$/i.test(f.name)), estado = document.getElementById('imp-estado');
+    if (!fs.length) return;
+    if (fs.length === 1 && campo.id === 'imp') return importarUno(ev);
+    const tot = { nuevos: 0, actualizados: 0, omitidos: 0, malos: 0, fallidos: [] };
+    for (const [i, f] of fs.entries()) {
+      estado.textContent = `Importando ${i + 1} de ${fs.length}: ${f.webkitRelativePath || f.name}…`;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!Array.isArray(d?.diagramas)) { tot.fallidos.push(f.name); continue; }
+        const r = await importarDiagramas(d);
+        for (const k of ['nuevos', 'actualizados', 'omitidos', 'malos']) tot[k] += r[k] || 0;
+      } catch (e) {
+        tot.fallidos.push(f.name);
+        if (/quota|espacio|QuotaExceeded/i.test(String(e?.name) + String(e?.message))) { alert('El equipo se quedó sin espacio para guardar más diagramas. Se importaron los anteriores.'); break; }
+      }
+    }
+    estado.textContent = '';
+    alert(`Listo: ${cuenta(tot.nuevos, 'diagrama nuevo', 'diagramas nuevos')} y ${cuenta(tot.actualizados, 'actualizado', 'actualizados')} de ${cuenta(fs.length, 'archivo', 'archivos')}.${tot.omitidos ? ` ${cuenta(tot.omitidos, 'ya estaba', 'ya estaban')}.` : ''}${tot.fallidos.length ? ` No se pudieron leer: ${tot.fallidos.slice(0, 5).join(', ')}${tot.fallidos.length > 5 ? '…' : ''}.` : ''}`);
+    campo.value = '';
+    vistaMis();
+  };
+  document.getElementById('imp').addEventListener('change', importarVarios);
+  document.getElementById('imp-carpeta').addEventListener('change', importarVarios);
+  async function importarUno(ev) {
     const campo = ev.target, f = campo.files[0]; if (!f) return;
     try {
       const texto = await f.text();
@@ -839,7 +1063,7 @@ function vistaMis() {
       }
       vistaMis();
     } catch (e) { alert('No se pudo abrir el archivo: ' + e.message); campo.value = ''; }
-  });
+  }
 }
 
 // ----- diagramas subidos -----
@@ -857,7 +1081,7 @@ function vistaSubir(q) {
 function vistaDiagrama(id, editar) {
   const d = obtenerDiagrama(id);
   if (!d) return noEncontrado('Ese diagrama no está en este equipo.');
-  if (!editar) return montarDiagrama(app, d, { cab: bandaAuto(todos().find(x => slug(x) === slug(d)) || { ...d, propio: true }, 'diagramas') + subtitulo('#/m/' + slug(d) + '/diagramas', 'Todos los diagramas', esc(d.titulo)), slug, itemLevantado, descargar, circuitos: listar().filter(c => c.diagrama === id) });
+  if (!editar) return montarDiagrama(app, d, { cab: bandaAuto(todos().find(x => slug(x) === slug(d)) || { ...d, propio: true }, 'diagramas') + subtitulo(volverDiagrama(d), 'Otros sistemas de este auto', esc(d.titulo)), slug, itemLevantado, descargar, circuitos: listar().filter(c => c.diagrama === id) });
   app.innerHTML = `${banda({ volver: ['#/diag/' + esc(id), 'Ver el diagrama'], titulo: 'Editar diagrama' })}<div id="subida"></div>`;
   montarSubida(document.getElementById('subida'), { modelos: todos(), slug, d });
 }
@@ -959,7 +1183,7 @@ async function ruta() {
   const seccion = sec === 'c' && /(^|&)auto=/.test(qs || '') ? 'vehiculos' : ['codigos', 'clientes'].includes(sec) ? sec : ['biblioteca', 'c', 'esquema'].includes(sec) ? 'biblioteca' : ['mis', 'subir', 'diag'].includes(sec) ? 'mis' : 'vehiculos';
   document.querySelectorAll('.abajo a').forEach(a => a.classList.toggle('activa', a.dataset.sec === seccion));
   if (!sec) vistaInicio();
-  else if (sec === 'm') vistaModelo(decodeURIComponent(arg || ''), sub);
+  else if (sec === 'm') vistaModelo(decodeURIComponent(arg || ''), sub, new URLSearchParams(qs || ''));
   else if (sec === 'clientes') {
     const inicial = pendiente; if (conSesion()) pendiente = {};
     vistaClientes(partes, { app, banda, ic, modelos: todos(), slug, inicial, llevar: d => { pendiente = d; }, noEncontrado, descargar });

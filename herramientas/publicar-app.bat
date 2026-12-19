@@ -1,0 +1,19 @@
+@echo off
+rem Sube a GitHub las mejoras de la app (pedido del usuario, 2026-12-19). Doble clic.
+rem No sube manuales\ ni DatosManuales\ (diagramas de LEMON: solo para uso del taller).
+rem No cambia de rama en este equipo: no toca los archivos que usa el ordenado en curso.
+cd /d "%~dp0.."
+title Taller - publicando la app
+set LOG=manuales\publicar.log
+echo ==== %date% %time% > %LOG%
+git fetch origin >> %LOG% 2>&1
+git checkout -B feat/diagramas-lemon >> %LOG% 2>&1
+git add CLAUDE.md app.css sw.js conocimiento js vendor/pdfjs herramientas/conexiones_pdf.py herramientas/despues-del-extractor.py herramientas/ordenar-lemon.py herramientas/ordenar-todo.bat herramientas/rellenar-sin-diagramas.py herramientas/publicar-app.bat >> %LOG% 2>&1
+git commit -m "Diagramas LEMON para el mecanico: versiones, componentes y cables, codigo del escaner y VIN al auto exacto, visor PDF, colores, mediciones" >> %LOG% 2>&1
+git push -u origin feat/diagramas-lemon >> %LOG% 2>&1
+rem Publica: lleva la rama a main en GitHub (solo si es un avance directo, sin pisar nada).
+git push origin feat/diagramas-lemon:main >> %LOG% 2>&1 && echo PUBLICADO EN MAIN >> %LOG% || echo NO SE PUDO LLEVAR A MAIN: abrir un PR de feat/diagramas-lemon >> %LOG%
+git log --oneline -3 >> %LOG% 2>&1
+echo ==== fin >> %LOG%
+type %LOG%
+pause

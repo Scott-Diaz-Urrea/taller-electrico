@@ -7,6 +7,7 @@ import { tarjetaColores, activarColores } from './colores.js';
 import { crearVisorPdf } from './visor-pdf.js';
 import { montarMediciones } from './mediciones-taller.js';
 import { montarConexiones } from './conexiones-vista.js';
+import { completarDiagrama } from './carpeta.js';
 import { MAX_ARCHIVO, ORIGENES, textoVersion, blobDe, guardarDiagrama, borrarDiagrama, exportarDiagramas, nuevoIdArchivo, tipoReal } from './diagramas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -177,7 +178,8 @@ export async function montarDiagrama(cont, d, ctx) {
   const raiz = cont.querySelector('#archivos');
   const comp = cont.querySelector('[data-comp]');
   activarColores(cont, esc);
-  montarConexiones(cont.querySelector('[data-conexiones]'), d, { esc });
+  // De la carpeta del equipo, los cables vienen en el archivo del año: se leen al abrir.
+  completarDiagrama(d).then(() => { const c = cont.querySelector('[data-conexiones]'); if (c) montarConexiones(c, d, { esc }); });
   montarMediciones(cont.querySelector('[data-mediciones]'), d, { esc, mismoAuto: x => ctx.slug(x) === ctx.slug(d) });
   cont.querySelector('[data-exp]').addEventListener('click', async ev => {
     const b = ev.currentTarget; b.disabled = true;

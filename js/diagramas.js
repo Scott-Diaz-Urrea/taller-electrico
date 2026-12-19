@@ -41,11 +41,21 @@ export async function cargarDiagramas() {
   catch { LISTA = []; diagramasError = true; }
   return LISTA;
 }
-export const listarDiagramas = () => [...LISTA].sort((a, b) => (b.modificado || '').localeCompare(a.modificado || ''));
-export const obtenerDiagrama = id => LISTA.find(d => d.id === id) || null;
+// Diagramas que están en la carpeta del equipo (js/carpeta.js): se listan junto a los
+// guardados, pero sus archivos se leen de la carpeta al abrirlos. Si uno también se
+// importó a Guardados, manda el importado.
+let EXTERNOS = [], blobDeCarpeta = null;
+export function registrarExternos(xs, lector) { EXTERNOS = xs; if (lector) blobDeCarpeta = lector; }
+export const listarDiagramas = () => {
+  const ids = new Set(LISTA.map(d => d.id));
+  return [...LISTA, ...EXTERNOS.filter(d => !ids.has(d.id))].sort((a, b) => (b.modificado || '').localeCompare(a.modificado || ''));
+};
+export const obtenerDiagrama = id => LISTA.find(d => d.id === id) || EXTERNOS.find(d => d.id === id) || null;
 export async function blobDe(idArchivo) {
-  const r = await pedir((await abrir()).transaction('archivos').objectStore('archivos').get(idArchivo));
-  return r ? r.blob : null;
+  let r = null;
+  try { r = await pedir((await abrir()).transaction('archivos').objectStore('archivos').get(idArchivo)); } catch { /* sin IndexedDB */ }
+  if (r) return r.blob;
+  return blobDeCarpeta ? blobDeCarpeta(idArchivo) : null;
 }
 
 const azar = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -108,7 +118,7 @@ function deBase64(s) {
 export async function exportarDiagramas(ids) {
   const partes = [`{"app":"taller-electrico","tipo":"diagramas","version":1,"exportado":"${new Date().toISOString()}","diagramas":[`];
   let n = 0;
-  for (const d of listarDiagramas().filter(x => !ids || ids.includes(x.id))) {
+  for (const d of LISTA.filter(x => !ids || ids.includes(x.id))) { // solo lo guardado aquí, no la carpeta del equipo
     const archivos = [];
     for (const a of d.archivos) {
       const b = await blobDe(a.id);

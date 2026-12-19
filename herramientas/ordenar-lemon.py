@@ -128,6 +128,40 @@ def sin_modelo(version, modelo):
     return version
 
 
+CAMPOS_INDICE = ('titulo', 'sistema', 'marca', 'modelo', 'anios', 'version', 'motor', 'traccion', 'carroceria', 'transmision')
+
+
+def entrada_indice(ruta, doc):
+    """Lo que la app necesita para listar los diagramas de un archivo sin abrirlo (js/carpeta.js)."""
+    ds = []
+    for d in doc.get('diagramas', []):
+        x = {k: d[k] for k in CAMPOS_INDICE if d.get(k)}
+        x['id'] = d['id']
+        x['a'] = [[a['id'], a.get('nombre', '')] for a in d.get('archivos', [])]
+        ds.append(x)
+    return {'f': ruta, 'd': ds}
+
+
+def escribir_indice(carpeta, entradas):
+    entradas.sort(key=lambda e: e['f'])
+    datos = {'app': 'taller-electrico', 'tipo': 'indice-carpeta', 'version': 1,
+             'creado': time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime()), 'archivos': entradas}
+    escribir(Path(carpeta) / 'indice.json', datos)
+    print(f'indice.json: {len(entradas)} archivos, {sum(len(e["d"]) for e in entradas)} diagramas')
+
+
+def indice_de_carpeta(carpeta):
+    """--indice: arma indice.json de una carpeta ya ordenada (lee cada archivo una vez)."""
+    carpeta = Path(carpeta)
+    entradas = []
+    for f in sorted(carpeta.glob('*/*/*.json')):
+        try:
+            entradas.append(entrada_indice(f.relative_to(carpeta).as_posix(), json.loads(f.read_text(encoding='utf-8'))))
+        except (OSError, ValueError) as e:
+            print(f'  no se pudo leer {f}: {e}', file=sys.stderr)
+    escribir_indice(carpeta, entradas)
+
+
 def juntar(origen, destino, filas, prueba, margen_gb=20):
     grupos = {}
     for r in filas:
@@ -142,6 +176,7 @@ def juntar(origen, destino, filas, prueba, margen_gb=20):
         sys.exit(f'No escribo: deja menos de {margen_gb} GB libres. Libera espacio o corre sin --juntar.')
     if prueba:
         return
+    indice = []
     ahora = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
     for (marca, modelo, ano), rs in grupos.items():
         variantes = {}
@@ -178,8 +213,10 @@ def juntar(origen, destino, filas, prueba, margen_gb=20):
         out = destino / marca / modelo / f'{ano}.json'
         out.parent.mkdir(parents=True, exist_ok=True)
         escribir(out, salida)
+        indice.append(entrada_indice(out.relative_to(destino).as_posix(), salida))
         print(f'  {marca} {modelo} {ano}: {len(rs)} versiones -> {len(variantes)} juego(s) de diagramas')
-    print(f'Archivos para importar: {destino}')
+    escribir_indice(destino, indice)
+    print(f'Archivos para importar o para la carpeta del mecánico: {destino}')
 
 
 def resumen_con_cache(crudo, raiz, conexiones_pdf):
@@ -275,10 +312,14 @@ def main():
     ap.add_argument('--prueba', action='store_true')
     ap.add_argument('--juntar', action='store_true', help='Arma lemon-ordenado/ con un archivo por año')
     ap.add_argument('--conexiones', action='store_true', help='Lee componentes y cables de cada PDF (necesita pymupdf)')
+    ap.add_argument('--indice', type=Path, default=None, help='Solo arma indice.json de una carpeta ya ordenada (para la carpeta del mecánico)')
     ap.add_argument('--destino', type=Path, default=None, help='Carpeta para --juntar (por defecto manuales/lemon-ordenado; sirve otro disco si falta espacio)')
     ap.add_argument('--hilos', type=int, default=max(1, min(4, (os.cpu_count() or 2) - 1)), help='Procesos en paralelo para --conexiones')
     ap.add_argument('--solo', default='*/*', help='Marca/Modelo a procesar, p. ej. "Dodge/Durango" o "Toyota/*" (por defecto, todos)')
     o = ap.parse_args()
+    if o.indice:
+        indice_de_carpeta(o.indice)
+        return
 
     origen = o.raiz / 'manuales' / 'lemon-diagramas'
     if not origen.is_dir():

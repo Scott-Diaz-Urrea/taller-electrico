@@ -15,6 +15,7 @@
 import { MODELOS_TOP, ESTADOS_MANUAL } from '../conocimiento/modelos.js';
 import { canonico } from '../conocimiento/alias-modelos.js';
 import { textoExtremo, colorCable } from './conexiones-vista.js';
+import { carpeta, iniciarCarpeta, elegirCarpeta, permitirCarpeta, completarDiagrama } from './carpeta.js';
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { listar, obtener, crear, borrar, duplicar, exportar, importar } from './levantados.js';
@@ -496,7 +497,7 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
       ${accionesDiagrama('?modelo=' + slug(m))}`,
   };
-  app.innerHTML = `${bandaAuto(m, ver)}${cuerpo[ver]()}`;
+  app.innerHTML = `${bandaAuto(m, ver)}${ver === 'diagramas' || ver === 'falla' ? tarjetaCarpeta(true) : ''}${cuerpo[ver]()}`;
   if (ver === 'ficha') montarFicha(document.getElementById('ficha-auto'), m);
   if (ver === 'diagramas') activarFiltroSistemas();
 }
@@ -871,23 +872,35 @@ function codigoEnAuto(c, m) {
   return seccionEnAuto(m, hoja, palabra, 'Qué medir en este auto', 'Componentes de este código en el diagrama del vehículo: color real del cable, conector, pin y función. Mide ahí antes de cambiar piezas.');
 }
 function seccionEnAuto(m, hoja, palabra, titulo, texto) {
+  // Los diagramas de la carpeta del equipo traen sus cables en el archivo del año: esos
+  // grupos se leen recién cuando el mecánico abre su año y versión.
   const grupos = new Map();
   for (const d of diagramasDe(m)) {
-    if (!d.conexiones || !hoja.test((d.sistema || '') + ' ' + d.titulo)) continue;
-    const cables = d.conexiones.cables.filter(x => (x.e || []).some(e => palabra.test((e.n || '') + ' ' + (e.f || '') + ' ' + (e.a || ''))));
-    if (!cables.length) continue;
+    if (!hoja.test((d.sistema || '') + ' ' + d.titulo)) continue;
+    if (!d.conexiones && !d.externo) continue;
     const k = anioDe(d) + ' · ' + (claveVersion(d) ? sinModelo(claveVersion(d), m.modelo) : 'versión sin nombre');
     if (!grupos.has(k)) grupos.set(k, []);
-    grupos.get(k).push({ d, cables });
+    grupos.get(k).push(d);
   }
+  const cablesDe = d => (d.conexiones?.cables || []).filter(x => (x.e || []).some(e => palabra.test((e.n || '') + ' ' + (e.f || '') + ' ' + (e.a || ''))));
+  for (const [k, ds] of grupos) if (ds.every(d => d.conexiones) && !ds.some(d => cablesDe(d).length)) grupos.delete(k);
   if (!grupos.size) return '';
   const ks = [...grupos.keys()].sort((a, b) => b.localeCompare(a));
+  pintarGrupoCables = ds => ds.map(d => ({ d, cables: cablesDe(d) })).filter(g => g.cables.length).map(g => `<p class="fuente"><a href="#/diag/${esc(g.d.id)}">${esc(g.d.titulo)} ›</a></p><div class="lista">${g.cables.slice(0, 40).map(x => `<div class="item cx-item"><div class="txt"><div class="tit">${colorCable(x.c, esc)}${x.k ? ` <span class="chip">${esc(x.k)}</span>` : ''}</div>${(x.e || []).map(e => `<div class="det">${esc(textoExtremo(e))}</div>`).join('')}<div class="det">Página ${x.p}</div></div></div>`).join('')}</div>`).join('') || '<p class="sub">Este año y versión no tiene cables de este sistema en el dibujo.</p>';
+  gruposCables = grupos;
   return `<h2>${esc(titulo)}</h2>
     <p class="sub">${esc(texto)} Elige el año y la versión. Confírmalo en la hoja antes de medir.</p>
-    ${ks.slice(0, 40).map((k, i) => `<details class="tarjeta" ${ks.length === 1 ? 'open' : ''}><summary>${esc(k)} · ${grupos.get(k).reduce((n, g) => n + g.cables.length, 0)} cables</summary>
-      ${grupos.get(k).map(g => `<p class="fuente"><a href="#/diag/${esc(g.d.id)}">${esc(g.d.titulo)} ›</a></p><div class="lista">${g.cables.slice(0, 40).map(x => `<div class="item cx-item"><div class="txt"><div class="tit">${colorCable(x.c, esc)}${x.k ? ` <span class="chip">${esc(x.k)}</span>` : ''}</div>${(x.e || []).map(e => `<div class="det">${esc(textoExtremo(e))}</div>`).join('')}<div class="det">Página ${x.p}</div></div></div>`).join('')}</div>`).join('')}
-    </details>`).join('')}${ks.length > 40 ? `<p class="fuente">Hay ${ks.length} versiones; se muestran las 40 más nuevas.</p>` : ''}`;
+    ${ks.slice(0, 40).map(k => { const ds = grupos.get(k), listos = ds.every(d => d.conexiones);
+      return `<details class="tarjeta" data-grupo-cx="${esc(k)}" ${ks.length === 1 && listos ? 'open' : ''}><summary>${esc(k)}${listos ? ' · ' + ds.reduce((n, d) => n + cablesDe(d).length, 0) + ' cables' : ''}</summary>
+      <div data-cx-cuerpo>${listos ? pintarGrupoCables(ds) : '<p class="sub">Leyendo los cables desde la carpeta…</p>'}</div></details>`; }).join('')}${ks.length > 40 ? `<p class="fuente">Hay ${ks.length} versiones; se muestran las 40 más nuevas.</p>` : ''}`;
 }
+let gruposCables = new Map(), pintarGrupoCables = () => '';
+document.addEventListener('toggle', async ev => {
+  const det = ev.target; if (!det.open || !det.dataset?.grupoCx) return;
+  const ds = gruposCables.get(det.dataset.grupoCx); if (!ds || ds.every(d => d.conexiones)) return;
+  for (const d of ds) await completarDiagrama(d);
+  const c = det.querySelector('[data-cx-cuerpo]'); if (c) c.innerHTML = pintarGrupoCables(ds);
+}, true);
 function vistaCircuito(id, q) {
   const c = CIRCUITOS.find(x => x.id === id);
   if (!c) return noEncontrado();
@@ -998,6 +1011,7 @@ function vistaMis() {
   app.innerHTML = `
     ${banda({ titulo: 'Guardados', sub: ds.length + ls.length ? `${cuenta(ds.length + ls.length, 'documento', 'documentos')} en este equipo` : 'Los diagramas que subas o dibujes quedan aquí, ordenados por vehículo.', abajo: accionesDiagrama('') })}
     ${AVISO_SIN_GUARDAR()}
+    ${tarjetaCarpeta(false)}
     ${[...autos.values()].sort((a, b) => b.t.localeCompare(a.t)).map(a => `<h2><a class="titulo-enlace" href="#/m/${slug(a.v)}/diagramas">${esc(a.v.marca + ' ' + a.v.modelo)}</a></h2><div class="lista">${a.cosas.length > MUCHOS_DIAGRAMAS ? resumenDiagramas(a.v, a.cosas) : a.cosas.map(x => x.archivos ? itemDiagrama(x, true) : itemLevantado(x, true)).join('')}</div>`).join('')}
     ${sueltos.length ? `<h2>Sin vehículo asignado</h2><div class="lista">${sueltos.map(x => itemLevantado(x)).join('')}</div>` : ''}
     <details class="tarjeta"><summary>Respaldo y traspaso a otro equipo</summary>
@@ -1173,9 +1187,28 @@ function noEncontrado(msg) {
   app.innerHTML = `${banda({ titulo: 'No encontrado' })}<p>${esc(msg || 'Esa página no existe.')}</p><p><a class="boton" href="#/">Ir a vehículos</a></p>`;
 }
 
+// ---------- carpeta de diagramas del equipo (js/carpeta.js) ----------
+let carpetaLista = false;
+function tarjetaCarpeta(compacta) {
+  const c = carpeta;
+  if (c.estado === 'no-soportado') return compacta ? '' : `<div class="tarjeta"><h3>Carpeta de diagramas</h3><p class="sub">Para leer los diagramas directo desde una carpeta del computador, abre la app en Chrome o Edge en un computador. Aquí puedes importarlos a Guardados.</p></div>`;
+  if (c.estado === 'ok') return compacta ? '' : `<div class="tarjeta carpeta-ok"><h3>Carpeta de diagramas: ${esc(c.nombre)}</h3><p class="sub">${c.n.toLocaleString('es-CL')} diagramas de ${c.autos.toLocaleString('es-CL')} autos, leídos desde este computador.</p><div class="botones"><button type="button" class="boton claro" data-carpeta="elegir">Cambiar carpeta</button></div></div>`;
+  if (c.estado === 'permiso') return `<div class="aviso carpeta-permiso"><b>Diagramas en la carpeta "${esc(c.nombre)}".</b> El navegador pide permiso cada vez que se abre la app. <button type="button" class="boton acento" data-carpeta="permitir">Permitir acceso</button></div>`;
+  if (c.estado === 'sin-indice') return `<div class="aviso rojo">La carpeta "${esc(c.nombre)}" no tiene el archivo indice.json. Elige la carpeta lemon-ordenado que se armó con herramientas\\ordenar-todo.bat. <button type="button" class="boton claro" data-carpeta="elegir">Elegir otra carpeta</button></div>`;
+  return compacta ? '' : `<div class="tarjeta"><h3>Carpeta de diagramas</h3><p class="sub">Si te entregaron la carpeta con los diagramas (lemon-ordenado), elígela aquí: la app los lee directo desde este computador, sin copiarlos ni subirlos a internet.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de diagramas</button></div></div>`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-carpeta]'); if (!b) return;
+  b.disabled = true;
+  try { await (b.dataset.carpeta === 'permitir' ? permitirCarpeta() : elegirCarpeta()); }
+  catch (e) { if (e?.name !== 'AbortError') alert('No se pudo abrir la carpeta: ' + e.message); }
+  ruta();
+});
+
 // ---------- rutas ----------
 async function ruta() {
   await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
+  if (!carpetaLista) { carpetaLista = true; await iniciarCarpeta().catch(() => {}); }
   soltarArchivos();
   document.body.classList.remove('editando');
   const [h, qs] = (location.hash.replace(/^#/, '') || '/').split('?');

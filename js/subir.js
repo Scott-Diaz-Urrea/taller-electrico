@@ -146,7 +146,8 @@ export async function montarArchivos(cont, d) {
     const c = cont.querySelector('[data-hoja]');
     if (!h.url) c.innerHTML = '<p class="aviso rojo">Falta este archivo en el equipo.</p>';
     else if (!esPdf(h.tipo)) crearHoja(c, h.url, `${d.titulo}, hoja ${n + 1}`);
-    else { cerrarPdf(); crearVisorPdf(c, h.blob, `${d.titulo}`).then(f => { cerrarPdf = f; }); }
+    // Las páginas de `conexiones` son las del primer PDF del diagrama: solo ahí la hoja es interactiva.
+    else { cerrarPdf(); crearVisorPdf(c, h.blob, `${d.titulo}`, n === 0 && d.id ? { diag: d, listo: completarDiagrama(d).catch(() => {}) } : {}).then(f => { cerrarPdf = f; }); }
   };
   cont.onclick = ev => { const b = ev.target.closest('[data-n]'); if (b) { n = +b.dataset.n; pintar(); } };
   pintar();

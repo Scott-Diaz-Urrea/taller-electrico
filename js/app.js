@@ -1026,7 +1026,7 @@ function vistaMis() {
         <button type="button" class="boton claro" id="expd" ${ds.length ? '' : 'disabled'}>Exportar diagramas</button>
         <button type="button" class="boton claro" id="expc" ${listarAutos().length && conSesion() ? '' : 'disabled'}>Exportar clientes</button>
         <button type="button" class="boton claro" id="exp" ${ls.length ? '' : 'disabled'}>Exportar circuitos</button>
-        <button type="button" class="boton claro" id="expm" ${hayMediciones() ? '' : 'disabled'}>Exportar mediciones</button>
+        <button type="button" class="boton claro" id="expm" ${hayMediciones() ? '' : 'disabled'}>Exportar mediciones y revisiones</button>
         <label class="boton claro">Importar archivos<input type="file" id="imp" accept=".json,application/json" multiple hidden></label>
         <label class="boton claro">Importar una carpeta<input type="file" id="imp-carpeta" webkitdirectory multiple hidden></label>
         <p class="fuente" id="imp-estado" aria-live="polite"></p>
@@ -1073,7 +1073,7 @@ function vistaMis() {
       let d; try { d = JSON.parse(texto); } catch { throw new Error('no es un archivo guardado desde esta app.'); }
       if (Array.isArray(d?.mediciones)) {
         const r = importarMediciones(d);
-        alert(`Listo: ${cuenta(r.nuevos, 'medición nueva', 'mediciones nuevas')} y ${cuenta(r.actualizados, 'actualizada', 'actualizadas')}.${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);
+        alert(`Listo: ${cuenta(r.nuevos, 'medición nueva', 'mediciones nuevas')} y ${cuenta(r.actualizados, 'actualizada', 'actualizadas')}.${r.revisiones ? ` ${cuenta(r.revisiones, 'revisión de cable', 'revisiones de cables')}.` : ''}${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);
       } else if (Array.isArray(d?.clientes)) {
         if (!conSesion()) throw new Error('primero ingresa con tu cuenta en Clientes.');
         const r = await importarClientes(d);

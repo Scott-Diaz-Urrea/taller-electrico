@@ -1,10 +1,13 @@
 // Visor de una foto o imagen de diagrama: acercar (botones, rueda o dos dedos),
 // mover arrastrando y girar de a 90°, porque muchas fotos llegan de lado.
-export function crearHoja(cont, url, alt) {
+// `capa` (opcional): un <svg> que se dibuja encima de la imagen y se mueve con ella (lo usa
+// el visor de PDF para iluminar cables); su viewBox lo pone quien lo crea.
+export function crearHoja(cont, url, alt, capa = null) {
   cont.innerHTML = `<div class="hoja-foto" tabindex="0" role="img"><img alt="" draggable="false">
     <div class="visor-zoom"><button type="button" data-z="1.4" aria-label="Acercar">+</button><button type="button" data-z="0.714" aria-label="Alejar">−</button>
     <button type="button" data-ver aria-label="Ver la hoja completa" title="Ver completa">⤢</button><button type="button" data-girar aria-label="Girar" title="Girar">↻</button></div></div>`;
   const caja = cont.firstElementChild, img = caja.querySelector('img');
+  if (capa) { capa.classList.add('capa-hoja'); img.after(capa); }
   caja.setAttribute('aria-label', alt);
   const v = { s: 1, x: 0, y: 0, g: 0, base: 1 };
   const aplicar = () => {
@@ -13,6 +16,7 @@ export function crearHoja(cont, url, alt) {
     const mx = Math.max(0, (an - r.width) / 2), my = Math.max(0, (al - r.height) / 2); // no se pierde fuera del cuadro
     v.x = Math.min(mx, Math.max(-mx, v.x)); v.y = Math.min(my, Math.max(-my, v.y));
     img.style.transform = `translate(-50%,-50%) translate(${v.x}px,${v.y}px) rotate(${v.g}deg) scale(${v.base * v.s})`;
+    if (capa) { capa.setAttribute('width', img.naturalWidth); capa.setAttribute('height', img.naturalHeight); capa.style.transform = img.style.transform; }
     caja.classList.toggle('con-zoom', v.s > 1.01);
   };
   const ajustar = () => {

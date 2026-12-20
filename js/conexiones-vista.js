@@ -4,6 +4,7 @@
 // base para levantar los circuitos propios del taller. Siempre se confirma en la hoja.
 import { traducirColor, hexColor } from './colores.js';
 import { traducir } from './ingles-taller.js';
+import { revisarCable, idCable, marcaDe, nivel } from './revision-cables.js';
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MAX = 120;
@@ -25,13 +26,15 @@ export const buscableCable = c => norm([c.c, c.k, ...(c.e || []).map(textoExtrem
 export function montarConexiones(cont, d, { esc }) {
   const cx = d.conexiones;
   if (!cx || !(cx.componentes?.length || cx.cables?.length)) { cont.innerHTML = ''; return; }
-  const comps = cx.componentes, cables = cx.cables.filter(c => (c.e || []).some(e => e.t === 'c') || c.c);
+  const comps = cx.componentes, cables = cx.cables.map((c, i) => ({ ...c, i })).filter(c => (c.e || []).some(e => e.t === 'c') || c.c);
   const idxComp = comps.map(c => norm([c.n, c.u, traducir(c.n), traducir(c.u)].join(' ')));
   const idxCab = cables.map(buscableCable);
+  let elegidos = new Set();
+  const nivelDe = c => nivel(revisarCable(c), marcaDe(idCable(d.id || '', c)));
   cont.innerHTML = `<details class="tarjeta conexiones"><summary>Componentes y cables de este diagrama · ${comps.length} componentes, ${cables.length} cables</summary>
-    <p class="aviso">Leído automáticamente del dibujo. Úsalo para ubicarte y buscar rápido, pero confirma color, conector y pin en la hoja antes de medir o cortar.</p>
+    <p class="aviso">Leído automáticamente del dibujo. Úsalo para ubicarte y buscar rápido, pero confirma color, conector y pin en la hoja antes de medir o cortar. "Ver en la hoja" ilumina el cable en el PDF de arriba; ahí puedes marcarlo como confirmado o para corregir.</p>
     <input class="buscador" data-qcx type="search" placeholder="Buscar: módulo, pin 32, BRN/WHT, café, D401…" autocomplete="off" aria-label="Buscar componente o cable">
-    <div class="segmentos" role="tablist"><a href="#" data-vcx="cables" class="si">Cables</a><a href="#" data-vcx="componentes">Componentes y ubicación</a></div>
+    <div class="segmentos" role="tablist"><a href="#" data-vcx="cables" class="si">Cables</a><a href="#" data-vcx="dudosos">Dudosos</a><a href="#" data-vcx="componentes">Componentes y ubicación</a></div>
     <div data-lcx></div></details>`;
   const lista = cont.querySelector('[data-lcx]'), q = cont.querySelector('[data-qcx]');
   let vista = 'cables';
@@ -44,15 +47,25 @@ export function montarConexiones(cont, d, { esc }) {
         return `<div class="item cx-item"><div class="txt"><div class="tit">${esc(c.n)}</div>${tn ? `<div class="det">≈ ${esc(tn)}</div>` : ''}
         ${c.u ? `<div class="det"><b>Ubicación:</b> ${esc(c.u)}${tu ? ` · ≈ ${esc(tu)}` : ''}</div>` : ''}<div class="det">Página ${c.p}</div></div></div>`; }).join('')}</div>${xs.length > MAX ? `<p class="fuente">Se muestran ${MAX} de ${xs.length}: escribe algo para acotar.</p>` : ''}`;
     } else {
-      const xs = cables.filter((c, i) => ok(idxCab[i]));
-      lista.innerHTML = !xs.length ? '<p class="sub">Ningún cable con esas palabras.</p>' : `<div class="lista">${xs.slice(0, MAX).map(c => `<div class="item cx-item"><div class="txt">
+      const xs = cables.filter((c, i) => ok(idxCab[i]) && (vista !== 'dudosos' || ['duda', 'mal'].includes(nivelDe(c).clase)));
+      lista.innerHTML = !xs.length ? `<p class="sub">${vista === 'dudosos' ? 'No hay cables dudosos con esas palabras.' : 'Ningún cable con esas palabras.'}</p>` : `<div class="lista">${xs.slice(0, MAX).map(c => { const nv = nivelDe(c); return `<div class="item cx-item${elegidos.has(c.i) ? ' elegido' : ''}" data-cxi="${c.i}"><div class="txt">
         <div class="tit">${colorCable(c.c, esc)}${c.k ? ` <span class="chip">${esc(c.k)}</span>` : ''}</div>
         ${(c.e || []).map(e => `<div class="det">${e.t === 'c' ? '◆' : e.t === 'm' ? '⏚' : e.t === 'e' ? '●' : '→'} ${esc(textoExtremo(e))}${e.t === 'c' && traducir(e.n) ? ` <span class="suave">≈ ${esc(traducir(e.n))}</span>` : ''}</div>`).join('')}
-        <div class="det">Página ${c.p}</div></div></div>`).join('')}</div>${xs.length > MAX ? `<p class="fuente">Se muestran ${MAX} de ${xs.length}: escribe algo para acotar.</p>` : ''}`;
+        <div class="det"><span class="nivel ${nv.clase}">${esc(nv.texto)}</span> Página ${c.p} · <button type="button" class="enlace" data-cx-ver="${c.i}">Ver en la hoja</button></div></div></div>`; }).join('')}</div>${xs.length > MAX ? `<p class="fuente">Se muestran ${MAX} de ${xs.length}: escribe algo para acotar.</p>` : ''}`;
     }
   };
   let espera;
   q.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(pintar, 150); });
-  cont.addEventListener('click', ev => { const b = ev.target.closest('[data-vcx]'); if (!b) return; ev.preventDefault(); vista = b.dataset.vcx; cont.querySelectorAll('[data-vcx]').forEach(x => x.classList.toggle('si', x === b)); pintar(); });
+  cont.addEventListener('click', ev => {
+    const v = ev.target.closest('[data-cx-ver]');
+    if (v) { document.dispatchEvent(new CustomEvent('taller:ver-cable', { detail: { diag: d.id, idx: +v.dataset.cxVer } })); return; }
+    const b = ev.target.closest('[data-vcx]'); if (!b) return; ev.preventDefault(); vista = b.dataset.vcx; cont.querySelectorAll('[data-vcx]').forEach(x => x.classList.toggle('si', x === b)); pintar();
+  });
+  // lo que se ilumina en la hoja se marca en la lista, y lo que se confirma cambia su nivel
+  const alElegir = ev => { if (!cont.isConnected) return quitar(); if (ev.detail?.diag !== d.id) return; elegidos = new Set(ev.detail.idxs); if (cont.querySelector('details').open) pintar(); };
+  const alRevisar = ev => { if (!cont.isConnected) return quitar(); if (ev.detail?.diag === d.id && cont.querySelector('details').open) pintar(); };
+  const quitar = () => { document.removeEventListener('taller:cables-elegidos', alElegir); document.removeEventListener('taller:revision', alRevisar); };
+  document.addEventListener('taller:cables-elegidos', alElegir);
+  document.addEventListener('taller:revision', alRevisar);
   cont.querySelector('details').addEventListener('toggle', pintar, { once: true });
 }

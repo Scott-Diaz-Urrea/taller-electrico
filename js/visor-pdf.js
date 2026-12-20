@@ -3,7 +3,11 @@
 // imagen y se muestra con el mismo visor de las fotos (acercar con dos dedos, mover,
 // girar). Arriba, un buscador en el texto del PDF: "FUSE 86", "IMPACT", "C2"… dice en
 // qué página está y lleva a ella. pdf.js se carga recién al abrir el primer PDF.
+// Con `opciones.diag` (un diagrama con `conexiones`), la hoja es interactiva: tocar un cable
+// ilumina su circuito (js/pdf-interactivo.js). `opciones.listo`: promesa que resuelve cuando
+// el diagrama ya tiene sus `conexiones` (en la carpeta del equipo se leen al abrir).
 import { crearHoja } from './hoja.js';
+import { crearInteractivo } from './pdf-interactivo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let pdfjs = null;
@@ -16,7 +20,7 @@ async function cargarPdfjs() {
 }
 const LADO_MAX = 3200; // px del lado mayor de cada página: se lee la letra chica al acercar
 
-export async function crearVisorPdf(cont, blob, titulo) {
+export async function crearVisorPdf(cont, blob, titulo, opciones = {}) {
   cont.innerHTML = '<p class="cargando">Abriendo el PDF…</p>';
   let doc;
   try {
@@ -33,8 +37,11 @@ export async function crearVisorPdf(cont, blob, titulo) {
     <div class="pdf-barra">${doc.numPages > 1 ? `<div class="pestanas" data-pags>${Array.from({ length: doc.numPages }, (_, i) => `<button type="button" data-p="${i + 1}">Página ${i + 1}</button>`).join('')}</div>` : ''}
       <input class="buscador" data-buscar type="search" placeholder="Buscar en el diagrama (en inglés): FUSE, RELAY, C2…" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Buscar texto en el diagrama"></div>
     <div class="pdf-res" data-res aria-live="polite"></div>
-    <div data-pagina><p class="cargando">Dibujando la página…</p></div></div>`;
+    <div class="pdf-inter" data-inter hidden></div>
+    <div data-pagina><p class="cargando">Dibujando la página…</p></div>
+    <div data-ficha-cable aria-live="polite"></div></div>`;
   const zona = cont.querySelector('[data-pagina]'), res = cont.querySelector('[data-res]'), q = cont.querySelector('[data-buscar]');
+  const inter = opciones.diag ? crearInteractivo({ lib: pdfjs, doc, diag: opciones.diag, listo: opciones.listo || Promise.resolve(), barra: cont.querySelector('[data-inter]'), ficha: cont.querySelector('[data-ficha-cable]'), esc, irPagina: n => mostrar(n) }) : null;
 
   async function imagen(n) {
     if (urls[n]) return urls[n];
@@ -53,7 +60,11 @@ export async function crearVisorPdf(cont, blob, titulo) {
     zona.innerHTML = '<p class="cargando">Dibujando la página…</p>';
     try {
       const u = await imagen(n);
-      if (pag === n && cont.isConnected) crearHoja(zona, u, `${titulo}, página ${n} de ${doc.numPages}`);
+      if (pag === n && cont.isConnected) {
+        const capa = inter ? document.createElementNS('http://www.w3.org/2000/svg', 'svg') : null;
+        crearHoja(zona, u, `${titulo}, página ${n} de ${doc.numPages}`, capa);
+        if (inter) inter.pagina(n, capa, zona.querySelector('.hoja-foto'));
+      }
     } catch { zona.innerHTML = '<p class="aviso">No se pudo dibujar esta página.</p>'; }
   }
   async function texto(n) {
@@ -88,5 +99,5 @@ export async function crearVisorPdf(cont, blob, titulo) {
     const ir = ev.target.closest('[data-ir]'); if (ir) { mostrar(+ir.dataset.ir); zona.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   });
   await mostrar(1);
-  return () => { urls.forEach(u => u && URL.revokeObjectURL(u)); doc.destroy(); };
+  return () => { inter?.cerrar(); urls.forEach(u => u && URL.revokeObjectURL(u)); doc.destroy(); };
 }

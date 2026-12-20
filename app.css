@@ -472,3 +472,23 @@ main svg text { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .conexiones .buscador { margin: 8px 0; } .conexiones .segmentos { margin-bottom: 10px; }
 .conexiones .lista { max-height: 520px; overflow: auto; } .cx-item { min-height: 0; cursor: default; padding: 9px 12px; } .cx-item::after { display: none; }
 .cx-item .tit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 1rem; } .cx-item .tit .det { color: var(--suave); font-weight: 400; } .suave { color: var(--suave); }
+
+/* Diagrama interactivo sobre el PDF (js/pdf-interactivo.js) y validación de lo leído (js/revision-cables.js) */
+.hoja-foto svg.capa-hoja { position: absolute; left: 50%; top: 50%; transform-origin: center; pointer-events: none; }
+.pdf-inter { display: grid; gap: 4px; margin: 0 0 8px; }
+.pdf-inter .sub, .pdf-inter .fuente { margin: 0; }
+.pdf-inter label.check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.ficha-cable { margin-top: 10px; }
+.ficha-cable h3 { margin: 0 0 4px; }
+.cx-ficha .det + .det { margin-top: 2px; }
+.cx-ficha::after { display: none; }
+.nivel { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .82em; font-weight: 600; margin-right: 6px; border: 1px solid transparent; }
+.nivel.ok { background: #e8f5e9; color: #1b5e20; border-color: #a5d6a7; }
+.nivel.auto { background: #eef2f7; color: #37474f; border-color: #cfd8dc; }
+.nivel.duda { background: #fff8e1; color: #7a4f00; border-color: #ffd54f; }
+.nivel.mal { background: #fdecea; color: #9f0102; border-color: #ef9a9a; }
+.motivos { margin: 4px 0 0 18px; padding: 0; font-size: .9em; color: #7a4f00; }
+.botones.chicos { gap: 6px; margin-top: 6px; }
+.botones.chicos .boton { min-height: 44px; padding: 6px 12px; }
+.cx-ficha textarea { width: 100%; margin-top: 6px; }
+.cx-item.elegido { outline: 3px solid #ffd600; outline-offset: -3px; }

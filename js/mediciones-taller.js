@@ -5,6 +5,7 @@
 // después con la nube. Junto al diagrama se muestran también los rangos TÍPICOS de
 // conocimiento/mediciones.js, marcados como generales y no del modelo.
 import { VALORES_REFERENCIA, VALORES_POR_SISTEMA } from '../conocimiento/mediciones.js';
+import { exportarRevisiones, importarRevisiones, hayRevisiones } from './revision-cables.js';
 
 const CLAVE = 'taller_mediciones_v1';
 export const UNIDADES = ['V', 'mV', 'Ω', 'kΩ', 'A', 'mA', 'Hz', 'ms', '%'];
@@ -34,9 +35,10 @@ export function borrarMedicion(id) {
 
 // ---------- respaldo (Guardados → Respaldo) ----------
 // Incluye las borradas (marca `borrado`) para que el borrado también llegue al otro equipo.
-export const hayMediciones = () => leer().length > 0;
+// En el mismo archivo van las revisiones de cables (confirmado / corregir) de js/revision-cables.js.
+export const hayMediciones = () => leer().length > 0 || hayRevisiones();
 export function exportarMediciones() {
-  return JSON.stringify({ app: 'taller-electrico', tipo: 'mediciones', version: 1, exportado: new Date().toISOString(), mediciones: leer() });
+  return JSON.stringify({ app: 'taller-electrico', tipo: 'mediciones', version: 1, exportado: new Date().toISOString(), mediciones: leer(), revisiones: exportarRevisiones() });
 }
 // Suma lo del archivo a lo que ya hay: por id, gana la modificada más tarde. No borra nada.
 export function importarMediciones(d) {
@@ -50,6 +52,7 @@ export function importarMediciones(d) {
     if (i >= 0) { xs[i] = x; r.actualizados++; } else { xs.push(x); r.nuevos++; }
   }
   escribir(xs);
+  if (Array.isArray(d.revisiones)) { const rv = importarRevisiones(d.revisiones); r.revisiones = rv.nuevas + rv.actualizadas; r.malos += rv.malas; }
   return r;
 }
 

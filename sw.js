@@ -1,6 +1,6 @@
 // Service worker de Taller Eléctrico: red primero con copia de respaldo, así las
 // actualizaciones llegan solas y sin señal (el taller no siempre tiene) se usa lo último guardado.
-const VERSION = 'te-v33';
+const VERSION = 'te-v34';
 const LETRAS = 'te-letras'; // aparte, para no perderlas en cada versión
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js',

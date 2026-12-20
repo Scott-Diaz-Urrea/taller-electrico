@@ -132,7 +132,8 @@ const T = [
   ['3C7', 'RAM / Dodge', 'Grupo Chrysler, chasis cabina (todas sus marcas)', 'México', true],
   ['9BD', 'Fiat / Dodge / RAM', 'Fiat Brasil (también Dodge y RAM hechos por Fiat)', 'Brasil', true],
   ['1J4', 'Jeep', 'Jeep SUV (1989-2011)', 'EE. UU.'], ['1J8', 'Jeep', 'Jeep SUV (2002-2011)', 'EE. UU.'],
-  ['1D7', 'Dodge', 'Dodge camioneta (2002-2011)', 'EE. UU.'], ['3D7', 'Dodge', 'Dodge camioneta (2002-2011)', 'México'],
+  // las Dodge Ram de esos años están en RAM (alias-modelos.js); Dakota sigue en Dodge
+  ['1D7', 'Dodge / RAM', 'Dodge camioneta (2002-2011)', 'EE. UU.', true], ['3D7', 'Dodge / RAM', 'Dodge camioneta (2002-2011)', 'México', true],
   // Subaru
   ['JF1', 'Subaru', 'Subaru auto (también Toyota 86 hecho por Subaru)', 'Japón'], ['JF2', 'Subaru', 'Subaru SUV', 'Japón'],
   ['4S3', 'Subaru', 'Subaru auto', 'EE. UU.'], ['4S4', 'Subaru', 'Subaru SUV/MPV', 'EE. UU.'],

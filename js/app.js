@@ -51,7 +51,7 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 // Marca y modelo con los nombres de la lista ("Mazda CX5" de LEMON es el "Mazda CX-5"),
 // así los diagramas, circuitos y autos de clientes caen en el modelo correcto.
 const canonicos = new Map();
-const canon = v => { const k = (v?.marca ?? '') + '\u0001' + (v?.modelo ?? ''); if (!canonicos.has(k)) canonicos.set(k, canonico(v, MODELOS_TOP)); return canonicos.get(k); };
+const canon = v => { const k = (v?.marca ?? '') + '\u0001' + (v?.modelo ?? '') + '\u0001' + (v?.version ?? ''); if (!canonicos.has(k)) canonicos.set(k, canonico(v, MODELOS_TOP)); return canonicos.get(k); };
 const slug = m => { const c = canon(m); return norm(c.marca + '-' + c.modelo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
 const numCL = n => String(n).replace('.', ',');
 const SEGMENTOS = { propio: 'Agregados en el taller', pasajeros: 'Autos de pasajeros', suv: 'SUV', camioneta: 'Camionetas', comercial: 'Comerciales' };
@@ -370,9 +370,13 @@ async function pintarNhtsa(r, sigueVigente) {
     return;
   }
   // Código compartido por varias marcas (grupo Chrysler y otros): manda la marca que da NHTSA.
-  const marca = (r.fabricante?.grupo && n.marca) || !r.fabricante ? canon({ marca: n.marca, modelo: '' }).marca : r.fabricante.marca;
+  let marca = (r.fabricante?.grupo && n.marca) || !r.fabricante ? canon({ marca: n.marca, modelo: '' }).marca : r.fabricante.marca;
+  // Las camionetas RAM (NHTSA: "DODGE Ram 1500" en las antiguas, "RAM 1500" en las nuevas) van a RAM y su tamaño.
+  const ram = canon({ marca: n.marca, modelo: n.modelo, version: n.version });
+  if (ram.marca === 'RAM') marca = 'RAM';
   // Primero la lista de 50; si no está, los modelos que llegaron con los diagramas (LEMON y otros).
   const m = cruzarModelo(MODELOS_TOP, marca, n.modelo) || todos().find(x => slug(x) === slug({ marca, modelo: n.modelo }))
+    || (ram.marca === 'RAM' ? todos().find(x => x.marca === 'RAM' && x.modelo === ram.modelo) : null)
     || todos().find(x => norm(x.marca) === norm(marca) && (norm(x.modelo).split(/\s*\/\s*/).includes(norm(n.modelo)) || norm(n.modelo).startsWith(norm(x.modelo) + ' ')));
   const detalle = [n.version, n.carroceria, n.cilindrada ? n.cilindrada + ' L' : '', n.combustible].filter(Boolean).map(esc).join(' · ');
   caja.innerHTML = `

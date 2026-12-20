@@ -29,8 +29,23 @@ export function bonito(nombre) {
   return /^[A-Z]{4,}$/.test(s) ? s[0] + s.slice(1).toLowerCase() : s;
 }
 
-// v: { marca, modelo } -> { marca, modelo } con los nombres de la lista cuando corresponde.
+// RAM (2026-12-20): LEMON trae las camionetas como "Dodge and Ram" y la lista de Chile las nombra
+// "Dodge RAM" o "RAM 1500", así quedaban repartidas en dos marcas. En Chile se venden como marca
+// RAM: todas van a RAM y el modelo es el tamaño (1500, 2500, 3500…), sacado del modelo o de la
+// versión ("Pickup R1500, 2D Pickup", "2500 HD Rebel"), igual que lo da NHTSA. Los demás Dodge
+// (Durango, Dakota, Journey…) siguen en Dodge.
+const TAMANO_RAM = /(?:^|[\s,/(])(?:ram\s*)?r?(1500|2500|3500|4500|5500|700)(?=$|[\s,/)])/i;
+function camionetaRam(marca, modelo, version) {
+  const k = compacto(marca), m = String(modelo ?? '').trim();
+  if (k !== 'ram' && !((k === 'dodge' || k === 'dodgeandram') && /^(ram|pickup)\b/i.test(m))) return null;
+  const t = (m + ' ' + (version ?? '')).match(TAMANO_RAM);
+  return { marca: 'RAM', modelo: t ? t[1] : (!m || compacto(m) === 'ram' ? 'Pickup' : bonito(m)) };
+}
+
+// v: { marca, modelo, version? } -> { marca, modelo } con los nombres de la lista cuando corresponde.
 export function canonico(v, lista) {
+  const ram = camionetaRam(v?.marca, v?.modelo, v?.version);
+  if (ram) return ram;
   const marcaIn = String(v?.marca ?? '').trim();
   const marca = MARCAS[marcaIn.toLowerCase()] || lista.find(m => compacto(m.marca) === compacto(marcaIn))?.marca || bonito(marcaIn);
   const modeloIn = String(v?.modelo ?? '').trim();

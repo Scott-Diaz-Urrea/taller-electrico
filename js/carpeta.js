@@ -96,3 +96,16 @@ export async function completarDiagrama(d) {
   } catch { /* sin permiso o archivo movido */ }
   return d;
 }
+
+// ---------- Teléfono: un auto abierto desde OneDrive, solo en memoria ----------
+// Pedido del usuario 2026-12-20: en el teléfono se ve e interactúa igual que en el PC, sin guardarlo;
+// "Guardar en este teléfono" lo importa a Guardados si el mecánico quiere. Se mantienen los 2 últimos autos.
+const enMemoria = new Map(); let autosMem = [];
+const tipoDe = s => s.startsWith('JVBER') ? 'application/pdf' : s.startsWith('/9j/') ? 'image/jpeg' : s.startsWith('iVBOR') ? 'image/png' : 'application/octet-stream';
+export function abrirEnMemoria(doc) {
+  const ds = doc.diagramas.map(d => ({ ...d, enMemoria: true, archivos: (d.archivos || []).map(a => { enMemoria.set(a.id, a.datos || ''); const { datos, ...resto } = a; return { ...resto, tipo: tipoDe(a.datos || ''), tam: Math.round((a.datos || '').length * 3 / 4) }; }) }));
+  autosMem = [...autosMem.filter(x => !x.ds.some(z => ds.some(y => y.id === z.id))), { ds, ids: ds.flatMap(d => d.archivos.map(a => a.id)) }];
+  while (autosMem.length > 2) autosMem.shift().ids.forEach(id => enMemoria.delete(id));
+  registrarExternos(autosMem.flatMap(x => x.ds), async id => { const s = enMemoria.get(id); return s ? deBase64(s, tipoDe(s)) : null; });
+  return ds;
+}

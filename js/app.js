@@ -15,7 +15,7 @@
 import { MODELOS_TOP, ESTADOS_MANUAL } from '../conocimiento/modelos.js';
 import { canonico } from '../conocimiento/alias-modelos.js';
 import { textoExtremo, colorCable } from './conexiones-vista.js';
-import { carpeta, iniciarCarpeta, elegirCarpeta, permitirCarpeta, completarDiagrama } from './carpeta.js';
+import { carpeta, iniciarCarpeta, elegirCarpeta, permitirCarpeta, completarDiagrama, abrirEnMemoria } from './carpeta.js';
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { listar, obtener, crear, borrar, duplicar, exportar, importar } from './levantados.js';
@@ -1204,7 +1204,7 @@ function tarjetaCarpeta(compacta) {
   const c = carpeta;
   // Teléfono (sin acceso a carpetas): se abre el año del auto desde la app de archivos, que muestra OneDrive
   // (pedido del usuario 2026-12-20: la misma carpeta compartida, sin servidor ni registro en Microsoft).
-  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Abre el año del auto desde la carpeta compartida: <b>OneDrive › Diagramas taller › marca › modelo › año</b>. Queda guardado en este teléfono para la próxima vez.</p><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" accept=".json,application/json,application/octet-stream,text/plain" data-abrir-auto hidden></label></div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
+  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Abre el año del auto desde la carpeta compartida: <b>OneDrive › Diagramas taller › marca › modelo › año</b>. Se ve aquí mismo, con el diagrama interactivo, sin guardarlo en el teléfono.</p><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" accept=".json,application/json,application/octet-stream,text/plain" data-abrir-auto hidden></label>${autoAbierto ? `<button type="button" class="boton claro" data-guardar-auto>Guardar ${esc(autoAbierto.nombre)} en este teléfono</button>` : ''}</div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
   if (c.estado === 'ok') return compacta ? '' : `<div class="tarjeta carpeta-ok"><h3>Carpeta de diagramas: ${esc(c.nombre)}</h3><p class="sub">${c.n.toLocaleString('es-CL')} diagramas de ${c.autos.toLocaleString('es-CL')} autos, leídos desde este computador.</p><div class="botones"><button type="button" class="boton claro" data-carpeta="elegir">Cambiar carpeta</button></div></div>`;
   if (c.estado === 'permiso') return `<div class="aviso carpeta-permiso"><b>Diagramas en la carpeta "${esc(c.nombre)}".</b> El navegador pide permiso cada vez que se abre la app. <button type="button" class="boton acento" data-carpeta="permitir">Permitir acceso</button></div>`;
   if (c.estado === 'sin-indice') return `<div class="aviso rojo">La carpeta "${esc(c.nombre)}" no tiene el archivo indice.json. Elige la carpeta lemon-ordenado que se armó con herramientas\\ordenar-todo.bat. <button type="button" class="boton claro" data-carpeta="elegir">Elegir otra carpeta</button></div>`;
@@ -1218,6 +1218,13 @@ document.addEventListener('click', async ev => {
   ruta();
 });
 
+let autoAbierto = null; // último auto abierto desde OneDrive en el teléfono (solo en memoria)
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-guardar-auto]'); if (!b || !autoAbierto) return;
+  b.disabled = true; b.textContent = 'Guardando…';
+  try { await importarDiagramas(autoAbierto.doc); b.textContent = 'Guardado en este teléfono'; }
+  catch (e) { b.disabled = false; b.textContent = 'Guardar en este teléfono'; alert('No se pudo guardar: ' + e.message); }
+});
 document.addEventListener('change', async ev => {
   const campo = ev.target.closest('[data-abrir-auto]'); if (!campo) return;
   const f = campo.files[0], estado = document.querySelector('[data-abrir-estado]'); if (!f) return;
@@ -1227,8 +1234,9 @@ document.addEventListener('change', async ev => {
     decir(`Abriendo ${f.name} (${Math.round(f.size / 1e6)} MB)…`);
     let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('no es un archivo de diagramas de esta app (elige un archivo año.json de la carpeta Diagramas taller).'); }
     if (!Array.isArray(d?.diagramas) || !d.diagramas.length) throw new Error('el archivo no trae diagramas.');
-    decir('Guardando en este teléfono…');
-    await importarDiagramas(d);
+    abrirEnMemoria(d);
+    const x = d.diagramas[0];
+    autoAbierto = { doc: d, nombre: `${x.marca} ${x.modelo} ${x.anios || ''}`.trim() };
     decir('');
     location.hash = '#/m/' + slug(d.diagramas[0]) + '/diagramas';
     ruta();

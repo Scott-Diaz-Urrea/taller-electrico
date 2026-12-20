@@ -135,7 +135,7 @@ export async function importarDiagramas(d) {
   const r = { nuevos: 0, actualizados: 0, omitidos: 0, malos: 0 };
   for (const x of d.diagramas) {
     if (!x || !/^d-[a-z0-9]+$/.test(x.id) || !Array.isArray(x.archivos) || !x.archivos.length || !String(x.marca || '').trim() || !String(x.modelo || '').trim()) { r.malos++; continue; }
-    const antes = obtenerDiagrama(x.id);
+    const antes = LISTA.find(d => d.id === x.id); // solo lo guardado: uno abierto en memoria o en la carpeta igual se puede guardar
     if (antes && !((x.modificado || '') > (antes.modificado || ''))) { r.omitidos++; continue; }
     try {
       const archivos = [];

@@ -142,7 +142,7 @@ export async function montarArchivos(cont, d) {
   const pintar = () => {
     const h = hojas[n];
     cont.innerHTML = `${hojas.length > 1 ? `<div class="pestanas">${hojas.map((x, i) => `<button type="button" data-n="${i}" class="${i === n ? 'si' : ''}">${esPdf(x.tipo) ? 'PDF' : 'Hoja'} ${i + 1}</button>`).join('')}</div>` : ''}<div data-hoja></div>
-      ${h.url ? `<p class="fuente">${esc(h.nombre)} · ${tamano(h.tam)} · <a href="${h.url}" target="_blank" rel="noopener">Abrir en otra pestaña ↗</a> · <a href="${h.url}" download="${esc(h.nombre)}">Descargar</a></p>` : ''}`;
+      ${h.url ? `<p class="fuente">${esc(h.nombre)} · ${tamano(h.tam)} · <a href="${h.url}" target="_blank" rel="noopener">Abrir en otra pestaña ↗</a> </p><div class="botones"><a class="boton claro" href="${h.url}" download="${esc(h.nombre)}">Descargar este diagrama (PDF original)</a></div>` : ''}`;
     const c = cont.querySelector('[data-hoja]');
     if (!h.url) c.innerHTML = '<p class="aviso rojo">Falta este archivo en el equipo.</p>';
     else if (!esPdf(h.tipo)) crearHoja(c, h.url, `${d.titulo}, hoja ${n + 1}`);

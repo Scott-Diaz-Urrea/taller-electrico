@@ -369,7 +369,8 @@ async function pintarNhtsa(r, sigueVigente) {
     caja.innerHTML = `<p class="ok-txt">El VIN tiene el formato correcto.</p><p><b>Falta saber el modelo.</b> Lo buscamos en la base pública de EE. UU. (NHTSA) y no lo tiene: es normal en autos hechos para otros países. Míralo en el padrón y confírmalo aquí, o sube una foto de la ficha del auto y la app lo saca sola.</p>${pie}`;
     return;
   }
-  const marca = r.fabricante?.marca || canon({ marca: n.marca, modelo: '' }).marca;
+  // Código compartido por varias marcas (grupo Chrysler y otros): manda la marca que da NHTSA.
+  const marca = (r.fabricante?.grupo && n.marca) || !r.fabricante ? canon({ marca: n.marca, modelo: '' }).marca : r.fabricante.marca;
   // Primero la lista de 50; si no está, los modelos que llegaron con los diagramas (LEMON y otros).
   const m = cruzarModelo(MODELOS_TOP, marca, n.modelo) || todos().find(x => slug(x) === slug({ marca, modelo: n.modelo }))
     || todos().find(x => norm(x.marca) === norm(marca) && (norm(x.modelo).split(/\s*\/\s*/).includes(norm(n.modelo)) || norm(n.modelo).startsWith(norm(x.modelo) + ' ')));
@@ -411,7 +412,7 @@ async function activarEscaner(boton, alLeer) {
 function tarjetaVin(r) {
   if (!r.valido) return `<div class="tarjeta"><h3>VIN no válido</h3><ul class="limpia">${r.errores.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
   const f = r.fabricante;
-  const modelos = f ? todos().filter(m => m.marca === f.marca).sort((a, b) => a.modelo.localeCompare(b.modelo)) : [];
+  const modelos = f ? todos().filter(m => f.grupo ? mismaMarca(f.marca, m.marca) : m.marca === f.marca).sort((a, b) => (a.marca + a.modelo).localeCompare(b.marca + b.modelo)) : [];
   const conf = buscarConfirmado(r.vin);
   const mConf = conf ? todos().find(m => m.marca === conf.marca && m.modelo === conf.modelo) : null;
   const bloqueConf = conf ? `<div class="tarjeta confirmado">

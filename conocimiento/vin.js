@@ -7,14 +7,21 @@
 // Fuentes (solo lo que esas páginas dicen, sin agregar códigos de memoria):
 //   - Wikipedia, "Vehicle identification number" (año modelo, dígito verificador, letras no usadas).
 //   - Wikibooks, "Vehicle Identification Numbers (VIN codes)/World Manufacturer Identifier (WMI)".
-// Se incluyen solo los fabricantes de las 20 marcas de la lista de 50 modelos (modelos.js).
+// Se incluyen los fabricantes de las 20 marcas de la lista de 50 modelos (modelos.js) y, desde
+// el 2026-12-20, los de las marcas de los diagramas de LEMON vendidas en Chile (Honda, Jeep,
+// Dodge, Chrysler, RAM, Subaru, Volkswagen, Renault, Fiat, BMW, Mercedes-Benz, Volvo, Land Rover,
+// Jaguar) y plantas de EE. UU. de Nissan, Toyota y Hyundai. Cada código nuevo sale de Wikibooks y
+// se comparó con el decodificador de NHTSA (DecodeWMI); 8AW, 9BD y 93Y no están en NHTSA.
 
 export const VIN_FUENTES = [
   'https://en.wikipedia.org/wiki/Vehicle_identification_number',
   'https://en.wikibooks.org/wiki/Vehicle_Identification_Numbers_(VIN_codes)/World_Manufacturer_Identifier_(WMI)',
+  'https://vpic.nhtsa.dot.gov/api/ (DecodeWMI)',
 ];
 
-// [WMI, marca en la app (igual que en modelos.js), fabricante según la fuente, país]
+// [WMI, marca en la app (igual que en modelos.js o en los diagramas), fabricante según la fuente, país, grupo]
+// grupo = true: el código lo comparten varias marcas (p. ej. todo el grupo Chrysler) y el VIN no dice
+// cuál; la marca exacta la da NHTSA o el padrón. La marca se escribe "A / B" (como compara mismaMarca).
 const T = [
   // Chevrolet / General Motors (D-Max: fabricada por Isuzu, en Chile se vende como Chevrolet)
   ['KLA', 'Chevrolet', 'GM Korea (Chevrolet)', 'Corea del Sur'], ['KLY', 'Chevrolet', 'GM Korea, planta Changwon (Chevrolet)', 'Corea del Sur'],
@@ -109,8 +116,45 @@ const T = [
   // SsangYong / KGM
   ['KPA', 'SsangYong / KGM', 'SsangYong / KG Mobility camioneta', 'Corea del Sur'], ['KPB', 'SsangYong / KGM', 'SsangYong / KG Mobility', 'Corea del Sur'],
   ['KPT', 'SsangYong / KGM', 'SsangYong / KG Mobility SUV/MPV (exportación)', 'Corea del Sur'],
+  // Honda
+  ['1HG', 'Honda', 'Honda auto, Honda of America (Ohio)', 'EE. UU.'], ['5FN', 'Honda', 'Honda MPV/SUV, Honda Manufacturing of Alabama', 'EE. UU.'],
+  ['5J6', 'Honda', 'Honda SUV, Honda of America (Ohio)', 'EE. UU.'], ['7FA', 'Honda', 'Honda SUV, Honda Manufacturing of Indiana', 'EE. UU.'],
+  ['2HG', 'Honda', 'Honda auto, Honda of Canada', 'Canadá'], ['2HK', 'Honda', 'Honda MPV/SUV, Honda of Canada', 'Canadá'],
+  ['JHM', 'Honda', 'Honda auto', 'Japón'], ['JHL', 'Honda', 'Honda MPV/SUV', 'Japón'],
+  // Grupo Chrysler / Stellantis: desde 2012 un mismo código sirve para todas sus marcas
+  ['1C3', 'Chrysler / Dodge / Fiat', 'Grupo Chrysler, auto (todas sus marcas)', 'EE. UU.', true],
+  ['2C3', 'Chrysler / Dodge / Fiat', 'Grupo Chrysler, auto (todas sus marcas)', 'Canadá', true],
+  ['1C4', 'Jeep / Dodge / Chrysler / RAM', 'Grupo Chrysler, MPV/SUV (todas sus marcas)', 'EE. UU.', true],
+  ['2C4', 'Jeep / Dodge / Chrysler / RAM', 'Grupo Chrysler, MPV/SUV (todas sus marcas)', 'Canadá', true],
+  ['3C4', 'Jeep / Dodge / Chrysler / RAM', 'Grupo Chrysler, MPV/SUV (todas sus marcas)', 'México', true],
+  ['1C6', 'RAM / Dodge / Jeep', 'Grupo Chrysler, camioneta (todas sus marcas)', 'EE. UU.', true],
+  ['3C6', 'RAM / Dodge / Jeep', 'Grupo Chrysler, camioneta (todas sus marcas)', 'México', true],
+  ['3C7', 'RAM / Dodge', 'Grupo Chrysler, chasis cabina (todas sus marcas)', 'México', true],
+  ['9BD', 'Fiat / Dodge / RAM', 'Fiat Brasil (también Dodge y RAM hechos por Fiat)', 'Brasil', true],
+  ['1J4', 'Jeep', 'Jeep SUV (1989-2011)', 'EE. UU.'], ['1J8', 'Jeep', 'Jeep SUV (2002-2011)', 'EE. UU.'],
+  ['1D7', 'Dodge', 'Dodge camioneta (2002-2011)', 'EE. UU.'], ['3D7', 'Dodge', 'Dodge camioneta (2002-2011)', 'México'],
+  // Subaru
+  ['JF1', 'Subaru', 'Subaru auto (también Toyota 86 hecho por Subaru)', 'Japón'], ['JF2', 'Subaru', 'Subaru SUV', 'Japón'],
+  ['4S3', 'Subaru', 'Subaru auto', 'EE. UU.'], ['4S4', 'Subaru', 'Subaru SUV/MPV', 'EE. UU.'],
+  // Volkswagen
+  ['9BW', 'Volkswagen', 'Volkswagen Brasil', 'Brasil'], ['8AW', 'Volkswagen', 'Volkswagen Argentina', 'Argentina'],
+  ['3VW', 'Volkswagen', 'Volkswagen México, auto', 'México'], ['WVW', 'Volkswagen', 'Volkswagen auto', 'Alemania'],
+  ['WVG', 'Volkswagen', 'Volkswagen SUV', 'Alemania'], ['WV1', 'Volkswagen', 'Volkswagen Vehículos Comerciales (furgón, Amarok 1.ª gen.)', 'Alemania'],
+  ['WV2', 'Volkswagen', 'Volkswagen Vehículos Comerciales (van de pasajeros)', 'Alemania'],
+  // Nissan, Toyota y Hyundai hechos en EE. UU. y Canadá
+  ['1N4', 'Nissan', 'Nissan auto', 'EE. UU.'], ['1N6', 'Nissan', 'Nissan camioneta', 'EE. UU.'],
+  ['5N1', 'Nissan / Infiniti', 'Nissan e Infiniti SUV', 'EE. UU.', true],
+  ['2T1', 'Toyota', 'Toyota auto, TMMC', 'Canadá'], ['4T1', 'Toyota', 'Toyota auto, Toyota Kentucky', 'EE. UU.'],
+  ['5TD', 'Toyota / Lexus', 'Toyota MPV/SUV y Lexus TX, TMMI', 'EE. UU.', true],
+  ['5NP', 'Hyundai', 'Hyundai auto, HMMA (Alabama)', 'EE. UU.'], ['5XY', 'Kia / Hyundai', 'Kia/Hyundai SUV, KMMG (Georgia)', 'EE. UU.', true],
+  // Europeas
+  ['VF1', 'Renault', 'Renault', 'Francia'], ['93Y', 'Renault', 'Renault Brasil', 'Brasil'],
+  ['ZFA', 'Fiat', 'Fiat', 'Italia'], ['W0L', 'Opel', 'Opel', 'Alemania'],
+  ['WBA', 'BMW', 'BMW auto', 'Alemania'], ['WDD', 'Mercedes-Benz', 'Mercedes-Benz auto', 'Alemania'], ['WDB', 'Mercedes-Benz', 'Mercedes-Benz (y Maybach)', 'Alemania'],
+  ['SAL', 'Land Rover', 'Land Rover', 'Reino Unido'], ['SAJ', 'Jaguar', 'Jaguar auto', 'Reino Unido'], ['YV1', 'Volvo', 'Volvo auto', 'Suecia'],
+  ['1ZV', 'Ford', 'Ford hecho por AutoAlliance (Mazda), Mustang', 'EE. UU.'],
 ];
-export const WMI = Object.fromEntries(T.map(([w, marca, fabricante, pais]) => [w, { marca, fabricante, pais }]));
+export const WMI = Object.fromEntries(T.map(([w, marca, fabricante, pais, grupo]) => [w, { marca, fabricante, pais, grupo: !!grupo }]));
 
 // Región por los primeros caracteres, solo cuando el WMI no está en la tabla (Wikibooks, "WMI Regions").
 const REGIONES = [

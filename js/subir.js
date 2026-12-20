@@ -85,7 +85,8 @@ export async function montarSubida(cont, ctx) {
     const r = leerVin(t);
     if (!r.valido) { p.textContent = 'VIN incompleto o con errores: ' + r.errores.join(' '); return; }
     const marca = r.fabricante?.marca;
-    if (marca && !E.vehiculo.value && !E.marca.value.trim()) E.marca.value = marca;
+    // un código de varias marcas (p. ej. "Jeep / Dodge / Chrysler / RAM") no dice cuál: no se rellena
+    if (marca && !r.fabricante.grupo && !E.vehiculo.value && !E.marca.value.trim()) E.marca.value = marca;
     if (r.anios[0] && !E.anios.value.trim()) E.anios.value = r.anios[0];
     p.textContent = 'Según el VIN: ' + [marca || 'marca no identificada', r.anios[0]].filter(Boolean).join(' · ') + '.';
   };

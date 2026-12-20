@@ -70,5 +70,8 @@ export function cruzarModelo(modelos, marca, modeloNhtsa) {
   if (!m || !marca) return null;
   const alias = ALIAS[marca + '|' + m];
   if (alias) return modelos.find(x => x.marca === marca && x.modelo === alias) || null;
-  return modelos.find(x => x.marca === marca && x.modelo.split('/').map(n).some(t => t === m || t.startsWith(m + ' ') || m.startsWith(t + ' '))) || null;
+  // Exacto primero; después solo si NHTSA es más específico ("Sentra SR" → Sentra). Nunca al revés:
+  // "Corolla" no debe caer en "Corolla Cross" (modelos distintos; prueba de carga 2026-12-20).
+  const de = x => x.marca === marca ? x.modelo.split('/').map(n) : [];
+  return modelos.find(x => de(x).some(t => t === m)) || modelos.find(x => de(x).some(t => m.startsWith(t + ' '))) || null;
 }

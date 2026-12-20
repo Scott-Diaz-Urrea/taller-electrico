@@ -34,6 +34,7 @@ import { botonFoto, activarFotoCodigos } from './foto-codigos.js';
 import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimiento/ficha.js';
 import { cargarCodigos, obtenerCodigo, buscarCodigos, leerCodigos, FRECUENTES } from '../conocimiento/codigos.js';
 import { fichasDe, SECCIONES_FICHA, notaDe, guardarNota } from '../conocimiento/fichas.js';
+import { exportarMediciones, importarMediciones, hayMediciones } from './mediciones-taller.js';
 import { cargarClientes, listarAutos, buscarClientes, exportarClientes, importarClientes, marcarRespaldo } from './clientes.js';
 import { vistaClientes, itemCliente, datosDeBusqueda, cambioNube } from './clientes-vista.js';
 import { iniciarNube, conSesion } from './nube.js';
@@ -1020,6 +1021,7 @@ function vistaMis() {
         <button type="button" class="boton claro" id="expd" ${ds.length ? '' : 'disabled'}>Exportar diagramas</button>
         <button type="button" class="boton claro" id="expc" ${listarAutos().length && conSesion() ? '' : 'disabled'}>Exportar clientes</button>
         <button type="button" class="boton claro" id="exp" ${ls.length ? '' : 'disabled'}>Exportar circuitos</button>
+        <button type="button" class="boton claro" id="expm" ${hayMediciones() ? '' : 'disabled'}>Exportar mediciones</button>
         <label class="boton claro">Importar archivos<input type="file" id="imp" accept=".json,application/json" multiple hidden></label>
         <label class="boton claro">Importar una carpeta<input type="file" id="imp-carpeta" webkitdirectory multiple hidden></label>
         <p class="fuente" id="imp-estado" aria-live="polite"></p>
@@ -1027,6 +1029,7 @@ function vistaMis() {
     </details>`;
   const hoy = new Date().toISOString().slice(0, 10);
   document.getElementById('exp').addEventListener('click', () => descargar(`circuitos-taller-${hoy}.json`, exportar()));
+  document.getElementById('expm').addEventListener('click', () => descargar(`mediciones-taller-${hoy}.json`, exportarMediciones()));
   document.getElementById('expc').addEventListener('click', () => { descargar(`clientes-taller-${hoy}.json`, exportarClientes()); marcarRespaldo(); });
   document.getElementById('expd').addEventListener('click', async ev => {
     const b = ev.currentTarget; b.disabled = true;
@@ -1063,7 +1066,10 @@ function vistaMis() {
     try {
       const texto = await f.text();
       let d; try { d = JSON.parse(texto); } catch { throw new Error('no es un archivo guardado desde esta app.'); }
-      if (Array.isArray(d?.clientes)) {
+      if (Array.isArray(d?.mediciones)) {
+        const r = importarMediciones(d);
+        alert(`Listo: ${cuenta(r.nuevos, 'medición nueva', 'mediciones nuevas')} y ${cuenta(r.actualizados, 'actualizada', 'actualizadas')}.${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);
+      } else if (Array.isArray(d?.clientes)) {
         if (!conSesion()) throw new Error('primero ingresa con tu cuenta en Clientes.');
         const r = await importarClientes(d);
         alert(`Listo: ${cuenta(r.nuevos, 'registro nuevo', 'registros nuevos')} y ${cuenta(r.actualizados, 'actualizado', 'actualizados')}.${r.malos ? ` ${cuenta(r.malos, 'no se pudo leer', 'no se pudieron leer')}.` : ''}`);

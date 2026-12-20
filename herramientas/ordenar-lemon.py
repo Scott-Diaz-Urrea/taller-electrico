@@ -108,10 +108,20 @@ def huella(doc):
     return hashlib.sha1(json.dumps(sorted(pares)).encode()).hexdigest()
 
 
-def escribir(path, doc):
+def escribir(path, doc, intentos=4):
     texto = json.dumps(doc, ensure_ascii=False)
     tmp = path.with_name(path.name + '.part')
-    tmp.write_text(texto, encoding='utf-8')
+    for n in range(intentos):
+        # En el disco D una escritura falló una vez con "Invalid argument" (2026-12-20):
+        # se reintenta antes de rendirse.
+        try:
+            tmp.write_bytes(texto.encode('utf-8'))
+            break
+        except OSError as e:
+            if n == intentos - 1:
+                raise
+            print(f'  reintento {n + 1} al escribir {path.name}: {e}', flush=True)
+            time.sleep(20)
     json.loads(tmp.read_text(encoding='utf-8'))  # verifica antes de reemplazar
     try:
         os.replace(tmp, path)
@@ -162,7 +172,7 @@ def indice_de_carpeta(carpeta):
     escribir_indice(carpeta, entradas)
 
 
-def juntar(origen, destino, filas, prueba, margen_gb=20):
+def juntar(origen, destino, filas, prueba, margen_gb=20, continuar=False):
     grupos = {}
     for r in filas:
         grupos.setdefault((r['marca'], r['modelo'], r['ano']), []).append(r)
@@ -178,7 +188,17 @@ def juntar(origen, destino, filas, prueba, margen_gb=20):
         return
     indice = []
     ahora = time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
+    fallidos = []
     for (marca, modelo, ano), rs in grupos.items():
+        out = destino / marca / modelo / f'{ano}.json'
+        if continuar and out.is_file() and out.stat().st_size > 0:
+            try:
+                indice.append(entrada_indice(out.relative_to(destino).as_posix(),
+                                             json.loads(out.read_text(encoding='utf-8'))))
+                print(f'  {marca} {modelo} {ano}: ya estaba', flush=True)
+                continue
+            except (OSError, ValueError):
+                pass  # incompleto: se vuelve a escribir
         variantes = {}
         for r in rs:
             variantes.setdefault(r['igual_a'] or r['version'], []).append(r)
@@ -212,10 +232,19 @@ def juntar(origen, destino, filas, prueba, margen_gb=20):
                 salida['diagramas'].append(d)
         out = destino / marca / modelo / f'{ano}.json'
         out.parent.mkdir(parents=True, exist_ok=True)
-        escribir(out, salida)
+        try:
+            escribir(out, salida)
+        except OSError as e:
+            fallidos.append(f'{marca} {modelo} {ano}: {e}')
+            print(f'  NO SE PUDO ESCRIBIR {marca} {modelo} {ano}: {e}', flush=True)
+            continue
         indice.append(entrada_indice(out.relative_to(destino).as_posix(), salida))
         print(f'  {marca} {modelo} {ano}: {len(rs)} versiones -> {len(variantes)} juego(s) de diagramas')
     escribir_indice(destino, indice)
+    if fallidos:
+        print(f'\n{len(fallidos)} años no se pudieron escribir (correr de nuevo con --continuar):')
+        for x in fallidos:
+            print('  ' + x)
     print(f'Archivos para importar o para la carpeta del mecánico: {destino}')
 
 
@@ -315,6 +344,8 @@ def main():
     ap.add_argument('--indice', type=Path, default=None, help='Solo arma indice.json de una carpeta ya ordenada (para la carpeta del mecánico)')
     ap.add_argument('--destino', type=Path, default=None, help='Carpeta para --juntar (por defecto manuales/lemon-ordenado; sirve otro disco si falta espacio)')
     ap.add_argument('--hilos', type=int, default=max(1, min(4, (os.cpu_count() or 2) - 1)), help='Procesos en paralelo para --conexiones')
+    ap.add_argument('--excluir', default='', help='Marca/Modelo[@desde_año] separados por coma que no van a --juntar (p. ej. modelos que no se venden en Chile)')
+    ap.add_argument('--continuar', action='store_true', help='--juntar: no reescribe los años que ya están en el destino')
     ap.add_argument('--solo', default='*/*', help='Marca/Modelo a procesar, p. ej. "Dodge/Durango" o "Toyota/*" (por defecto, todos)')
     o = ap.parse_args()
     if o.indice:
@@ -385,7 +416,23 @@ def main():
           f'{errores} con error. {iguales} tienen los mismos diagramas que otra del mismo año.')
     print(f'Índice: {indice}')
     if o.juntar:
-        juntar(origen, o.destino or (o.raiz / 'manuales' / 'lemon-ordenado'), filas, o.prueba)
+        excl = {}
+        for x in filter(None, (t.strip() for t in o.excluir.split(','))):
+            mm, _, desde = x.partition('@')
+            excl[mm.lower()] = int(desde) if desde else 0
+        def excluida(r):
+            d = excl.get(f"{r['marca']}/{r['modelo']}".lower())
+            if d is None:
+                return False
+            try:
+                return int(str(r['ano'])[:4]) >= d
+            except ValueError:
+                return True
+        quitadas = [r for r in filas if excluida(r)]
+        if quitadas:
+            print(f'Fuera de --juntar: {len(quitadas)} versiones de {len({(r["marca"], r["modelo"]) for r in quitadas})} modelos (--excluir).')
+        juntar(origen, o.destino or (o.raiz / 'manuales' / 'lemon-ordenado'),
+               [r for r in filas if not excluida(r)], o.prueba, continuar=o.continuar)
 
 
 if __name__ == '__main__':

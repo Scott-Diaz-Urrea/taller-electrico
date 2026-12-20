@@ -62,7 +62,9 @@ def main():
             continue
         origen = max(candidatos, key=lambda f: parecido(f.stem.split(' ', 1)[1], version))
         ano0, ver0 = origen.stem.split(' ', 1)
-        destino = carpeta / f'{ano} {version} (del {ano0}).json'
+        # Windows no acepta < > : " / \ | ? * en nombres ("CR-V e:FCEV" -> "CR-V e-FCEV").
+        nombre = re.sub(r'[<>:"/\\|?*]', '-', version)
+        destino = carpeta / f'{ano} {nombre} (del {ano0}).json'
         if destino.exists():
             ya += 1
             continue

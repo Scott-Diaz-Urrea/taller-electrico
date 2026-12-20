@@ -32,6 +32,27 @@ export function borrarMedicion(id) {
   if (x) { x.borrado = true; x.modificado = new Date().toISOString(); escribir(xs); }
 }
 
+// ---------- respaldo (Guardados → Respaldo) ----------
+// Incluye las borradas (marca `borrado`) para que el borrado también llegue al otro equipo.
+export const hayMediciones = () => leer().length > 0;
+export function exportarMediciones() {
+  return JSON.stringify({ app: 'taller-electrico', tipo: 'mediciones', version: 1, exportado: new Date().toISOString(), mediciones: leer() });
+}
+// Suma lo del archivo a lo que ya hay: por id, gana la modificada más tarde. No borra nada.
+export function importarMediciones(d) {
+  if (d?.app !== 'taller-electrico' || !Array.isArray(d.mediciones)) throw new Error('no es un respaldo de mediciones de esta app.');
+  const iso = v => /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v), xs = leer(), r = { nuevos: 0, actualizados: 0, malos: 0 };
+  for (const m of d.mediciones) {
+    if (!m || !/^m-[a-z0-9]+$/.test(m.id) || !iso(m.creado) || !iso(m.modificado) || (!m.borrado && !(m.punto && m.valor && m.marca))) { r.malos++; continue; }
+    const x = { id: m.id, ...Object.fromEntries(Object.entries(LIM).map(([k, n]) => [k, String(m[k] ?? '').trim().slice(0, n)])), bueno: !!m.bueno, creado: m.creado, modificado: m.modificado, ...(m.borrado ? { borrado: true } : {}) };
+    const i = xs.findIndex(y => y.id === x.id);
+    if (i >= 0 && xs[i].modificado >= x.modificado) continue;
+    if (i >= 0) { xs[i] = x; r.actualizados++; } else { xs.push(x); r.nuevos++; }
+  }
+  escribir(xs);
+  return r;
+}
+
 // Rangos típicos que corresponden a un sistema del diagrama ("Partida y carga" → carga, partida…).
 export function valoresTipicos(sistema) {
   const s = norm(sistema);

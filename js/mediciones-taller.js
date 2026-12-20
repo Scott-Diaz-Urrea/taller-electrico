@@ -4,7 +4,7 @@
 // `taller_mediciones_v1`), con id único y fecha de modificación para sincronizarlas
 // después con la nube. Junto al diagrama se muestran también los rangos TÍPICOS de
 // conocimiento/mediciones.js, marcados como generales y no del modelo.
-import { VALORES_REFERENCIA, VALORES_POR_SISTEMA } from '../conocimiento/mediciones.js';
+import { VALORES_REFERENCIA, VALORES_POR_SISTEMA, CARGA_BATERIA } from '../conocimiento/mediciones.js';
 import { exportarRevisiones, importarRevisiones, hayRevisiones } from './revision-cables.js';
 
 const CLAVE = 'taller_mediciones_v1';
@@ -57,10 +57,56 @@ export function importarMediciones(d) {
 }
 
 // Rangos típicos que corresponden a un sistema del diagrama ("Partida y carga" → carga, partida…).
+// Nunca queda vacío: si el sistema trae pocos, se completa con los valores base generales ('*').
 export function valoresTipicos(sistema) {
   const s = norm(sistema);
   const especificos = VALORES_REFERENCIA.filter(v => (VALORES_POR_SISTEMA[v.id] || []).some(p => p !== '*' && s.includes(p)));
-  return especificos.length ? especificos : VALORES_REFERENCIA.filter(v => (VALORES_POR_SISTEMA[v.id] || []).includes('*'));
+  const base = VALORES_REFERENCIA.filter(v => (VALORES_POR_SISTEMA[v.id] || []).includes('*') && !especificos.includes(v));
+  return especificos.length >= 3 ? especificos : [...especificos, ...base.slice(0, 3 - especificos.length + (especificos.length ? 0 : 1))];
+}
+
+// ---------- qué medir en este auto ----------
+// Puntos clave para empezar la base propia del taller cuando todavía no hay nada medido.
+// Cada uno usa un rango típico de conocimiento/mediciones.js (valor base general, no del modelo).
+const tip = id => VALORES_REFERENCIA.find(v => v.id === id) || {};
+const PUNTOS = [
+  { id: 'reposo', punto: 'Batería en reposo (bornes)', unidad: 'V', condicion: 'Todo apagado (batería conectada)', ref: 'bateria_reposo', s: ['*'] },
+  { id: 'carga', punto: 'Voltaje de carga en bornes de batería', unidad: 'V', condicion: 'Motor en ralentí', ref: 'voltaje_carga', s: ['*'] },
+  { id: 'partida', punto: 'Batería durante la partida (lo más bajo)', unidad: 'V', condicion: 'Dando partida', ref: 'voltaje_partida', s: ['*'] },
+  { id: 'masa', punto: 'Caída en masa: borne negativo a block del motor', unidad: 'V', condicion: 'Dando partida', ref: 'caida_masa', s: ['*'] },
+  { id: 'positivo', punto: 'Caída en positivo: borne + a borne 30 del motor de partida', unidad: 'V', condicion: 'Dando partida', ref: 'caida_cables_partida', s: ['partida', 'arranque', 'carga'] },
+  { id: 'parasito', punto: 'Consumo con todo apagado (módulos dormidos)', unidad: 'mA', condicion: 'Todo apagado (batería conectada)', ref: 'parasito', s: ['bateria', 'carga', 'carroceria', 'bcm', 'audio', 'radio'] },
+  { id: 'ref5', punto: 'Referencia 5 V en un sensor (TPS, MAP o APS)', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'referencia_5v', s: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', 'sensor', '*'] },
+  { id: 'ckp', punto: 'Resistencia del sensor CKP/CMP inductivo (2 cables)', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'ckp_inductivo', s: ['motor', 'ecu', 'computador', 'inyeccion', 'sensor', 'encendido'] },
+  { id: 'tps', punto: 'Señal TPS con mariposa cerrada', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'tps', s: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', '*'] },
+  { id: 'ect', punto: 'Sensor de temperatura (ECT o IAT) en frío', unidad: 'kΩ', condicion: 'Desconectado (medir resistencia)', ref: 'ntc_temperatura', s: ['motor', 'inyeccion', 'refrigera', 'ventilador', 'temperatura'] },
+  { id: 'bobina', punto: 'Primario de la bobina de encendido', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'bobina_primario', s: ['encendido', 'motor'] },
+  { id: 'consumidor', punto: 'Alimentación en el conector de la ampolleta o motor (funcionando)', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'alimentacion_consumidor', s: ['luz', 'luces', 'ilumina', 'faro', 'foco', 'limpia', 'alzavidrio', 'cierre', 'seguro', 'espejo', 'ventilador', 'bocina', 'carroceria', 'climatiz', 'a/c', 'aire'] },
+  { id: 'can', punto: 'Resistencia CAN alto–bajo en el OBD (pines 6 y 14)', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'can_terminacion', s: ['can', 'redes', 'red de datos', 'comunicacion', 'abs', 'airbag', 'srs', 'instrumento'] },
+];
+// 5-6 puntos según el sistema (sin sistema: los generales). `hechos`: textos ya medidos, se saltan.
+export function puntosSugeridos(sistema, hechos = []) {
+  const n = norm(sistema), ya = hechos.map(norm);
+  const propios = PUNTOS.filter(p => p.s.some(x => x !== '*' && n.includes(norm(x))));
+  const base = PUNTOS.filter(p => p.s.includes('*'));
+  const xs = [...new Set([...base.slice(0, 3), ...propios, ...base.slice(3)])];
+  return xs.filter(p => !ya.includes(norm(p.punto))).slice(0, 6).map(p => ({ ...p, tipico: tip(p.ref).valor || '' })).filter(p => p.tipico);
+}
+const listaSugeridos = (xs, esc, conBoton) => `<div class="lista">${xs.map(p => `<div class="item sugerido"><div class="txt"><div class="tit">${esc(p.punto)}</div>
+  <div class="det">${esc(p.condicion)} · <span class="valor-tipico">Típico: ${esc(p.tipico)}</span></div></div>
+  ${conBoton ? `<button type="button" class="boton chico" data-sugerido="${esc(p.id)}">Anotar</button>` : ''}</div>`).join('')}</div>`;
+
+// Resumen para la ficha del vehículo: lo que el taller ya midió en este modelo, o la invitación a medir.
+export function montarResumenMediciones(cont, m, { esc, mismoAuto, diagramas = '' }) {
+  if (!cont) return;
+  const xs = listarMediciones().filter(mismoAuto).sort((a, b) => b.modificado.localeCompare(a.modificado));
+  cont.innerHTML = `<section class="tarjeta resumen-mediciones"><h3>Valores del taller para este auto</h3>
+    ${xs.length ? `<div class="lista">${xs.slice(0, 12).map(x => `<div class="item medicion"><div class="txt"><div class="tit">${esc(x.punto)}: <b>${esc(x.valor)} ${esc(x.unidad)}</b>${x.bueno ? ' <span class="chip">auto sano</span>' : ''}</div>
+      <div class="det">${esc([x.condicion, x.anios, x.version, x.sistema, x.creado.slice(0, 10)].filter(Boolean).join(' · '))}</div></div></div>`).join('')}</div>
+      ${xs.length > 12 ? `<p class="fuente">Se muestran 12 de ${xs.length}. Las demás están en cada diagrama.</p>` : ''}<p class="fuente">Medidos en el taller (${xs.length}). Se anotan en la tarjeta "Valores para medir" de cada diagrama.</p>`
+    : `<p class="sub">Todavía no hay valores medidos en este auto. Cuando llegue uno sano, mide estos puntos y anótalos en la tarjeta "Valores para medir" de cualquier diagrama${diagramas ? ` (<a href="${esc(diagramas)}">ver diagramas</a>)` : ''}: así el taller arma sus propios valores por modelo.</p>
+      ${listaSugeridos(puntosSugeridos(''), esc, false)}<p class="fuente">Típico: lo que debería tener la mayoría de los autos (valor base general, no de este modelo).</p>`}
+  </section>`;
 }
 
 // Tarjeta para la ficha de un diagrama: rangos típicos + mediciones del taller en este auto.
@@ -78,6 +124,9 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
         <div class="det">${esc([x.condicion, x.anios, x.version, x.sistema !== sistema ? x.sistema : '', x.nota, x.creado.slice(0, 10)].filter(Boolean).join(' · '))}</div></div>
         <button type="button" class="enlace" data-borrar-m="${esc(x.id)}" aria-label="Borrar medición">Borrar</button></div>`).join('')}</div>`
         : '<p class="sub">Todavía no hay mediciones guardadas de este modelo. Anota lo que midas en un auto que funciona bien: así el taller arma sus propios valores por modelo.</p>'}
+      ${(() => { const sug = puntosSugeridos(sistema, todas.map(x => x.punto)); return !sug.length ? '' : `<h3>${todas.length ? 'Otros puntos clave para medir' : 'Qué medir en este auto'}</h3>
+        <p class="fuente">${todas.length ? 'Puntos que todavía no tienen medición del taller.' : 'Sin mediciones del taller para este auto: empieza por estos puntos.'} Típico = lo que debería tener la mayoría de los autos (valor base general, no de este modelo). "Anotar" llena el formulario de abajo.</p>
+        ${listaSugeridos(sug, esc, true)}`; })()}
       <form class="nueva-medicion" novalidate>
         <label class="campo">Qué se midió<input name="punto" maxlength="120" placeholder="Ej: TPS pin 3 (señal) o voltaje de carga" required></label>
         <div class="campos-2"><label class="campo">Valor<input name="valor" maxlength="20" inputmode="decimal" placeholder="Ej: 0,62" required></label>
@@ -90,7 +139,7 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
         <p class="fuente">Queda para ${esc([d.marca, d.modelo, d.anios, d.version].filter(Boolean).join(' · '))}, en este equipo.</p>
       </form>
       <h3>Rangos típicos (generales, no de este modelo)</h3>
-      <p class="fuente">Valores que se repiten en la mayoría de los autos por cómo están diseñados. Si el fabricante o una medición del taller en este modelo dicen otra cosa, eso manda.</p>
+      <p class="fuente">Lo que debería tener la mayoría de los autos (valor base), por cómo están diseñados. Si el fabricante o una medición del taller en este modelo dicen otra cosa, eso manda.</p>
       ${tipicos.map(v => `<div class="tipico"><b>${esc(v.nombre)}</b><br><span class="valor-tipico">Típico: ${esc(v.valor)}</span>${v.nota ? `<p class="fuente">${esc(v.nota)}</p>` : ''}${(v.refs || []).length ? `<p class="fuente">Fuentes: ${v.refs.map((r, i) => `<a href="${esc(r)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : ''}</div>`).join('')}
     </details>`;
     const f = cont.querySelector('form');
@@ -105,6 +154,12 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
     });
   };
   cont.addEventListener('click', ev => {
+    const sg = ev.target.closest('[data-sugerido]');
+    if (sg) {
+      const p = PUNTOS.find(x => x.id === sg.dataset.sugerido), f = cont.querySelector('form');
+      if (p && f) { f.elements.punto.value = p.punto; f.elements.unidad.value = p.unidad; f.elements.condicion.value = p.condicion; f.elements.bueno.checked = true; f.elements.valor.value = ''; f.scrollIntoView({ block: 'center' }); f.elements.valor.focus(); }
+      return;
+    }
     const b = ev.target.closest('[data-borrar-m]');
     if (b && confirm('¿Borrar esta medición?')) { borrarMedicion(b.dataset.borrarM); pintar(); }
   });

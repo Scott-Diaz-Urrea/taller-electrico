@@ -6,9 +6,29 @@
 //     este equipo (localStorage `taller_revision_v1`) con id y fecha, y que viaja en el
 //     respaldo junto con las mediciones (js/mediciones-taller.js).
 import { traducirColor } from './colores.js';
+import { palabraConocida, traducir } from './ingles-taller.js';
 
 export const PIN = /^\d{1,3}[A-Z]?$|^[A-H]\d{1,2}$/;
 const CLAVE = 'taller_revision_v1';
+
+// Rótulos de alimentación que el lector toma como si fueran piezas ("HOT AT ALL TIMES", "LOW"…).
+export const ROTULO = /^(HOT( AT ALL TIMES| IN [A-Z/ ]+| W\/ [A-Z/ ]+)|LOW|HIGH|LOW & HIGH|HI|LO|MED|UP|DOWN|ON|OFF|TRIP|B\+|IGN|IG[12]|ACC|ACC\/ON INPUT)$/;
+export const esRotulo = n => ROTULO.test(String(n || '').trim().toUpperCase());
+export const textoRotulo = n => { const t = traducir(n); return 'alimentación' + (t && t.toLowerCase() !== 'bajo' && t.toLowerCase() !== 'alto' ? ` (${t.toLowerCase()})` : ` "${n}"`); };
+// "Pin" que en realidad es el amperaje del fusible: 125A en la caja de fusibles.
+const AMPERAJES = new Set([5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 125, 140, 150, 175, 200]);
+export function amperaje(x) {
+  const m = String(x?.i || '').match(/^(\d{1,3})A$/);
+  if (!m || !AMPERAJES.has(+m[1])) return 0;
+  return +m[1] >= 60 || /FUSE|FUSIBLE|RELAY BOX|JUNCTION|J\/B|R\/B|FUSIBLE LINK|POWER DISTRIBUTION/i.test(x.n || '') ? +m[1] : 0;
+}
+// Nombre que no se lee como palabras: "EGGM-AG EGGA-KG" donde la hoja dice ECM.
+export function nombreIlegible(n) {
+  const t = String(n || '').replace(/\([^)]*\)?/g, ' ').toUpperCase();
+  const ws = t.split(/[\s,]+/).filter(w => /[A-Z]/.test(w));
+  if (!ws.length) return false;
+  return !ws.some(w => palabraConocida(w) || w.split(/[-/&]+/).some(p => p.length > 1 && palabraConocida(p)));
+}
 
 // ---------- chequeos ----------
 // geo: undefined (sin releer la hoja), true (su trazo se encontró al releer) o false (no se encontró).
@@ -19,8 +39,12 @@ export function revisarCable(c, geo) {
   for (const x of e) {
     if (x.t === 'c' && !x.n) m.push({ g: 1, t: 'Llega a un componente sin nombre' });
     if (x.t === 'c' && x.n && (x.n.match(/(?:^|\s)\d{1,3}(?=\s|$)/g) || []).length >= 4) m.push({ g: 1, t: `El nombre "${x.n.slice(0, 40)}…" trae texto de la hoja de más` });
-    if (x.t === 'c' && !x.i) m.push({ g: 1, t: `Sin número de pin en ${x.n || 'el componente'}` });
-    if (x.t === 'c' && x.i && !PIN.test(x.i)) m.push({ g: 2, t: `Pin "${x.i}" no parece un pin` });
+    if (x.t === 'c' && x.n && esRotulo(x.n)) m.push({ g: 2, t: `"${x.n}" es un rótulo de alimentación, no una pieza` });
+    else if (x.t === 'c' && x.n && nombreIlegible(x.n)) m.push({ g: 2, t: `El nombre "${x.n.slice(0, 40)}" no se lee bien: confirma en la hoja qué pieza es` });
+    const amp = x.t === 'c' ? amperaje(x) : 0;
+    if (amp) m.push({ g: 2, t: `"${x.i}" no es un pin: es el fusible de ${amp} A de ${x.n || 'la caja'}` });
+    else if (x.t === 'c' && !x.i && !esRotulo(x.n)) m.push({ g: 1, t: `Sin número de pin en ${x.n || 'el componente'}` });
+    else if (x.t === 'c' && x.i && !PIN.test(x.i)) m.push({ g: 2, t: `Pin "${x.i}" no parece un pin` });
     if (x.t === 's' && !x.a) m.push({ g: 1, t: 'Sigue en otra hoja sin decir cuál' });
   }
   if (!e.some(x => x.t === 'c')) m.push({ g: 1, t: 'Ninguna punta llega a un componente' });
@@ -35,7 +59,7 @@ export function revisarCable(c, geo) {
 // Componentes de la página que no aparecen en ningún cable.
 export function componentesSinCables(cx, pagina) {
   const usados = new Set(cx.cables.filter(c => c.p === pagina).flatMap(c => (c.e || []).map(x => x.n)).filter(Boolean));
-  return cx.componentes.filter(c => c.p === pagina && !usados.has(c.n));
+  return cx.componentes.filter(c => c.p === pagina && !usados.has(c.n) && !esRotulo(c.n));
 }
 export function resumenHoja(cx, pagina, encontrados) {
   const cs = cx.cables.map((c, i) => [c, i]).filter(([c]) => c.p === pagina);

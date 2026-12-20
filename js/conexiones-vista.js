@@ -4,13 +4,14 @@
 // base para levantar los circuitos propios del taller. Siempre se confirma en la hoja.
 import { traducirColor, hexColor } from './colores.js';
 import { traducir } from './ingles-taller.js';
-import { revisarCable, idCable, marcaDe, nivel } from './revision-cables.js';
+import { revisarCable, idCable, marcaDe, nivel, esRotulo, textoRotulo, amperaje } from './revision-cables.js';
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MAX = 120;
 
 export function textoExtremo(e) {
-  if (e.t === 'c') return [e.n, e.x && 'conector ' + e.x, e.i && 'pin ' + e.i, e.f && `(${e.f})`].filter(Boolean).join(' · ');
+  if (e.t === 'c' && esRotulo(e.n)) return [textoRotulo(e.n), e.i && 'pin ' + e.i].filter(Boolean).join(' · ');
+  if (e.t === 'c') { const a = amperaje(e); return [e.n, e.x && 'conector ' + e.x, a ? `fusible ${a} A` : e.i && 'pin ' + e.i, e.f && `(${e.f})`].filter(Boolean).join(' · '); }
   if (e.t === 'e') return 'empalme ' + e.id;
   if (e.t === 'm') return 'masa ' + e.id;
   return 'sigue en ' + (e.a || 'otro sistema');
@@ -26,7 +27,7 @@ export const buscableCable = c => norm([c.c, c.k, ...(c.e || []).map(textoExtrem
 export function montarConexiones(cont, d, { esc }) {
   const cx = d.conexiones;
   if (!cx || !(cx.componentes?.length || cx.cables?.length)) { cont.innerHTML = ''; return; }
-  const comps = cx.componentes, cables = cx.cables.map((c, i) => ({ ...c, i })).filter(c => (c.e || []).some(e => e.t === 'c') || c.c);
+  const comps = cx.componentes.filter(c => !esRotulo(c.n)), cables = cx.cables.map((c, i) => ({ ...c, i })).filter(c => (c.e || []).some(e => e.t === 'c') || c.c);
   const idxComp = comps.map(c => norm([c.n, c.u, traducir(c.n), traducir(c.u)].join(' ')));
   const idxCab = cables.map(buscableCable);
   let elegidos = new Set();
@@ -50,7 +51,8 @@ export function montarConexiones(cont, d, { esc }) {
       const xs = cables.filter((c, i) => ok(idxCab[i]) && (vista !== 'dudosos' || ['duda', 'mal'].includes(nivelDe(c).clase)));
       lista.innerHTML = !xs.length ? `<p class="sub">${vista === 'dudosos' ? 'No hay cables dudosos con esas palabras.' : 'Ningún cable con esas palabras.'}</p>` : `<div class="lista">${xs.slice(0, MAX).map(c => { const nv = nivelDe(c); return `<div class="item cx-item${elegidos.has(c.i) ? ' elegido' : ''}" data-cxi="${c.i}"><div class="txt">
         <div class="tit">${colorCable(c.c, esc)}${c.k ? ` <span class="chip">${esc(c.k)}</span>` : ''}</div>
-        ${(c.e || []).map(e => `<div class="det">${e.t === 'c' ? '◆' : e.t === 'm' ? '⏚' : e.t === 'e' ? '●' : '→'} ${esc(textoExtremo(e))}${e.t === 'c' && traducir(e.n) ? ` <span class="suave">≈ ${esc(traducir(e.n))}</span>` : ''}</div>`).join('')}
+        ${(c.e || []).map(e => `<div class="det">${e.t === 'c' ? '◆' : e.t === 'm' ? '⏚' : e.t === 'e' ? '●' : '→'} ${esc(textoExtremo(e))}${e.t === 'c' && !esRotulo(e.n) && traducir(e.n) ? ` <span class="suave">≈ ${esc(traducir(e.n))}</span>` : ''}</div>`).join('')}
+        ${vista === 'dudosos' ? revisarCable(c).motivos.filter(x => x.g === 2).map(x => `<div class="det suave">⚠ ${esc(x.t)}</div>`).join('') : ''}
         <div class="det"><span class="nivel ${nv.clase}">${esc(nv.texto)}</span> Página ${c.p} · <button type="button" class="enlace" data-cx-ver="${c.i}">Ver en la hoja</button></div></div></div>`; }).join('')}</div>${xs.length > MAX ? `<p class="fuente">Se muestran ${MAX} de ${xs.length}: escribe algo para acotar.</p>` : ''}`;
     }
   };

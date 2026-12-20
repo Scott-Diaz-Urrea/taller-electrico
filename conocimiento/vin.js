@@ -121,7 +121,10 @@ const T = [
   ['5J6', 'Honda', 'Honda SUV, Honda of America (Ohio)', 'EE. UU.'], ['7FA', 'Honda', 'Honda SUV, Honda Manufacturing of Indiana', 'EE. UU.'],
   ['2HG', 'Honda', 'Honda auto, Honda of Canada', 'Canadá'], ['2HK', 'Honda', 'Honda MPV/SUV, Honda of Canada', 'Canadá'],
   ['JHM', 'Honda', 'Honda auto', 'Japón'], ['JHL', 'Honda', 'Honda MPV/SUV', 'Japón'],
+  ['19X', 'Honda', 'Honda auto, Honda of America', 'EE. UU.'],
   // Grupo Chrysler / Stellantis: desde 2012 un mismo código sirve para todas sus marcas
+  // antes de 2012 Dodge usaba sus propios códigos
+  ['1B3', 'Dodge', 'Dodge auto (antes de 2012)', 'EE. UU.'], ['1B4', 'Dodge', 'Dodge MPV/SUV (antes de 2012)', 'EE. UU.'], ['1B7', 'Dodge', 'Dodge camioneta (antes de 2012)', 'EE. UU.'],
   ['1C3', 'Chrysler / Dodge / Fiat', 'Grupo Chrysler, auto (todas sus marcas)', 'EE. UU.', true],
   ['2C3', 'Chrysler / Dodge / Fiat', 'Grupo Chrysler, auto (todas sus marcas)', 'Canadá', true],
   ['1C4', 'Jeep / Dodge / Chrysler / RAM', 'Grupo Chrysler, MPV/SUV (todas sus marcas)', 'EE. UU.', true],

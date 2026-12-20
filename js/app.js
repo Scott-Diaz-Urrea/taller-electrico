@@ -34,7 +34,7 @@ import { botonFoto, activarFotoCodigos } from './foto-codigos.js';
 import { leerFicha, pareceFicha, modeloDeFicha, mismaMarca } from '../conocimiento/ficha.js';
 import { cargarCodigos, obtenerCodigo, buscarCodigos, leerCodigos, FRECUENTES } from '../conocimiento/codigos.js';
 import { fichasDe, SECCIONES_FICHA, notaDe, guardarNota } from '../conocimiento/fichas.js';
-import { exportarMediciones, importarMediciones, hayMediciones } from './mediciones-taller.js';
+import { exportarMediciones, importarMediciones, hayMediciones, montarResumenMediciones } from './mediciones-taller.js';
 import { cargarClientes, listarAutos, buscarClientes, exportarClientes, importarClientes, marcarRespaldo } from './clientes.js';
 import { vistaClientes, itemCliente, datosDeBusqueda, cambioNube } from './clientes-vista.js';
 import { iniciarNube, conSesion } from './nube.js';
@@ -166,15 +166,32 @@ async function cargarTablas() {
 }
 // Vehículos que no están en la lista de la app: salen de los diagramas subidos y de los
 // circuitos levantados en este equipo, así no hay que registrarlos aparte.
+// El catálogo (datos/catalogo.json) es la lista liviana de los modelos que tienen diagramas en la
+// carpeta de OneDrive: solo marca, modelo, años y versiones, sin ningún diagrama. Así la página publicada
+// muestra todas las marcas y modelos aunque los PDF estén en OneDrive (pedido del usuario 2026-12-20).
+let CATALOGO = [];
+const enCatalogo = m => CATALOGO.find(x => slug(canon(x)) === slug(m)) || null;
+async function cargarCatalogo() {
+  try { const r = await fetch('datos/catalogo.json'); if (r.ok) CATALOGO = (await r.json()).modelos || []; } catch { CATALOGO = []; }
+}
 function modelosPropios() {
   const vistos = new Set(MODELOS_TOP.map(slug)), propios = [];
-  for (const v of [...listarDiagramas(), ...listar().map(c => c.vehiculo || {}), ...listarAutos()]) {
-    if (!v.marca || !v.modelo || vistos.has(slug(v))) continue;
-    vistos.add(slug(v));
+  for (const v of [...listarDiagramas(), ...listar().map(c => c.vehiculo || {}), ...listarAutos(), ...CATALOGO]) {
+    if (!v.marca || !v.modelo) continue;
     const c = canon(v);
-    propios.push({ marca: c.marca, modelo: c.modelo, segmento: 'propio', propio: true, anios: [], manual: { estado: 'no_hallado' } });
+    if (vistos.has(slug(v)) || vistos.has(slug(c))) continue;
+    vistos.add(slug(v)); vistos.add(slug(c));
+    const k = enCatalogo(c);
+    propios.push({ marca: c.marca, modelo: c.modelo, segmento: k ? 'onedrive' : 'propio', propio: !k, enOneDrive: !!k, anios: k ? Object.keys(k.anios).map(Number).filter(Boolean) : [], manual: { estado: 'no_hallado' } });
   }
   return propios;
+}
+// Aviso en Diagramas cuando el modelo tiene diagramas en OneDrive que este equipo todavía no ha abierto.
+function avisoOneDrive(m, hay) {
+  const k = enCatalogo(m); if (!k || hay) return '';
+  const as = Object.keys(k.anios).sort(), rango = as.length > 1 ? `${as[0]} a ${as[as.length - 1]}` : as[0];
+  const donde = carpeta.estado === 'no-soportado' ? 'Toca <b>Abrir un auto desde OneDrive</b> y elige' : 'Elige la carpeta de diagramas (arriba) o abre';
+  return `<div class="aviso"><b>${k.n.toLocaleString('es-CL')} diagramas de este modelo en OneDrive</b> (años ${esc(rango)}). ${donde} <b>Diagramas taller › ${esc(k.marca)} › ${esc(k.modelo)} › año</b>.</div>`;
 }
 const todos = () => [...modelosPropios(), ...MODELOS_TOP];
 const diagramasDe = m => listarDiagramas().filter(d => slug(d) === slug(m));
@@ -247,6 +264,12 @@ function vistaInicio() {
       res.innerHTML = deClientes || `<div class="tarjeta"><h3>La patente <span class="patente">${esc(mostrarPatente(limpio))}</span> no está registrada</h3>
         <p>Registra al cliente y su vehículo para guardar el historial de servicios. Para identificar el modelo, usa el VIN del padrón: la patente por sí sola no lo indica.</p>
         <div class="botones"><a class="boton acento" href="#/clientes/nuevo" data-registrar>Registrar cliente</a></div></div>`;
+      return;
+    }
+    // Parece un VIN al que le faltan caracteres (de 11 a 16, letras y números, sin espacios)
+    const casiVin = limpio.length >= 11 && limpio.length <= 16 && !/\s/.test(crudo.trim()) && /\d/.test(limpio) && /[A-Z]/.test(limpio) && /^[A-Z0-9]+$/.test(limpio);
+    if (casiVin) {
+      res.innerHTML = `<div class="aviso">Parece un VIN incompleto: tiene ${limpio.length} caracteres y un VIN tiene 17 (faltan ${17 - limpio.length}). Cópialo completo del padrón o de la base del parabrisas, o usa <b>Fotografiar la ficha</b>.</div>`;
       return;
     }
     const t = norm(crudo);
@@ -470,7 +493,7 @@ function itemModelo(m) {
 }
 function resumenAuto(m) {
   const nf = tablasDe(m).reduce((s, t) => s + t.cajas.reduce((u, c) => u + c.fusibles.length, 0), 0), nd = diagramasDe(m).length + circuitosDe(m).length;
-  return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : ''].filter(Boolean).join(' · ');
+  return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : enCatalogo(m) ? `${enCatalogo(m).n.toLocaleString('es-CL')} diagramas en OneDrive` : ''].filter(Boolean).join(' · ');
 }
 
 // Ficha del vehículo: cada pestaña muestra solo lo suyo.
@@ -503,7 +526,7 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
       ${accionesDiagrama('?modelo=' + slug(m))}`,
   };
-  app.innerHTML = `${bandaAuto(m, ver)}${ver === 'diagramas' || ver === 'falla' ? tarjetaCarpeta(true) : ''}${cuerpo[ver]()}`;
+  app.innerHTML = `${bandaAuto(m, ver)}${ver === 'diagramas' || ver === 'falla' ? tarjetaCarpeta(true) : ''}${ver === 'diagramas' ? avisoOneDrive(m, subidos.length) : ''}${cuerpo[ver]()}`;
   if (ver === 'ficha') montarFicha(document.getElementById('ficha-auto'), m);
   if (ver === 'diagramas') activarFiltroSistemas();
 }
@@ -812,10 +835,12 @@ function montarFicha(caja, m) {
     </div>
     ${f ? `${f.nota ? `<p class="aviso">${esc(f.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(f.fuente)}.${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''} Puede incluir motores o versiones que no se vendieron en Chile: compara con la pieza que trae el auto.${f.bateria ? '' : ' El manual no indica la medida de la batería: usa la que trae el auto.'}</p>`
       : `<p class="aviso">${m.propio ? 'Vehículo agregado en el taller: anota aquí lo que vayas midiendo.' : 'Todavía no hay datos técnicos con fuente oficial para este modelo. Anota aquí lo que compruebes en el taller.'}</p>`}
+    <div id="valores-auto"></div>
     <section class="tarjeta"><label class="campo sin-margen">Apuntes del taller<textarea id="nota-auto" rows="4" maxlength="2000" placeholder="Medida de batería, ampolletas, ubicación de relés…">${esc(notaDe(id))}</textarea></label><p class="fuente" id="nota-estado" role="status">Se guardan solos en este equipo. Lo de un auto en particular va en la ficha de su cliente.</p></section>
     ${m.propio ? '' : `<details class="tarjeta"><summary>Manual del propietario</summary><p>${esc(ESTADOS_MANUAL[man.estado])}</p>${man.nota ? `<p class="fuente">${esc(man.nota)}</p>` : ''}${man.url ? `<div class="botones"><a class="boton" href="${esc(man.url)}" target="_blank" rel="noopener">Abrir manual oficial ↗</a></div>` : ''}</details>`}
     ${prefijos.length ? `<details class="tarjeta"><summary>Comienzos de VIN conocidos</summary><p class="vin-txt">${prefijos.map(esc).join(' · ')}</p><p class="fuente">Sacados de las alertas de seguridad de SERNAC. No son todos los que existen.</p></details>` : ''}`;
   document.getElementById('ver-ficha')?.addEventListener('change', ev => { versionFicha[s] = +ev.target.value; montarFicha(caja, m); document.getElementById('ver-ficha').focus(); });
+  montarResumenMediciones(document.getElementById('valores-auto'), m, { esc, mismoAuto: x => slug(x) === s, diagramas: '#/m/' + s + '/diagramas' });
   document.getElementById('nota-auto').addEventListener('input', ev => { document.getElementById('nota-estado').textContent = guardarNota(id, ev.target.value) ? 'Guardado en este equipo.' : 'No se pudo guardar en este equipo.'; });
 }
 
@@ -1250,7 +1275,7 @@ document.addEventListener('change', async ev => {
 // ---------- rutas ----------
 async function ruta() {
   await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
-  if (!carpetaLista) { carpetaLista = true; await iniciarCarpeta().catch(() => {}); }
+  if (!carpetaLista) { carpetaLista = true; await Promise.all([iniciarCarpeta().catch(() => {}), cargarCatalogo()]); }
   soltarArchivos();
   document.body.classList.remove('editando');
   const [h, qs] = (location.hash.replace(/^#/, '') || '/').split('?');

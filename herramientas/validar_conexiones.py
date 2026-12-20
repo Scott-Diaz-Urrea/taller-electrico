@@ -15,6 +15,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from conexiones_pdf import color_es  # noqa: E402
 
 PIN = re.compile(r'^\d{1,3}[A-Z]?$|^[A-H]\d{1,2}$')
+# rótulos de alimentación tomados como piezas, "pin" que es amperaje de fusible y nombres que
+# no se leen como palabras (la app usa además el glosario de js/ingles-taller.js)
+ROTULO = re.compile(r'^(HOT( AT ALL TIMES| IN [A-Z/ ]+| W/ [A-Z/ ]+)|LOW|HIGH|LOW & HIGH|HI|LO|MED|UP|DOWN|ON|OFF|TRIP|B\+|IGN|IG[12]|ACC|ACC/ON INPUT)$')
+AMPERAJES = {5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 125, 140, 150, 175, 200}
+CAJA = re.compile(r'FUSE|FUSIBLE|RELAY BOX|JUNCTION|J/B|R/B|POWER DISTRIBUTION', re.I)
+CODIGO = re.compile(r'^([A-Z]{3,5}-[A-Z]{2}|[A-Z]{2,4}/)$')
+
+
+def amperaje(x):
+    m = re.match(r'^(\d{1,3})A$', x.get('i') or '')
+    if not m or int(m.group(1)) not in AMPERAJES: return 0
+    a = int(m.group(1))
+    return a if a >= 60 or CAJA.search(x.get('n') or '') else 0
+
+
+def nombre_ilegible(n):
+    ws = [w for w in re.split(r'[\s,]+', re.sub(r'\([^)]*\)?', ' ', (n or '').upper())) if re.search('[A-Z]', w)]
+    return bool(ws) and all(CODIGO.match(w) for w in ws)
 
 
 def revisar_cable(c):
@@ -23,8 +41,12 @@ def revisar_cable(c):
     elif len(e) == 1: m.append((1, 'una sola punta'))
     for x in e:
         if x.get('t') == 'c' and not x.get('n'): m.append((1, 'componente sin nombre'))
-        if x.get('t') == 'c' and not x.get('i'): m.append((1, 'sin pin'))
-        if x.get('t') == 'c' and x.get('i') and not PIN.match(x['i']): m.append((2, 'pin imposible'))
+        rot = x.get('t') == 'c' and ROTULO.match((x.get('n') or '').strip().upper())
+        if rot: m.append((2, 'rótulo de alimentación tomado como pieza'))
+        elif x.get('t') == 'c' and nombre_ilegible(x.get('n')): m.append((2, 'nombre que no se lee'))
+        if x.get('t') == 'c' and amperaje(x): m.append((2, 'pin que es amperaje de fusible'))
+        elif x.get('t') == 'c' and not x.get('i') and not rot: m.append((1, 'sin pin'))
+        elif x.get('t') == 'c' and x.get('i') and not PIN.match(x['i']): m.append((2, 'pin imposible'))
         if x.get('t') == 'c' and x.get('n') and len(re.findall(r'(?:^|\s)\d{1,3}(?=\s|$)', x['n'])) >= 4: m.append((1, 'nombre con texto de más'))
         if x.get('t') == 's' and not x.get('a'): m.append((1, 'sigue sin destino'))
     if not any(x.get('t') == 'c' for x in e): m.append((1, 'ninguna punta en componente'))

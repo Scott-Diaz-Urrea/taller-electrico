@@ -8,7 +8,7 @@ set LOG=manuales\publicar.log
 echo ==== %date% %time% > %LOG%
 git fetch origin >> %LOG% 2>&1
 git checkout -B feat/diagramas-lemon >> %LOG% 2>&1
-git add CLAUDE.md app.css sw.js conocimiento js vendor/pdfjs herramientas/conexiones_pdf.py herramientas/despues-del-extractor.py herramientas/ordenar-lemon.py herramientas/ordenar-todo.bat herramientas/ordenar-chile.bat herramientas/rellenar-sin-diagramas.py herramientas/validar_conexiones.py herramientas/subir-onedrive.ps1 herramientas/subir-onedrive.bat herramientas/finalizar-carpeta.bat herramientas/publicar-app.bat >> %LOG% 2>&1
+git add CLAUDE.md app.css sw.js conocimiento js datos/catalogo.json vendor/pdfjs herramientas/conexiones_pdf.py herramientas/despues-del-extractor.py herramientas/ordenar-lemon.py herramientas/ordenar-todo.bat herramientas/ordenar-chile.bat herramientas/rellenar-sin-diagramas.py herramientas/validar_conexiones.py herramientas/subir-onedrive.ps1 herramientas/subir-onedrive.bat herramientas/finalizar-carpeta.bat herramientas/publicar-app.bat >> %LOG% 2>&1
 git commit -m "Mejoras de la app del taller (%date%)" >> %LOG% 2>&1
 git push -u origin feat/diagramas-lemon >> %LOG% 2>&1
 rem Publica: lleva la rama a main en GitHub (solo si es un avance directo, sin pisar nada).

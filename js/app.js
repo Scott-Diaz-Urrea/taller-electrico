@@ -1202,7 +1202,9 @@ function noEncontrado(msg) {
 let carpetaLista = false;
 function tarjetaCarpeta(compacta) {
   const c = carpeta;
-  if (c.estado === 'no-soportado') return compacta ? '' : `<div class="tarjeta"><h3>Carpeta de diagramas</h3><p class="sub">Para leer los diagramas directo desde una carpeta del computador, abre la app en Chrome o Edge en un computador. Aquí puedes importarlos a Guardados.</p></div>`;
+  // Teléfono (sin acceso a carpetas): se abre el año del auto desde la app de archivos, que muestra OneDrive
+  // (pedido del usuario 2026-12-20: la misma carpeta compartida, sin servidor ni registro en Microsoft).
+  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Abre el año del auto desde la carpeta compartida: <b>OneDrive › Diagramas taller › marca › modelo › año</b>. Queda guardado en este teléfono para la próxima vez.</p><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" accept=".json,application/json,application/octet-stream,text/plain" data-abrir-auto hidden></label></div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
   if (c.estado === 'ok') return compacta ? '' : `<div class="tarjeta carpeta-ok"><h3>Carpeta de diagramas: ${esc(c.nombre)}</h3><p class="sub">${c.n.toLocaleString('es-CL')} diagramas de ${c.autos.toLocaleString('es-CL')} autos, leídos desde este computador.</p><div class="botones"><button type="button" class="boton claro" data-carpeta="elegir">Cambiar carpeta</button></div></div>`;
   if (c.estado === 'permiso') return `<div class="aviso carpeta-permiso"><b>Diagramas en la carpeta "${esc(c.nombre)}".</b> El navegador pide permiso cada vez que se abre la app. <button type="button" class="boton acento" data-carpeta="permitir">Permitir acceso</button></div>`;
   if (c.estado === 'sin-indice') return `<div class="aviso rojo">La carpeta "${esc(c.nombre)}" no tiene el archivo indice.json. Elige la carpeta lemon-ordenado que se armó con herramientas\\ordenar-todo.bat. <button type="button" class="boton claro" data-carpeta="elegir">Elegir otra carpeta</button></div>`;
@@ -1214,6 +1216,27 @@ document.addEventListener('click', async ev => {
   try { await (b.dataset.carpeta === 'permitir' ? permitirCarpeta() : elegirCarpeta()); }
   catch (e) { if (e?.name !== 'AbortError') alert('No se pudo abrir la carpeta: ' + e.message); }
   ruta();
+});
+
+document.addEventListener('change', async ev => {
+  const campo = ev.target.closest('[data-abrir-auto]'); if (!campo) return;
+  const f = campo.files[0], estado = document.querySelector('[data-abrir-estado]'); if (!f) return;
+  const decir = t => { if (estado) estado.textContent = t; };
+  if (f.size > 150e6 && !confirm(`Este año pesa ${Math.round(f.size / 1e6)} MB. En algunos teléfonos puede tardar o no alcanzar la memoria. ¿Abrirlo igual?`)) { campo.value = ''; return; }
+  try {
+    decir(`Abriendo ${f.name} (${Math.round(f.size / 1e6)} MB)…`);
+    let d; try { d = JSON.parse(await f.text()); } catch { throw new Error('no es un archivo de diagramas de esta app (elige un archivo año.json de la carpeta Diagramas taller).'); }
+    if (!Array.isArray(d?.diagramas) || !d.diagramas.length) throw new Error('el archivo no trae diagramas.');
+    decir('Guardando en este teléfono…');
+    await importarDiagramas(d);
+    decir('');
+    location.hash = '#/m/' + slug(d.diagramas[0]) + '/diagramas';
+    ruta();
+  } catch (e) {
+    decir('');
+    alert(/quota|espacio|QuotaExceeded/i.test(String(e?.name) + String(e?.message)) ? 'El teléfono no tiene espacio para guardar este auto. Borra en Guardados los autos que ya no uses.' : 'No se pudo abrir: ' + e.message);
+  }
+  campo.value = '';
 });
 
 // ---------- rutas ----------

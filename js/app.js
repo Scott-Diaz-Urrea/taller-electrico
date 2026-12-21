@@ -137,7 +137,7 @@ const banda = ({ volver, titulo, sub = '', abajo = '' }) => `<header class="band
 function bandaAuto(m, ver) {
   recordarAuto(m);
   const PEST = { ficha: 'Ficha', fusibles: 'Fusibles', falla: 'Diagnóstico', diagramas: 'Diagramas' };
-  return `<header class="banda con-pestanas"><div class="migas"><a href="#/">‹ Vehículos</a></div><h1 class="con-logo">${monograma(m.marca)}<span>${esc(m.marca + ' ' + m.modelo)}</span></h1><p class="sub">${esc(resumenAuto(m))}</p>
+  return `<header class="banda con-pestanas"><div class="migas"><a href="#/">‹ Vehículos</a></div><h1 class="con-logo">${monograma(m.marca)}<span>${esc(m.marca + ' ' + m.modelo)}</span></h1><p class="sub">${esc([rangoAnios(m), resumenAuto(m)].filter(Boolean).join(' · '))}</p>
     <nav class="pestanas-auto" aria-label="Secciones del vehículo">${Object.entries(PEST).map(([k, t]) => `<a href="#/m/${slug(m)}/${k}" class="${k === ver ? 'si' : ''}" ${k === ver ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
 }
 const subtitulo = (href, texto, titulo) => `<div class="migas"><a href="${href}">‹ ${texto}</a></div><h2 class="grande-2">${titulo}</h2>`;
@@ -265,6 +265,15 @@ function recordarAuto(m) {
 // ---------- vistas ----------
 let busquedaInicio = '';
 
+// Guía breve para quien abre la app por primera vez; se cierra una vez y no vuelve.
+const CLAVE_BIENVENIDA = 'taller_bienvenida_v1';
+function bienvenida() {
+  try { if (localStorage.getItem(CLAVE_BIENVENIDA)) return ''; } catch { return ''; }
+  const paso = (n, t, d) => `<li><b class="num">${n}</b><span><b>${t}</b><small>${d}</small></span></li>`;
+  return `<section class="tarjeta bienvenida" id="bienvenida"><h2 class="sin-margen">Cómo se usa</h2>
+    <ol class="pasos-inicio">${paso(1, 'Busca el vehículo', 'Escribe el modelo, la patente del cliente o el VIN, o fotografía la ficha.')}${paso(2, 'Diagnostica', 'Escribe el código del escáner o elige el sistema que falla y sigue las pruebas con el tester.')}${paso(3, 'Abre el diagrama', 'Elige el año, la versión y el sistema. Los fusibles y la ficha técnica están en el mismo vehículo.')}</ol>
+    <div class="botones"><button type="button" class="boton" id="cerrar-bienvenida">Entendido</button></div></section>`;
+}
 function vistaInicio() {
   const MODELOS = todos(), ult = recientes();
   app.innerHTML = `
@@ -280,6 +289,7 @@ function vistaInicio() {
     ${tarjetaInicioCarpeta()}
     <div id="res"></div>
     <div id="accesos">
+      ${bienvenida()}
       ${ult.length ? `<h2 class="sin-margen">Últimos vehículos</h2><div class="recientes">${ult.map(m => `<section class="auto"><a class="auto-nombre" href="#/m/${slug(m)}">${monograma(m.marca)}<b>${esc(m.marca + ' ' + m.modelo)}</b><small>${esc(resumenAuto(m))}</small></a>
         <div class="auto-ir">${[['fusibles', 'Fusibles'], ['falla', 'Diagnóstico'], ['diagramas', 'Diagramas']].map(([k, t]) => `<a href="#/m/${slug(m)}/${k}">${t}</a>`).join('')}</div></section>`).join('')}</div>` : ''}
       <h2 ${ult.length ? '' : 'class="sin-margen"'}>Por marca</h2>
@@ -288,6 +298,7 @@ function vistaInicio() {
     <details class="desplegable" id="pegar"><summary>Dónde está el VIN o pegar el texto de la ficha</summary>
       <p>El VIN figura en el padrón, en la base del parabrisas (lado del conductor) y en la etiqueta del marco de la puerta.</p>
       <label class="campo">Texto de la ficha<textarea id="texto-ficha" rows="4" placeholder="Marca: HYUNDAI&#10;Modelo: ACCENT RB GL CRDI 1.6&#10;Año: 2020&#10;N° Chasis/VIN: …"></textarea></label></details>`;
+  document.getElementById('cerrar-bienvenida')?.addEventListener('click', () => { try { localStorage.setItem(CLAVE_BIENVENIDA, '1'); } catch { /* sin almacenamiento */ } document.getElementById('bienvenida').remove(); q.focus(); });
   document.getElementById('por-marca').addEventListener('click', ev => {
     const b = ev.target.closest('[data-marca-lista]'); if (!b) return;
     q.value = b.dataset.marcaLista; pintar(); window.scrollTo(0, 0);
@@ -552,6 +563,14 @@ function resumenAuto(m) {
   return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : enCatalogo(m) ? `${enCatalogo(m).n.toLocaleString('es-CL')} diagramas en OneDrive` : ''].filter(Boolean).join(' · ');
 }
 
+// Años con diagramas (guardados o en la carpeta de OneDrive), como rango: "2012 a 2024".
+function rangoAnios(m) {
+  const a = [...new Set([...aniosAbiertos(diagramasDe(m)), ...Object.keys(enCatalogo(m)?.anios || {}).map(Number)])].filter(Boolean).sort((x, y) => x - y);
+  return !a.length ? '' : a.length === 1 ? `Año ${a[0]}` : `Años ${a[0]} a ${a[a.length - 1]}`;
+}
+// Lo que más se consulta al recibir un auto: sin partida, batería o carga, y el código del escáner.
+const accesosAuto = m => `<div class="grandes tres">${grande(`#/c/partida?auto=${slug(m)}`, 'partida', 'No arranca', 'Motor de partida, relé y contacto')}${grande(`#/c/carga?auto=${slug(m)}`, 'carga', 'Batería o carga', 'Alternador y batería con el tester')}${grande(`#/codigos?auto=${slug(m)}`, 'codigo', 'Código del escáner', 'Significado y qué revisar')}</div>`;
+
 // Ficha del vehículo: cada pestaña muestra solo lo suyo.
 function vistaModelo(s, sub, qs = new URLSearchParams()) {
   const m = todos().find(x => slug(x) === s);
@@ -573,7 +592,7 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); const otra = otraGeneracion(t, anios); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}${otra ? ' <small class="nivel verificar">otra generación</small>' : ''}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
       : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : fusDiag.length ? 'No hay tabla de fusibles del manual del propietario. Usa la hoja del manual de abajo y confírmala con la tapa de la caja.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
       <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`) + fusManual(),
-    ficha: () => '<div id="ficha-auto"></div>',
+    ficha: () => accesosAuto(m) + '<div id="ficha-auto"></div>',
     falla: () => `<div class="grandes">${grande('#/codigos?auto=' + slug(m), 'codigo', 'Buscar un código del escáner', 'Significado y qué revisar', 'principal')}</div>
       ${circuitos.length ? `<h2 class="grande-2">Circuitos de este vehículo</h2>
       <div class="lista dos">${circuitos.map(c => itemLevantado(c, true)).join('')}</div>

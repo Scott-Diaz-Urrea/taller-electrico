@@ -133,6 +133,14 @@ label.boton:focus-within { outline: 2px solid var(--azul); outline-offset: 2px; 
 .item:hover::after, .grande:hover::after { border-color: var(--marca); }
 @media (min-width: 640px) { .lista.dos, .grandes.dos { grid-template-columns: 1fr 1fr; } .lista.dos > :last-child:nth-child(odd), .grandes.dos > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 .grande.principal { box-shadow: inset 3px 0 0 var(--marca); }
+@media (min-width: 640px) { .grandes.tres { grid-template-columns: repeat(3, 1fr); } }
+.bienvenida { border-top: 3px solid var(--marca); }
+ol.pasos-inicio { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; gap: 12px; }
+ol.pasos-inicio li { display: flex; gap: 12px; align-items: flex-start; }
+ol.pasos-inicio .num { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--negro); color: var(--amarillo); font: 700 .95rem/1 var(--tit); }
+ol.pasos-inicio b:not(.num) { display: block; font: 600 1.02rem/1.25 var(--tit); }
+ol.pasos-inicio small { display: block; color: var(--suave); font-size: .9rem; line-height: 1.4; }
+@media (min-width: 900px) { ol.pasos-inicio { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
 .grandes.numeros { grid-template-columns: repeat(6, 1fr); max-width: 520px; }
 .grandes.numeros .grande { justify-content: center; text-align: center; padding: 10px 4px; } .grandes.numeros .grande::after { display: none; }
 .tarjeta .lista { margin: 12px 0 0; }

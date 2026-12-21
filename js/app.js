@@ -224,6 +224,7 @@ function vistaInicio() {
         <label class="boton amarillo">${ic('camara')} Fotografiar la ficha<input type="file" data-foto accept="image/*"></label>
       </div></header>
     <p id="foto-estado" role="status"></p>
+    ${tarjetaInicioCarpeta()}
     <div id="res"></div>
     <div id="accesos">
       ${ult.length ? `<h2 class="sin-margen">Últimos vehículos</h2><div class="recientes">${ult.map(m => `<section class="auto"><a class="auto-nombre" href="#/m/${slug(m)}"><b>${esc(m.marca + ' ' + m.modelo)}</b><small>${esc(resumenAuto(m))}</small></a>
@@ -1225,6 +1226,14 @@ function noEncontrado(msg) {
 
 // ---------- carpeta de diagramas del equipo (js/carpeta.js) ----------
 let carpetaLista = false;
+// Pantalla inicial: en el computador se conecta UNA vez la carpeta "Diagramas taller" de OneDrive y la app
+// reparte sola los diagramas en cada marca, modelo y año usando su indice.json (pedido del usuario 2026-12-20).
+function tarjetaInicioCarpeta() {
+  const c = carpeta;
+  if (c.estado === 'ok' || c.estado === 'no-soportado') return '';
+  if (c.estado === 'permiso') return tarjetaCarpeta(true);
+  return `<div class="tarjeta"><h3>Conecta la carpeta de OneDrive</h3><p class="sub">Toca el botón y elige <b>OneDrive › Diagramas taller</b>. Se hace una sola vez en este computador: la app reparte sola los diagramas en cada marca, modelo y año, y los lee directo desde OneDrive.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de OneDrive</button></div>${c.estado === 'sin-indice' ? `<p class="fuente">La carpeta "${esc(c.nombre)}" no es la correcta: elige <b>Diagramas taller</b> (la que tiene el archivo indice.json).</p>` : ''}</div>`;
+}
 function tarjetaCarpeta(compacta) {
   const c = carpeta;
   // Teléfono (sin acceso a carpetas): se abre el año del auto desde la app de archivos, que muestra OneDrive

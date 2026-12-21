@@ -5,7 +5,7 @@
 export function crearHoja(cont, url, alt, capa = null) {
   cont.innerHTML = `<div class="hoja-foto" tabindex="0" role="img"><img alt="" draggable="false">
     <div class="visor-zoom"><button type="button" data-z="1.4" aria-label="Acercar">+</button><button type="button" data-z="0.714" aria-label="Alejar">−</button>
-    <button type="button" data-ver aria-label="Ver la hoja completa" title="Ver completa">⤢</button><button type="button" data-girar aria-label="Girar" title="Girar">↻</button></div></div>`;
+    <button type="button" data-ver aria-label="Ver la hoja completa" title="Ver completa">⤢</button><button type="button" data-girar aria-label="Girar" title="Girar">↻</button><button type="button" data-completa aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div>`;
   const caja = cont.firstElementChild, img = caja.querySelector('img');
   if (capa) { capa.classList.add('capa-hoja'); img.after(capa); }
   caja.setAttribute('aria-label', alt);
@@ -25,6 +25,17 @@ export function crearHoja(cont, url, alt, capa = null) {
     v.base = Math.min(r.width / (gir ? img.naturalHeight : img.naturalWidth), r.height / (gir ? img.naturalWidth : img.naturalHeight));
     aplicar();
   };
+  // Pantalla completa: en Android y computador usa la del navegador; en iPhone (no la permite para
+  // una hoja) la hoja tapa toda la pantalla con CSS. Se sale con el mismo botón, Esc o "atrás".
+  const completa = si => {
+    caja.classList.toggle('pantalla-completa', si); document.body.classList.toggle('con-hoja-completa', si);
+    const b = caja.querySelector('[data-completa]'); b.textContent = si ? '✕' : '⛶'; b.setAttribute('aria-label', si ? 'Salir de pantalla completa' : 'Pantalla completa');
+    try { if (si && caja.requestFullscreen && !document.fullscreenElement) caja.requestFullscreen().catch(() => {}); else if (!si && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* sin API */ }
+    v.s = 1; v.x = v.y = 0; requestAnimationFrame(ajustar);
+  };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && caja.classList.contains('pantalla-completa')) completa(false); });
+  caja.addEventListener('keydown', e => { if (e.key === 'Escape' && caja.classList.contains('pantalla-completa')) completa(false); });
+  window.addEventListener('hashchange', () => { if (caja.classList.contains('pantalla-completa')) completa(false); }, { once: true });
   const zoom = (f, px, py) => { // px,py: punto fijo respecto del centro
     const s = Math.min(12, Math.max(1, v.s * f)), k = s / v.s;
     v.x = px - (px - v.x) * k; v.y = py - (py - v.y) * k; v.s = s; aplicar();
@@ -34,6 +45,7 @@ export function crearHoja(cont, url, alt, capa = null) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.z) zoom(+b.dataset.z, 0, 0);
     else if ('girar' in b.dataset) { v.g = (v.g + 90) % 360; v.s = 1; v.x = v.y = 0; ajustar(); }
+    else if ('completa' in b.dataset) completa(!caja.classList.contains('pantalla-completa'));
     else { v.s = 1; v.x = v.y = 0; aplicar(); }
   });
   caja.addEventListener('wheel', e => {

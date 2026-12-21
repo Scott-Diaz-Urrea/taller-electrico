@@ -58,6 +58,15 @@ const SEGMENTOS = { propio: 'Agregados en el taller', pasajeros: 'Autos de pasaj
 
 // Íconos de línea propios (SVG), para no depender de cómo cada sistema dibuja los emoji.
 const ICONO = {
+  abs: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2"/>',
+  airbag: '<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3M9 14h6"/>',
+  aire: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>',
+  red: '<circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h5M12 12l5-5M12 12l5 5"/>',
+  audio: '<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+  candado: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  masa: '<path d="M12 3v9M5 12h14M7.5 15.5h9M10 19h4"/>',
+  motor: '<path d="M4 10h3l2-3h6v3h3l2 2v5h-2v2H7l-3-3z"/><path d="M10 7V5h4"/>',
+  limpia: '<path d="M3 18a9 9 0 0 1 18 0M12 18 6 9"/><circle cx="12" cy="18" r="1.2"/>',
   rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   esquema: '<path d="M4 6h5v4H4zM15 14h5v4h-5zM9 8h4v8h2M6.5 10v6"/><circle cx="6.5" cy="17.5" r="1.5"/>',
   libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/>',
@@ -87,6 +96,29 @@ const ICONO = {
   codigo: '<path d="M4 7h16l-2 10H6zM8 10.5h.01M11 10.5h.01M14 10.5h.01M17 10.5h-.5M9.500 13.700h.01M12 13.700h.01M14.500 13.700h.01"/>',
   camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
+// Ícono y color por familia de sistema, para reconocer la hoja sin leer (energía rojo, motor naranja,
+// luces amarillo, clima azul, seguridad morado, carrocería verde, redes e instrumentos gris).
+const FAMILIAS = [
+  [/partida|arranque|carga|bateri|distribuci|fusible|masa|tierra|alimentaci/, '#c62828', t => /masa|tierra/.test(t) ? 'masa' : /fusible|distribuci/.test(t) ? 'fusible' : /carga/.test(t) ? 'carga' : 'partida'],
+  [/motor|inyecci|encendido|ecu|ecm|pcm|computador|combustible|transmisi|caja|cambio|acelerador|emision/, '#c77700', t => /inyec|combust/.test(t) ? 'inyectores' : 'motor'],
+  [/luz|luces|faro|foco|ilumina|intermitent|direccional|retroceso|freno de estac|stop|neblin/, '#a68b00', t => /intermitent|direccional/.test(t) ? 'intermitentes' : /retroceso/.test(t) ? 'retroceso' : 'faros'],
+  [/aire|clima|calefac|ventilador|enfriamiento|refrigera/, '#1d5b94', t => /ventilador|enfriamiento|refrigera/.test(t) ? 'electroventilador' : 'aire'],
+  [/abs|freno|airbag|srs|sujeci|alarma|inmoviliz|antirrobo|tracci|estabilidad|bolsa/, '#6a1b9a', t => /airbag|srs|sujeci|bolsa/.test(t) ? 'airbag' : /alarma|inmoviliz|antirrobo/.test(t) ? 'candado' : 'abs'],
+  [/alzavidrio|ventana|vidrio|cierre|puerta|espejo|limpia|lava|bocina|claxon|asiento|techo|maleta|portal|carrocer|bcm/, '#1f6f36', t => /alzavidrio|ventana|vidrio/.test(t) ? 'alzavidrios' : /limpia|lava/.test(t) ? 'limpia' : /bocina|claxon/.test(t) ? 'bocina' : /cierre|puerta/.test(t) ? 'candado' : 'auto'],
+  [/red|can\b|datos|comunicaci|tablero|instrumento|testigo|audio|radio|navega|camara|parlante/, '#37474f', t => /audio|radio|parlante/.test(t) ? 'audio' : /tablero|instrumento|testigo/.test(t) ? 'medidor' : 'red'],
+];
+function visualSistema(texto) {
+  const t = norm(texto || '');
+  for (const [re, color, icono] of FAMILIAS) if (re.test(t)) return { color, icono: icono(t) };
+  return { color: '#5a5a55', icono: 'manual' };
+}
+// Insignia con las iniciales de la marca (no se usan logos de las marcas: son marcas registradas).
+const COLORES_MARCA = ['#9f0102', '#1d5b94', '#1f6f36', '#6a1b9a', '#c77700', '#37474f', '#00796b', '#5d4037'];
+function monograma(marca) {
+  const p = String(marca || '').split(/[\s/-]+/).filter(Boolean), ini = (p.length > 1 && p[1].length > 1 ? p[0][0] + p[1][0] : (p[0] || '?').slice(0, 2)).toUpperCase();
+  const n = [...String(marca)].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return `<span class="monograma" style="--m:${COLORES_MARCA[n % COLORES_MARCA.length]}" aria-hidden="true">${esc(ini)}</span>`;
+}
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONO[n] || ''}</g></svg>`;
 const itemCircuito = (c, href, det) => `<a class="item" href="${href}">${ic(ICONO[c.id] ? c.id : 'esquema')}<div class="txt"><div class="tit">${esc(c.nombre)}</div><div class="det">${esc(det)}</div></div></a>`;
 // Botón grande: una acción por fila, con el mismo aspecto en toda la app.
@@ -220,7 +252,7 @@ function recientes() {
   try { const l = JSON.parse(localStorage.getItem(CLAVE_RECIENTES) || '[]'); return (Array.isArray(l) ? l : []).map(x => todos().find(m => slug(m) === x)).filter(Boolean); } catch { return []; }
 }
 function recordarAuto(m) {
-  try { localStorage.setItem(CLAVE_RECIENTES, JSON.stringify([slug(m), ...recientes().map(slug).filter(x => x !== slug(m))].slice(0, 4))); } catch { /* sin espacio: no es grave */ }
+  try { localStorage.setItem(CLAVE_RECIENTES, JSON.stringify([slug(m), ...recientes().map(slug).filter(x => x !== slug(m))].slice(0, 6))); } catch { /* sin espacio: no es grave */ }
 }
 
 // ---------- vistas ----------
@@ -241,10 +273,10 @@ function vistaInicio() {
     ${tarjetaInicioCarpeta()}
     <div id="res"></div>
     <div id="accesos">
-      ${ult.length ? `<h2 class="sin-margen">Últimos vehículos</h2><div class="recientes">${ult.map(m => `<section class="auto"><a class="auto-nombre" href="#/m/${slug(m)}"><b>${esc(m.marca + ' ' + m.modelo)}</b><small>${esc(resumenAuto(m))}</small></a>
+      ${ult.length ? `<h2 class="sin-margen">Últimos vehículos</h2><div class="recientes">${ult.map(m => `<section class="auto"><a class="auto-nombre" href="#/m/${slug(m)}">${monograma(m.marca)}<b>${esc(m.marca + ' ' + m.modelo)}</b><small>${esc(resumenAuto(m))}</small></a>
         <div class="auto-ir">${[['fusibles', 'Fusibles'], ['falla', 'Diagnóstico'], ['diagramas', 'Diagramas']].map(([k, t]) => `<a href="#/m/${slug(m)}/${k}">${t}</a>`).join('')}</div></section>`).join('')}</div>` : ''}
       <h2 ${ult.length ? '' : 'class="sin-margen"'}>Por marca</h2>
-      <div class="marcas" id="por-marca">${[...new Set(MODELOS.map(m => m.marca))].sort((a, b) => a.localeCompare(b)).map(x => `<button type="button" data-marca-lista="${esc(x)}">${esc(x)} <small>${MODELOS.filter(m => m.marca === x).length}</small></button>`).join('')}</div>
+      <div class="marcas" id="por-marca">${[...new Set(MODELOS.map(m => m.marca))].sort((a, b) => a.localeCompare(b)).map(x => `<button type="button" data-marca-lista="${esc(x)}">${monograma(x)}<span class="marca-nombre">${esc(x)}</span> <small>${MODELOS.filter(m => m.marca === x).length}</small></button>`).join('')}</div>
     </div>
     <details class="desplegable" id="pegar"><summary>Dónde está el VIN o pegar el texto de la ficha</summary>
       <p>El VIN figura en el padrón, en la base del parabrisas (lado del conductor) y en la etiqueta del marco de la puerta.</p>
@@ -607,7 +639,7 @@ function diagramasPorVersion(m, subidos, circuitos, qs) {
     <div class="version"><div><h2>${esc(m.modelo)} ${esc(anio)}${k ? ' · ' + esc(sinModelo(k, m.modelo)) : ''}</h2>
       <p class="fuente">${esc([d0.motor && `Motor ${d0.motor}`, d0.traccion, d0.carroceria, d0.transmision && `Caja ${d0.transmision.toLowerCase()}`].filter(Boolean).join(' · ') || 'Elige el sistema que falla.')}</p></div></div>
     <div class="filtros"><input class="buscador" id="qs" type="search" placeholder="¿Qué sistema? Ej: luces, arranque, ABS" autocomplete="off" aria-label="Buscar sistema"></div>
-    <div class="grandes dos sistemas">${sist.map(d => `<a class="grande" href="#/diag/${esc(d.id)}" data-sis="${esc(norm((d.sistema || '') + ' ' + d.titulo))}">${ic(LEER.test(d.titulo) ? 'libro' : 'manual')}<span><b>${esc(d.sistema && !LEER.test(d.titulo) ? d.sistema : d.titulo)}</b>${d.archivos.length > 1 ? `<small>${d.archivos.length} archivos</small>` : ''}</span></a>`).join('')}</div>
+    <div class="grandes dos sistemas">${sist.map(d => `<a class="grande sis" style="--c:${LEER.test(d.titulo) ? '#5a5a55' : visualSistema((d.sistema || '') + ' ' + d.titulo).color}" href="#/diag/${esc(d.id)}" data-sis="${esc(norm((d.sistema || '') + ' ' + d.titulo))}">${ic(LEER.test(d.titulo) ? 'libro' : visualSistema((d.sistema || '') + ' ' + d.titulo).icono)}<span><b>${esc(d.sistema && !LEER.test(d.titulo) ? d.sistema : d.titulo)}</b>${d.archivos.length > 1 ? `<small>${d.archivos.length} archivos</small>` : ''}</span></a>`).join('')}</div>
     <p class="sub" data-nada hidden>No hay un sistema con ese nombre. Prueba con otra palabra o revisa "Distribución de corriente".</p>${pie}`;
 }
 // Desde un diagrama se vuelve a la grilla de sistemas de su mismo año y versión.
@@ -939,7 +971,7 @@ function seccionEnAuto(m, hoja, palabra, titulo, texto) {
   pintarGrupoCables = ds => ds.map(d => ({ d, cables: cablesDe(d) })).filter(g => g.cables.length).map(g => `<p class="fuente"><a href="#/diag/${esc(g.d.id)}">${esc(g.d.titulo)} ›</a></p><div class="lista">${g.cables.slice(0, 40).map(x => `<div class="item cx-item"><div class="txt"><div class="tit">${colorCable(x.c, esc)}${x.k ? ` <span class="chip">${esc(x.k)}</span>` : ''}</div>${(x.e || []).map(e => `<div class="det">${esc(textoExtremo(e))}</div>`).join('')}<div class="det">Página ${x.p} · <a href="#/diag/${esc(g.d.id)}?cable=${g.d.conexiones.cables.indexOf(x)}">Ver en la hoja ›</a></div></div></div>`).join('')}</div>`).join('') || '<p class="sub">Este año y versión no tiene cables de este sistema en el dibujo.</p>';
   gruposCables = grupos;
   return `<h2>${esc(titulo)}</h2>
-    <p class="sub">${esc(texto)} Elige el año y la versión. Confírmalo en la hoja antes de medir.</p>
+    <p class="sub">Elige el año y la versión. Cada cable tiene <b>Ver en la hoja ›</b>.</p><details class="como"><summary>¿Qué es esto?</summary><p class="fuente">${esc(texto)} Confírmalo en la hoja antes de medir.</p></details>
     ${ks.slice(0, 40).map(k => { const ds = grupos.get(k), listos = ds.every(d => d.conexiones);
       return `<details class="tarjeta" data-grupo-cx="${esc(k)}" ${ks.length === 1 && listos ? 'open' : ''}><summary>${esc(k)}${listos ? ' · ' + ds.reduce((n, d) => n + cablesDe(d).length, 0) + ' cables' : ''}</summary>
       <div data-cx-cuerpo>${listos ? pintarGrupoCables(ds) : '<p class="sub">Leyendo los cables desde la carpeta…</p>'}</div></details>`; }).join('')}${ks.length > 40 ? `<p class="fuente">Hay ${ks.length} versiones; se muestran las 40 más nuevas.</p>` : ''}`;
@@ -1040,7 +1072,7 @@ function itemLevantado(c, sinAuto) {
 }
 function itemDiagrama(d, sinAuto) {
   const n = d.archivos.length;
-  return `<a class="item" href="#/diag/${esc(d.id)}">${ic('manual')}<div class="txt"><div class="tit">${esc(d.titulo)}</div><div class="det">${esc([sinAuto ? '' : `${d.marca} ${d.modelo}`, d.anios, textoVersion(d) || claveVersion(d), `${n} ${n === 1 ? 'archivo' : 'archivos'}`, fecha(d.modificado)].filter(Boolean).join(' · '))}</div></div></a>`;
+  return `<a class="item sis" style="--c:${visualSistema((d.sistema || '') + ' ' + d.titulo).color}" href="#/diag/${esc(d.id)}">${ic(visualSistema((d.sistema || '') + ' ' + d.titulo).icono)}<div class="txt"><div class="tit">${esc(d.titulo)}</div><div class="det">${esc([sinAuto ? '' : `${d.marca} ${d.modelo}`, d.anios, textoVersion(d) || claveVersion(d), `${n} ${n === 1 ? 'archivo' : 'archivos'}`, fecha(d.modificado)].filter(Boolean).join(' · '))}</div></div></a>`;
 }
 function descargar(nombre, texto) {
   const a = document.createElement('a');
@@ -1270,17 +1302,17 @@ function tarjetaInicioCarpeta() {
   const c = carpeta;
   if (c.estado === 'ok' || c.estado === 'no-soportado') return '';
   if (c.estado === 'permiso') return tarjetaCarpeta(true);
-  return `<div class="tarjeta"><h3>Conecta la carpeta de OneDrive</h3><p class="sub">Toca el botón y elige <b>OneDrive › Diagramas taller</b>. Se hace una sola vez en este computador: la app reparte sola los diagramas en cada marca, modelo y año, y los lee directo desde OneDrive.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de OneDrive</button></div>${c.estado === 'sin-indice' ? `<p class="fuente">La carpeta "${esc(c.nombre)}" no es la correcta: elige <b>Diagramas taller</b> (la que tiene el archivo indice.json).</p>` : ''}</div>`;
+  return `<div class="tarjeta"><h3>Conecta la carpeta de OneDrive</h3><p class="sub">Elige <b>OneDrive › Diagramas taller</b> una sola vez y la app reparte sola los diagramas en cada auto.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de OneDrive</button></div>${c.estado === 'sin-indice' ? `<p class="fuente">La carpeta "${esc(c.nombre)}" no es la correcta: elige <b>Diagramas taller</b> (la que tiene el archivo indice.json).</p>` : ''}</div>`;
 }
 function tarjetaCarpeta(compacta) {
   const c = carpeta;
   // Teléfono (sin acceso a carpetas): se abre el año del auto desde la app de archivos, que muestra OneDrive
   // (pedido del usuario 2026-12-20: la misma carpeta compartida, sin servidor ni registro en Microsoft).
-  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Abre el año del auto desde la carpeta compartida: <b>OneDrive › Diagramas taller › marca › modelo › año</b>. Se ve aquí mismo, con el diagrama interactivo, sin guardarlo en el teléfono.</p><details class="ayuda-onedrive"><summary>¿No aparece OneDrive al elegir?</summary><p class="fuente"><b>Android:</b> toca <b>Archivos</b>, abre el menú ☰ de la izquierda y elige <b>OneDrive</b>. <b>iPhone:</b> toca <b>Elegir archivo</b> → <b>Explorar</b> → ⋯ → <b>Editar</b> y activa OneDrive. En ambos debe estar instalada la app de OneDrive con la sesión iniciada; en iPhone, si OneDrive tiene <i>código de acceso</i> activado, el iPhone no lo muestra (desactívalo en OneDrive › Configuración). Otra forma: en la app de OneDrive, en el archivo del año, ⋯ → Descargar / Guardar en Archivos, y elígelo desde aquí.</p></details><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label>${autoAbierto ? `<button type="button" class="boton claro" data-guardar-auto>Guardar ${esc(autoAbierto.nombre)} en este teléfono</button>` : ''}</div>${autoAbierto ? `<p class="fuente">${esc(autoAbierto.nombre)} está abierto sin guardar. Si este auto vuelve seguido, guárdalo (${autoAbierto.mb} MB): la próxima vez se abre desde Vehículos sin buscarlo en OneDrive.</p>` : ''}${(() => { const l = abiertos().filter(a => !autoAbierto || a.nombre !== autoAbierto.nombre); return l.length ? `<details class="ayuda-onedrive"><summary>Últimos autos abiertos en este teléfono</summary><ul class="fuente">${l.map(a => `<li><b>${esc(a.nombre)}</b> · ${esc(a.donde)}</li>`).join('')}</ul></details>` : ''; })()}<p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
+  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Elige el año en <b>OneDrive › Diagramas taller › marca › modelo</b>.</p><details class="como"><summary>¿Cómo funciona?</summary><p class="fuente">El diagrama se ve aquí mismo, interactivo, sin guardarse en el teléfono. Si el auto vuelve seguido, guárdalo y se abre sin buscarlo.</p></details><details class="ayuda-onedrive"><summary>¿No aparece OneDrive al elegir?</summary><p class="fuente"><b>Android:</b> toca <b>Archivos</b>, abre el menú ☰ de la izquierda y elige <b>OneDrive</b>. <b>iPhone:</b> toca <b>Elegir archivo</b> → <b>Explorar</b> → ⋯ → <b>Editar</b> y activa OneDrive. En ambos debe estar instalada la app de OneDrive con la sesión iniciada; en iPhone, si OneDrive tiene <i>código de acceso</i> activado, el iPhone no lo muestra (desactívalo en OneDrive › Configuración). Otra forma: en la app de OneDrive, en el archivo del año, ⋯ → Descargar / Guardar en Archivos, y elígelo desde aquí.</p></details><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label>${autoAbierto ? `<button type="button" class="boton claro" data-guardar-auto>Guardar ${esc(autoAbierto.nombre)} en este teléfono</button>` : ''}</div>${autoAbierto ? `<p class="fuente">${esc(autoAbierto.nombre)} abierto sin guardar (${autoAbierto.mb} MB). Si vuelve seguido, guárdalo.</p>` : ''}${(() => { const l = abiertos().filter(a => !autoAbierto || a.nombre !== autoAbierto.nombre); return l.length ? `<details class="ayuda-onedrive"><summary>Últimos autos abiertos en este teléfono</summary><ul class="fuente">${l.map(a => `<li><b>${esc(a.nombre)}</b> · ${esc(a.donde)}</li>`).join('')}</ul></details>` : ''; })()}<p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
   if (c.estado === 'ok') return compacta ? '' : `<div class="tarjeta carpeta-ok"><h3>Carpeta de diagramas: ${esc(c.nombre)}</h3><p class="sub">${c.n.toLocaleString('es-CL')} diagramas de ${c.autos.toLocaleString('es-CL')} autos, leídos desde este computador.</p><div class="botones"><button type="button" class="boton claro" data-carpeta="elegir">Cambiar carpeta</button></div></div>`;
   if (c.estado === 'permiso') return `<div class="aviso carpeta-permiso"><b>Diagramas en la carpeta "${esc(c.nombre)}".</b> El navegador pide permiso cada vez que se abre la app. <button type="button" class="boton acento" data-carpeta="permitir">Permitir acceso</button><p class="fuente">Para no tocarlo cada vez: instala la app (en Chrome o Edge, menú ⋮ → <b>Instalar</b> o el ícono de instalar en la barra de direcciones) y, al permitir, elige <b>Permitir en cada visita</b>.</p></div>`;
   if (c.estado === 'sin-indice') return `<div class="aviso rojo">La carpeta "${esc(c.nombre)}" no tiene el archivo indice.json. Elige la carpeta lemon-ordenado que se armó con herramientas\\ordenar-todo.bat. <button type="button" class="boton claro" data-carpeta="elegir">Elegir otra carpeta</button></div>`;
-  if (compacta) return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Elige la carpeta <b>Diagramas taller</b> de OneDrive (una vez en este computador) o abre solo el año de este auto.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de diagramas</button><label class="boton claro">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label></div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
+  if (compacta) return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Elige la carpeta <b>Diagramas taller</b> una vez, o abre solo este año.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de diagramas</button><label class="boton claro">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label></div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
   return `<div class="tarjeta"><h3>Carpeta de diagramas</h3><p class="sub">Si te entregaron la carpeta con los diagramas (lemon-ordenado), elígela aquí: la app los lee directo desde este computador, sin copiarlos ni subirlos a internet.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de diagramas</button></div></div>`;
 }
 document.addEventListener('click', async ev => {

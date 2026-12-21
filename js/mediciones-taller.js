@@ -83,20 +83,32 @@ export function valoresTipicos(sistema) {
 // Cada uno usa un rango típico de conocimiento/mediciones.js (valor base general, no del modelo).
 const tip = id => VALORES_REFERENCIA.find(v => v.id === id) || {};
 const PUNTOS = [
-  { id: 'reposo', punto: 'Batería en reposo (bornes)', unidad: 'V', condicion: 'Todo apagado (batería conectada)', ref: 'bateria_reposo', s: ['*'] },
-  { id: 'carga', punto: 'Voltaje de carga en bornes de batería', unidad: 'V', condicion: 'Motor en ralentí', ref: 'voltaje_carga', s: ['*'] },
-  { id: 'partida', punto: 'Batería durante la partida (lo más bajo)', unidad: 'V', condicion: 'Dando partida', ref: 'voltaje_partida', s: ['*'] },
-  { id: 'masa', punto: 'Caída en masa: borne negativo a block del motor', unidad: 'V', condicion: 'Dando partida', ref: 'caida_masa', s: ['*'] },
-  { id: 'positivo', punto: 'Caída en positivo: borne + a borne 30 del motor de partida', unidad: 'V', condicion: 'Dando partida', ref: 'caida_cables_partida', s: ['partida', 'arranque', 'carga'] },
-  { id: 'parasito', punto: 'Consumo con todo apagado (módulos dormidos)', unidad: 'mA', condicion: 'Todo apagado (batería conectada)', ref: 'parasito', s: ['bateria', 'carga', 'carroceria', 'bcm', 'audio', 'radio'] },
-  { id: 'ref5', punto: 'Referencia 5 V en un sensor (TPS, MAP o APS)', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'referencia_5v', s: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', 'sensor', '*'] },
-  { id: 'ckp', punto: 'Resistencia del sensor CKP/CMP inductivo (2 cables)', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'ckp_inductivo', s: ['motor', 'ecu', 'computador', 'inyeccion', 'sensor', 'encendido'] },
-  { id: 'tps', punto: 'Señal TPS con mariposa cerrada', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'tps', s: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', '*'] },
+  { id: 'reposo', rango: [12.4, 12.8], punto: 'Batería en reposo (bornes)', unidad: 'V', condicion: 'Todo apagado (batería conectada)', ref: 'bateria_reposo', s: ['*'] },
+  { id: 'carga', rango: [13.5, 14.8], punto: 'Voltaje de carga en bornes de batería', unidad: 'V', condicion: 'Motor en ralentí', ref: 'voltaje_carga', s: ['*'] },
+  { id: 'partida', rango: [9.6, 13], punto: 'Batería durante la partida (lo más bajo)', unidad: 'V', condicion: 'Dando partida', ref: 'voltaje_partida', s: ['*'] },
+  { id: 'masa', rango: [0, 0.2], punto: 'Caída en masa: borne negativo a block del motor', unidad: 'V', condicion: 'Dando partida', ref: 'caida_masa', s: ['*'] },
+  { id: 'positivo', rango: [0, 0.5], punto: 'Caída en positivo: borne + a borne 30 del motor de partida', unidad: 'V', condicion: 'Dando partida', ref: 'caida_cables_partida', s: ['partida', 'arranque', 'carga'] },
+  { id: 'parasito', rango: [0, 50], punto: 'Consumo con todo apagado (módulos dormidos)', unidad: 'mA', condicion: 'Todo apagado (batería conectada)', ref: 'parasito', s: ['bateria', 'carga', 'carroceria', 'bcm', 'audio', 'radio'] },
+  { id: 'ref5', rango: [4.8, 5.2], punto: 'Referencia 5 V en un sensor (TPS, MAP o APS)', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'referencia_5v', s: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', 'sensor', '*'] },
+  { id: 'ckp', rango: [200, 1000], punto: 'Resistencia del sensor CKP/CMP inductivo (2 cables)', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'ckp_inductivo', s: ['motor', 'ecu', 'computador', 'inyeccion', 'sensor', 'encendido'] },
+  { id: 'tps', rango: [0.2, 1], punto: 'Señal TPS con mariposa cerrada', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'tps', s: ['motor', 'ecu', 'computador', 'acelerador', 'inyeccion', '*'] },
   { id: 'ect', punto: 'Sensor de temperatura (ECT o IAT) en frío', unidad: 'kΩ', condicion: 'Desconectado (medir resistencia)', ref: 'ntc_temperatura', s: ['motor', 'inyeccion', 'refrigera', 'ventilador', 'temperatura'] },
-  { id: 'bobina', punto: 'Primario de la bobina de encendido', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'bobina_primario', s: ['encendido', 'motor'] },
-  { id: 'consumidor', punto: 'Alimentación en el conector de la ampolleta o motor (funcionando)', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'alimentacion_consumidor', s: ['luz', 'luces', 'ilumina', 'faro', 'foco', 'limpia', 'alzavidrio', 'cierre', 'seguro', 'espejo', 'ventilador', 'bocina', 'carroceria', 'climatiz', 'a/c', 'aire'] },
-  { id: 'can', punto: 'Resistencia CAN alto–bajo en el OBD (pines 6 y 14)', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'can_terminacion', s: ['can', 'redes', 'red de datos', 'comunicacion', 'abs', 'airbag', 'srs', 'instrumento'] },
+  { id: 'bobina', rango: [0.4, 2], punto: 'Primario de la bobina de encendido', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'bobina_primario', s: ['encendido', 'motor'] },
+  { id: 'consumidor', rango: [11.5, 14.8], punto: 'Alimentación en el conector de la ampolleta o motor (funcionando)', unidad: 'V', condicion: 'Contacto puesto, motor apagado', ref: 'alimentacion_consumidor', s: ['luz', 'luces', 'ilumina', 'faro', 'foco', 'limpia', 'alzavidrio', 'cierre', 'seguro', 'espejo', 'ventilador', 'bocina', 'carroceria', 'climatiz', 'a/c', 'aire'] },
+  { id: 'can', rango: [55, 65], punto: 'Resistencia CAN alto–bajo en el OBD (pines 6 y 14)', unidad: 'Ω', condicion: 'Desconectado (medir resistencia)', ref: 'can_terminacion', s: ['can', 'redes', 'red de datos', 'comunicacion', 'abs', 'airbag', 'srs', 'instrumento'] },
 ];
+// Semáforo de una medición contra el rango típico del punto (mismo punto y misma unidad).
+// verde: dentro · ámbar: hasta 10 % fuera del rango (o de su ancho) · rojo: más lejos. null si no hay rango.
+export function semaforo(punto, valor, unidad) {
+  const p = PUNTOS.find(x => norm(x.punto) === norm(punto) && x.unidad === unidad && x.rango); if (!p) return null;
+  const v = parseFloat(String(valor).replace(',', '.')); if (!Number.isFinite(v)) return null;
+  const [a, b] = p.rango, holgura = Math.max((b - a) * 0.1, Math.abs(b) * 0.05);
+  const rango = `${String(a).replace('.', ',')}–${String(b).replace('.', ',')} ${unidad}`;
+  if (v >= a && v <= b) return { clase: 'verde', texto: 'En rango', rango };
+  if (v >= a - holgura && v <= b + holgura) return { clase: 'ambar', texto: 'Al límite', rango };
+  return { clase: 'rojo', texto: 'Fuera de rango', rango };
+}
+const chipSemaforo = (x, esc) => { const r = semaforo(x.punto, x.valor, x.unidad); return r ? ` <span class="sem sem-${r.clase}" title="Típico ${esc(r.rango)}">${r.texto}</span>` : ''; };
 // 5-6 puntos según el sistema (sin sistema: los generales). `hechos`: textos ya medidos, se saltan.
 export function puntosSugeridos(sistema, hechos = []) {
   const n = norm(sistema), ya = hechos.map(norm);
@@ -114,7 +126,7 @@ export function montarResumenMediciones(cont, m, { esc, mismoAuto, diagramas = '
   if (!cont) return;
   const xs = listarMediciones().filter(mismoAuto).sort((a, b) => b.modificado.localeCompare(a.modificado));
   cont.innerHTML = `<section class="tarjeta resumen-mediciones"><h3>Valores del taller para este auto</h3>
-    ${xs.length ? `<div class="lista">${xs.slice(0, 12).map(x => `<div class="item medicion"><div class="txt"><div class="tit">${esc(x.punto)}: <b>${esc(x.valor)} ${esc(x.unidad)}</b>${x.bueno ? ' <span class="chip">auto sano</span>' : ''}</div>
+    ${xs.length ? `<div class="lista">${xs.slice(0, 12).map(x => `<div class="item medicion"><div class="txt"><div class="tit">${esc(x.punto)}: <b>${esc(x.valor)} ${esc(x.unidad)}</b>${chipSemaforo(x, esc)}${x.bueno ? ' <span class="chip">auto sano</span>' : ''}</div>
       <div class="det">${esc([x.condicion, x.anios, x.version, x.sistema, x.creado.slice(0, 10)].filter(Boolean).join(' · '))}</div></div></div>`).join('')}</div>
       ${xs.length > 12 ? `<p class="fuente">Se muestran 12 de ${xs.length}. Las demás están en cada diagrama.</p>` : ''}<p class="fuente">Medidos en el taller (${xs.length}). Se anotan en la tarjeta "Valores para medir" de cada diagrama.</p>`
     : `<p class="sub">Todavía no hay valores medidos en este auto. Cuando llegue uno sano, mide estos puntos y anótalos en la tarjeta "Valores para medir" de cualquier diagrama${diagramas ? ` (<a href="${esc(diagramas)}">ver diagramas</a>)` : ''}: así el taller arma sus propios valores por modelo.</p>
@@ -133,7 +145,7 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
     const tipicos = valoresTipicos(sistema);
     cont.innerHTML = `<details class="tarjeta mediciones" ${todas.length ? 'open' : ''}><summary>Valores para medir${todas.length ? ` · ${todas.length} del taller` : ''}</summary>
       <h3>Medidos por el taller en este modelo</h3>
-      ${orden.length ? `<div class="lista">${orden.map(x => `<div class="item medicion"><div class="txt"><div class="tit">${esc(x.punto)}: <b>${esc(x.valor)} ${esc(x.unidad)}</b>${x.bueno ? ' <span class="chip">auto sano</span>' : ''}</div>
+      ${orden.length ? `<div class="lista">${orden.map(x => `<div class="item medicion"><div class="txt"><div class="tit">${esc(x.punto)}: <b>${esc(x.valor)} ${esc(x.unidad)}</b>${chipSemaforo(x, esc)}${x.bueno ? ' <span class="chip">auto sano</span>' : ''}</div>
         <div class="det">${esc([x.condicion, x.anios, x.version, x.sistema !== sistema ? x.sistema : '', x.nota, x.creado.slice(0, 10)].filter(Boolean).join(' · '))}</div></div>
         <button type="button" class="enlace" data-borrar-m="${esc(x.id)}" aria-label="Borrar medición">Borrar</button></div>`).join('')}</div>`
         : '<p class="sub">Todavía no hay mediciones guardadas de este modelo. Anota lo que midas en un auto que funciona bien: así el taller arma sus propios valores por modelo.</p>'}
@@ -142,7 +154,7 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
         ${listaSugeridos(sug, esc, true)}`; })()}
       <form class="nueva-medicion" novalidate>
         <label class="campo">Qué se midió<input name="punto" maxlength="120" placeholder="Ej: TPS pin 3 (señal) o voltaje de carga" required></label>
-        <div class="campos-2"><label class="campo">Valor<input name="valor" maxlength="20" inputmode="decimal" placeholder="Ej: 0,62" required></label>
+        <div class="campos-2"><label class="campo">Valor<input name="valor" maxlength="20" inputmode="decimal" placeholder="Ej: 0,62" required><span class="sem-vivo" data-sem aria-live="polite"></span></label>
           <label class="campo">Unidad<select name="unidad">${UNIDADES.map(u => `<option>${u}</option>`).join('')}</select></label></div>
         <label class="campo">Condición<select name="condicion"><option value="">—</option>${CONDICIONES.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
         <label class="campo">Nota (opcional)<input name="nota" maxlength="300" placeholder="Ej: con A/C encendido, 20 °C"></label>
@@ -152,7 +164,7 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
         <p class="fuente">Queda para ${esc([d.marca, d.modelo, d.anios, d.version].filter(Boolean).join(' · '))}, en este equipo.</p>
       </form>
       <h3>Rangos típicos (generales, no de este modelo)</h3>
-      <p class="fuente">Lo que debería tener la mayoría de los autos (valor base), por cómo están diseñados. Si el fabricante o una medición del taller en este modelo dicen otra cosa, eso manda.</p>
+      <details class="como"><summary>¿De dónde salen?</summary><p class="fuente">Lo que debería tener la mayoría de los autos (valor base), por cómo están diseñados. Si el fabricante o una medición del taller en este modelo dicen otra cosa, eso manda.</p></details>
       ${tipicos.map(v => `<div class="tipico"><b>${esc(v.nombre)}</b><br><span class="valor-tipico">Típico: ${esc(v.valor)}</span>${v.nota ? `<p class="fuente">${esc(v.nota)}</p>` : ''}${(v.refs || []).length ? `<p class="fuente">Fuentes: ${v.refs.map((r, i) => `<a href="${esc(r)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : ''}</div>`).join('')}
     </details>`;
     const f = cont.querySelector('form');
@@ -161,6 +173,9 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
     f.elements.unidad.addEventListener('change', () => { unidadTocada = true; });
     const sugerir = () => { if (unidadTocada) return; const u = unidadSugerida(f.elements.punto.value, f.elements.condicion.value); if (u) f.elements.unidad.value = u; };
     f.elements.punto.addEventListener('input', sugerir); f.elements.condicion.addEventListener('change', sugerir);
+    const vivo = () => { const r = semaforo(f.elements.punto.value, f.elements.valor.value, f.elements.unidad.value), el = f.querySelector('[data-sem]');
+      el.className = 'sem-vivo' + (r ? ' sem sem-' + r.clase : ''); el.textContent = r ? `${r.texto} · típico ${r.rango}` : ''; };
+    ['input', 'change'].forEach(t => f.addEventListener(t, vivo));
     f.addEventListener('submit', ev => {
       ev.preventDefault();
       const E = f.elements, err = f.querySelector('[data-err]');

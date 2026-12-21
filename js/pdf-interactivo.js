@@ -112,7 +112,7 @@ export function crearInteractivo({ lib, doc, diag, listo, barra, ficha, esc, irP
       titulo = `<h3>${esc(nombre || 'Componente')}</h3>${nombre && traducir(nombre) ? `<p class="det">≈ ${esc(traducir(nombre))}</p>` : ''}${comp?.u ? `<p class="det"><b>Ubicación:</b> ${esc(comp.u)}${traducir(comp.u) ? ` · ≈ ${esc(traducir(comp.u))}` : ''}</p>` : ''}<p class="sub">${ids.length} ${ids.length === 1 ? 'cable llega' : 'cables llegan'} a este componente en esta hoja.</p>`;
     } else {
       ids = grupo(datos, sel.id);
-      titulo = `<h3>Circuito iluminado</h3><p class="sub">${ids.length === 1 ? 'Un cable' : `${ids.length} cables unidos por empalme o por el mismo código de circuito`}. Los recuadros azules en la hoja son los rótulos de donde se leyó.</p>`;
+      titulo = `<h3>Circuito iluminado</h3><p class="sub">${ids.length === 1 ? 'Un cable' : `${ids.length} cables unidos por empalme o por el mismo código de circuito`}.</p><details class="como"><summary>¿Cómo se leyó?</summary><p class="fuente">Los recuadros azules en la hoja son los rótulos (color, circuito y pin) de donde la app leyó este cable. Confírmalo con el PDF antes de medir.</p></details>`;
     }
     const orden = sel.tipo === 'caja' ? ids : [sel.id, ...ids.filter(x => x !== sel.id)];
     ficha.innerHTML = `<div class="tarjeta ficha-cable">${titulo}<div class="lista">${orden.map(r => tarjetaCable(emp.porRed.get(r), geo.redes[r], datos)).join('')}</div>
@@ -126,10 +126,10 @@ export function crearInteractivo({ lib, doc, diag, listo, barra, ficha, esc, irP
     const r = resumenHoja(cx, n, new Set(emp.porCable.keys()));
     barra.hidden = !r.cables && !geo.redes.length; // hoja sin cables de color (foto, portada…): nada que tocar
     if (barra.hidden) return;
-    barra.innerHTML = `<p class="sub">Toca un cable o un componente de la hoja para iluminar su circuito.</p>
+    barra.innerHTML = `<p class="sub">Toca un cable o una pieza para iluminar su circuito.</p>
       <label class="check"><input type="checkbox" data-todos ${verTodos ? 'checked' : ''}> Marcar los cables que se pueden tocar</label>
       ${(() => { let v = 0, c = 0; for (const ci of emp.porRed.values()) { const k = cx.cables[ci], mk = k && marcaDe(idCable(diag?.id || '', k)); if (mk) mk.estado === 'confirmado' ? v++ : c++; } return v || c ? `<p class="fuente"><span style="color:#2e7d32">■</span> ${v} confirmados por el taller · <span style="color:#7b1fa2">■</span> ${c} corregidos</p>` : ''; })()}
-      ${r.cables ? `<p class="fuente">Lectura de esta hoja: ${r.cables} cables, ${emp.porCable.size} calzan al releer el dibujo${r.dudosos ? `, <b>${r.dudosos} dudosos</b>` : ''} · confianza ${r.puntaje}/100${r.sinCables.length ? ` · ${r.sinCables.length} componente${r.sinCables.length > 1 ? 's' : ''} sin cables leídos` : ''}.</p>`
+      ${r.cables ? `<p class="fuente"><span class="sem ${r.puntaje >= 85 ? 'sem-verde' : r.puntaje >= 70 ? 'sem-ambar' : 'sem-rojo'}">Lectura ${r.puntaje}/100</span> ${r.cables} cables, ${emp.porCable.size} calzan${r.dudosos ? ` · <b>${r.dudosos} dudosos</b>` : ''}</p><details class="como"><summary>¿Qué significa?</summary><p class="fuente">Lectura de esta hoja: la app leyó ${r.cables} cables del PDF y ${emp.porCable.size} calzan al releer el dibujo. Los dudosos conviene confirmarlos con el PDF${r.sinCables.length ? `; ${r.sinCables.length} componente${r.sinCables.length > 1 ? 's' : ''} quedaron sin cables leídos` : ''}. El PDF original siempre manda.</p></details>`
         : `<p class="fuente">${geo.redes.length ? 'Esta hoja no tiene cables leídos: se puede iluminar el trazo, pero sin datos.' : 'No se encontraron cables de color en esta hoja.'}</p>`}`;
   }
 

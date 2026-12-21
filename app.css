@@ -160,7 +160,7 @@ dl.datos dt { color: var(--suave); } dl.datos dd { margin: 0; }
 .auto-ir a { display: grid; place-items: center; min-height: 48px; padding: 4px; border-left: 1px solid var(--linea); color: var(--marca); text-decoration: none; font: 600 .95rem/1.1 var(--tit); } .auto-ir a:first-child { border-left: 0; } .auto-ir a:hover { background: var(--marca); color: #fff; }
 .auto a:focus-visible { outline-offset: -3px; }
 .desplegable { margin-top: 22px; } .desplegable > summary { min-height: 44px; font-size: .95rem; font-weight: 500; color: var(--suave); } .desplegable > summary::after { margin-left: 4px; }
-.marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1px; background: var(--linea); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
+.marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr)); gap: 1px; background: var(--linea); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; }
 .marcas button { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 8px 14px; border: 0; background: var(--sup); box-shadow: 0 0 0 1px var(--linea); font: 600 1rem/1.15 var(--tit); text-align: left; cursor: pointer; }
 .marcas button:hover, .marcas button:focus-visible { background: var(--negro); color: #fff; } .marcas small { color: var(--suave); font-weight: 400; } .marcas button:hover small { color: var(--amarillo); }
 .res-cab { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; } .res-cab h2 { margin: 0; }
@@ -505,3 +505,25 @@ body.editando .reportar { display: none; }
 .dialogo { border: 0; border-radius: 8px; padding: 18px; width: min(520px, calc(100vw - 32px)); background: var(--sup); color: var(--tinta); }
 .dialogo::backdrop { background: rgba(0,0,0,.45); }
 .serv-whatsapp { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 600; color: var(--ok); }
+/* Sistemas con color de familia: franja a la izquierda e ícono del mismo color */
+.grande.sis { border-left: 6px solid var(--c, var(--linea-2)); }
+.grande.sis > .ic { color: var(--c); width: 30px; height: 30px; flex: none; }
+.item.sis { border-left: 6px solid var(--c, var(--linea-2)); } .item.sis > .ic { color: var(--c); }
+/* Semáforo de mediciones */
+.sem { display: inline-block; padding: 2px 9px; border-radius: 999px; font: 700 .82rem/1.4 var(--tit); color: #fff; vertical-align: middle; }
+.sem-verde { background: #1f6f36; } .sem-ambar { background: #b26a00; } .sem-rojo { background: #b71c1c; }
+.sem-vivo { display: block; margin-top: 6px; width: fit-content; } .sem-vivo:empty { display: none; }
+.sem-vivo.sem { font-size: .95rem; padding: 6px 12px; }
+/* Hoja a pantalla completa (también en iPhone, donde no existe la API para una hoja) */
+.hoja-foto.pantalla-completa { position: fixed !important; inset: 0; z-index: 5000; width: 100vw !important; height: 100vh !important; height: 100dvh !important; max-height: none !important; margin: 0; border-radius: 0; background: #fff; }
+.hoja-foto.pantalla-completa .visor-zoom { bottom: calc(14px + env(safe-area-inset-bottom)); }
+body.con-hoja-completa { overflow: hidden; }
+body.con-hoja-completa .abajo, body.con-hoja-completa .top, body.con-hoja-completa .reportar { display: none !important; }
+/* Explicaciones plegadas: visibles solo si el mecánico las abre */
+details.como { margin: 4px 0 8px; } details.como > summary { cursor: pointer; color: var(--azul); font-size: .9rem; min-height: 32px; display: inline-flex; align-items: center; }
+details.como[open] > summary { margin-bottom: 4px; }
+/* Inicio más visual: insignias de marca y recientes como tarjetas */
+.monograma { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--m); color: #fff; font: 700 .8rem/1 var(--tit); letter-spacing: .02em; }
+.marcas button { justify-content: flex-start; gap: 10px; } .marcas button small { margin-left: auto; } .marca-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auto-nombre { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+.auto-nombre .monograma { grid-row: span 2; width: 44px; height: 44px; font-size: .95rem; }

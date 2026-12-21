@@ -72,5 +72,7 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - Marcas: insignia con iniciales; si hay logo en icons/marcas/<Marca>.png|svg|webp se usa ese. lista.json lo arma publicar-app.bat. Los logos los pone el taller (marcas registradas): la app no trae ninguno.
 
 ## Todos los modelos de Chile (2026-12-21, te-v51)
+- Solo se muestran en marcas y buscador los modelos con diagramas (`conDiagramas` en app.js; pedido del usuario 2026-12-21): OneDrive, equipo, circuitos del taller o esquemas armados. Los demás se reconocen por VIN, ficha o cliente y al buscarlos se avisa que no tienen.
+- conocimiento/circuitos-armados.js: circuito tipo + fusibles REALES del manual oficial (asignación a mano, tabla → circuito → fusible). No llevan colores ni pines; si el manual no deja claro el fusible, el circuito no se arma. Una tabla nueva en fusibles.json se agrega ahí para que su modelo aparezca.
 - datos/modelos-chile.json: los modelos que circulan en Chile y no tienen diagramas (la base es de autos de EE. UU.), más las equivalencias "mismo auto, otro nombre" (Axela = Mazda3). Lo arma `herramientas/modelos-chile.py [--lista archivo.xlsx]` desde DatosManuales/ y clasifica cada nombre del registro. Al conseguir diagramas de un modelo y regenerar catalogo.json, volver a correrlo: avisa los que ya tienen y los saca.
 - El buscador compara también sin espacios ni guiones ("mazda 3", "cx5", "bt50"). Un modelo con forma de patente (BT50, CS15) gana a la patente.

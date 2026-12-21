@@ -17,6 +17,7 @@ import { canonico } from '../conocimiento/alias-modelos.js';
 import { textoExtremo, colorCable } from './conexiones-vista.js';
 import { carpeta, iniciarCarpeta, elegirCarpeta, permitirCarpeta, completarDiagrama, abrirEnMemoria } from './carpeta.js';
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
+import { esquemasDe, seArma } from '../conocimiento/circuitos-armados.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { listar, obtener, crear, borrar, duplicar, exportar, importar } from './levantados.js';
 import { montarEditor, cajetinDe } from './editor.js';
@@ -247,7 +248,24 @@ function avisoOneDrive(m, hay) {
   const donde = carpeta.estado === 'no-soportado' ? 'Toca <b>Abrir un auto desde OneDrive</b> y elige' : 'Arriba, elige la carpeta de diagramas o abre';
   return `<div class="aviso"><b>${k.n.toLocaleString('es-CL')} diagramas de este modelo en OneDrive</b> (años ${esc(rango)}). ${donde} <b>Diagramas taller › ${esc(k.marca)} › ${esc(k.modelo)} › año</b>.</div>`;
 }
+// todos: lo que la app reconoce (VIN, ficha, clientes). conDiagramas: lo que se muestra en marcas y buscador
+// (pedido del usuario 2026-12-21): diagramas en OneDrive o en el equipo, circuitos del taller o esquemas armados.
 const todos = () => [...modelosPropios(), ...MODELOS_TOP];
+function conDiagramas(modelos) {
+  const con = new Set([...CATALOGO.map(x => canon(x)), ...listarDiagramas(), ...listar().map(c => c.vehiculo || {}).filter(v => v.marca && v.modelo), ...(TABLAS || []).filter(t => seArma(t.id))].map(slug));
+  return modelos.filter(m => con.has(slug(m)));
+}
+// Esquemas que dibuja la app con los fusibles del manual oficial (conocimiento/circuitos-armados.js)
+const armadosDe = m => tablasDe(m).filter(t => seArma(t.id));
+const versionTabla = t => t.etiqueta.split(' · ')[0];
+function seccionArmados(m) {
+  const ts = armadosDe(m); if (!ts.length) return '';
+  return `<h2 class="grande-2">Circuitos con sus fusibles</h2>
+    <p class="sub">Recorrido general con el número, el amperaje y la caja de cada fusible según el manual oficial. No indican colores de cables ni pines: confírmalos en el auto.</p>
+    ${ts.map(t => { const xs = esquemasDe(t), lista = `<div class="lista dos">${xs.map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · '))).join('')}</div>`;
+      return ts.length > 1 ? `<details class="tarjeta"><summary>${esc(versionTabla(t))} · ${xs.length} circuitos</summary>${lista}</details>` : `<h3>${esc(versionTabla(t))}</h3>${lista}`; }).join('')}`;
+}
+const textoFusible = f => { const a = f.amp ?? f.ampTxt; return `${/^(\d|[A-Z]{1,3}\d)/.test(f.pos) ? 'Fusible ' : ''}${f.pos}${f.rotulo ? ' ' + f.rotulo : ''}${a !== undefined ? `, ${String(a).replace('.', ',')} A` : ''}`; };
 const diagramasDe = m => listarDiagramas().filter(d => slug(d) === slug(m));
 const circuitosDe = m => listar().filter(c => c.vehiculo?.marca && c.vehiculo.modelo && slug(c.vehiculo) === slug(m));
 let pendiente = {}; // datos del auto buscado que se llevan al formulario sin ponerlos en la dirección
@@ -290,7 +308,7 @@ function bienvenida() {
     <div class="botones"><button type="button" class="boton" id="cerrar-bienvenida">Entendido</button></div></section>`;
 }
 function vistaInicio() {
-  const MODELOS = todos(), ult = recientes();
+  const TODOS = todos(), MODELOS = conDiagramas(TODOS), ult = recientes();
   app.innerHTML = `
     <header class="banda"><h1>Buscar vehículo</h1>
       <div class="buscar" id="ficha">
@@ -343,7 +361,7 @@ function vistaInicio() {
     // "mazda 3", "cx5" y "bt50" encuentran Mazda3, CX-5 y BT-50: se compara también sin espacios ni guiones
     const junto = x => norm(x).replace(/[^a-z0-9]/g, ''), tj = junto(crudo);
     const coincide = (marca, modelo) => norm(marca + ' ' + modelo).includes(norm(crudo)) || (tj.length > 1 && (junto(modelo).includes(tj) || junto(marca + modelo).startsWith(tj)));
-    const esModelo = tj.length > 1 && MODELOS.some(m => m.modelo.split('/').some(x => junto(x) === tj)); // BT50 y CS15 también tienen forma de patente
+    const esModelo = tj.length > 1 && TODOS.some(m => m.modelo.split('/').some(x => junto(x) === tj)); // BT50 y CS15 también tienen forma de patente
     if (formatoPatente(limpio) && !esModelo) {
       res.innerHTML = deClientes || `<div class="tarjeta"><h3>La patente <span class="patente">${esc(mostrarPatente(limpio))}</span> no está registrada</h3>
         <p>Registra al cliente y su vehículo para guardar el historial de servicios. Para identificar el modelo, usa el VIN del padrón: la patente por sí sola no lo indica.</p>
@@ -365,7 +383,7 @@ function vistaInicio() {
     const iguales = IGUALES.filter(x => (deMarca.length ? norm(x.marca) === t : coincide(x.marca, x.nombre)) && modeloIgual(x, MODELOS));
     const total = lista.length + iguales.length;
     res.innerHTML = total ? `${deClientes}<div class="res-cab${deClientes ? ' otra' : ''}"><h2>${total} ${total === 1 ? 'modelo' : 'modelos'}</h2><button type="button" class="enlace" data-limpiar>Limpiar búsqueda</button></div><div class="lista">${iguales.map(x => itemIgual(x, MODELOS)).join('')}${lista.map(itemModelo).join('')}</div>`
-      : deClientes || `<p class="ninguno">No hay modelos ni clientes que coincidan con la búsqueda.</p><div class="grandes">${grande('#/subir', 'subir', 'Agregar un vehículo', 'Se crea al subir su primer diagrama')}</div>`;
+      : deClientes || sinDiagramas(TODOS.filter(m => norm(m.marca) === t || coincide(m.marca, m.modelo)).sort((a, b) => a.modelo.length - b.modelo.length || !!b.nivel - !!a.nivel), t) || `<p class="ninguno">No hay modelos ni clientes que coincidan con la búsqueda.</p><div class="grandes">${grande('#/subir', 'subir', 'Agregar un vehículo', 'Se crea al subir su primer diagrama')}</div>`;
   };
   q.addEventListener('input', () => { tf.value = ''; foto = null; pintar(); });
   // ficha pegada: en su cuadro o directamente en el buscador (que perdería los saltos de línea)
@@ -584,12 +602,19 @@ function itemIgual(x, modelos) {
   const anios = !x.desde ? '' : x.desde === x.hasta ? `Año ${x.desde}. ` : `Años ${x.desde} a ${x.hasta}. `;
   return `<a class="item" href="#/m/${slug(m)}"><div class="txt"><div class="tit">${esc(x.marca + ' ' + x.nombre)}</div><div class="det">Usa los diagramas de ${esc(m.marca + ' ' + m.modelo)}. ${esc([anios.trim(), x.nota].filter(Boolean).join(' '))} Compara el motor.</div></div></a>`;
 }
+// Buscó un modelo que existe pero no se muestra porque todavía no tiene diagramas.
+function sinDiagramas(ms, t) {
+  if (!ms.length) return '';
+  const m = ms[0], uno = ms.length === 1 || m.modelo.split('/').some(x => norm(x.trim()) === t) || ms.every(x => x.marca === m.marca && x.modelo.startsWith(m.modelo));
+  return `<p class="ninguno">${esc(uno ? m.marca + ' ' + m.modelo : 'Los modelos con ese nombre')} todavía no ${uno ? 'tiene' : 'tienen'} diagramas en la app.</p>
+    <div class="grandes">${grande('#/subir' + (uno ? '?modelo=' + slug(m) : ''), 'subir', 'Subir un diagrama', 'El modelo aparece en la lista al guardarlo')}${uno ? grande(`#/m/${slug(m)}/falla`, 'medidor', 'Diagnosticar sin diagrama', 'Pasos generales con el tester y valores de referencia') : ''}</div>`;
+}
 function itemModelo(m) {
   return `<a class="item" href="#/m/${slug(m)}"><div class="txt"><div class="tit">${esc(m.marca + ' ' + m.modelo)}</div><div class="det">${esc(resumenAuto(m))}</div></div></a>`;
 }
 function resumenAuto(m) {
   const nf = tablasDe(m).reduce((s, t) => s + t.cajas.reduce((u, c) => u + c.fusibles.length, 0), 0), nd = diagramasDe(m).length + circuitosDe(m).length;
-  return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : enCatalogo(m) ? `${enCatalogo(m).n.toLocaleString('es-CL')} diagramas en OneDrive` : 'Sin diagramas'].filter(Boolean).join(' · ');
+  return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : enCatalogo(m) ? `${enCatalogo(m).n.toLocaleString('es-CL')} diagramas en OneDrive` : armadosDe(m).length ? `${Math.max(...armadosDe(m).map(t => esquemasDe(t).length))} circuitos` : 'Sin diagramas'].filter(Boolean).join(' · ');
 }
 
 // Años con diagramas (guardados o en la carpeta de OneDrive), como rango: "2012 a 2024".
@@ -628,9 +653,9 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       <h2 class="grande-2">Circuitos generales</h2>` : '<h2 class="grande-2">¿Qué sistema falla?</h2>'}
       <div class="lista dos">${CIRCUITOS.filter(c => !circuitos.some(x => x.base === c.id && x.diagnostico?.length)).map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`,
     diagramas: () => subidos.length > MUCHOS_DIAGRAMAS ? diagramasPorVersion(m, subidos, circuitos, qs)
-      : `<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
-      ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : `<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>${enCatalogo(m) ? '' : `<div class="grandes">${grande('#/m/' + slug(m) + '/falla', 'medidor', 'Diagnosticar sin diagrama', 'Pasos generales con el tester y valores de referencia')}</div>`}`}
-      ${accionesDiagrama('?modelo=' + slug(m))}`,
+      : `${enCatalogo(m) ? '' : seccionArmados(m)}<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
+      ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : `<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>${enCatalogo(m) || armadosDe(m).length ? '' : `<div class="grandes">${grande('#/m/' + slug(m) + '/falla', 'medidor', 'Diagnosticar sin diagrama', 'Pasos generales con el tester y valores de referencia')}</div>`}`}
+      ${accionesDiagrama('?modelo=' + slug(m))}${enCatalogo(m) ? seccionArmados(m) : ''}`,
   };
   app.innerHTML = `${bandaAuto(m, ver)}${ver === 'diagramas' || ver === 'falla' ? tarjetaCarpeta(true) : ''}${ver === 'diagramas' ? avisoOneDrive(m, subidos.length) : ''}${cuerpo[ver]()}`;
   if (ver === 'ficha') montarFicha(document.getElementById('ficha-auto'), m);
@@ -672,7 +697,7 @@ function diagramasPorVersion(m, subidos, circuitos, qs) {
   for (const d of subidos) { const a = anioDe(d); if (!porAnio.has(a)) porAnio.set(a, []); porAnio.get(a).push(d); }
   const anios = [...porAnio.keys()].sort((a, b) => b.localeCompare(a));
   const anio = porAnio.has(qs.get('a')) ? qs.get('a') : anios.length === 1 ? anios[0] : null;
-  const pie = `${circuitos.length ? `<h2 class="grande-2">Circuitos dibujados en el taller</h2><div class="lista">${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : ''}${accionesDiagrama('?modelo=' + slug(m))}`;
+  const pie = `${circuitos.length ? `<h2 class="grande-2">Circuitos dibujados en el taller</h2><div class="lista">${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : ''}${accionesDiagrama('?modelo=' + slug(m))}${seccionArmados(m)}`;
   if (!anio) {
     return `<h2 class="grande-2">¿De qué año es?</h2>
       <div class="grandes numeros anios">${anios.map(a => { const n = gruposVersion(porAnio.get(a)).length; return `<a class="grande" href="${base}?a=${encodeURIComponent(a)}"><span><b>${esc(a)}</b><small>${n === 1 ? '1 versión' : n + ' versiones'}</small></span></a>`; }).join('')}</div>
@@ -1049,14 +1074,22 @@ function vistaCircuito(id, q) {
   };
   const rolNombre = { potencia: 'Potencia', mando: 'Mando (control)', masa: 'Masa' };
   const m = q.get('auto') ? todos().find(x => slug(x) === q.get('auto')) : null;
+  // Esquema con los fusibles reales: el de la versión elegida; si el modelo tiene una sola tabla, ese.
+  const armados = m ? armadosDe(m).flatMap(t => esquemasDe(t).filter(e => e.id === id).map(e => ({ t, e }))) : [];
+  const arm = armados.find(x => x.t.id === q.get('t')) || (armados.length === 1 && !enCatalogo(m) && armadosDe(m).length === 1 ? armados[0] : null);
   app.innerHTML = `
     ${m ? bandaAuto(m, 'falla') + subtitulo(`#/m/${slug(m)}/falla`, 'Todos los sistemas', esc(c.nombre)) : banda({ volver: ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     <div id="diag"></div>
     ${m ? enEsteAuto(c, m) : ''}
 
+    ${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>
+    <dl class="datos">${arm.e.fusibles.map(f => `<dt>${esc(textoFusible(f))}</dt><dd>${esc(f.nombre)}${arm.e.fusibles.filter(x => x.comp === f.comp).length > 1 && f.circ ? `: ${esc(f.circ.replace(/\bLH\b/g, 'izquierda').replace(/\bRH\b/g, 'derecha'))}` : ''}<br><span class="fuente">${esc(f.caja)}</span></dd>`).join('')}</dl>
+    ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
+    ${armados.filter(x => x !== arm).length ? `<h2>${arm ? 'Otra versión' : 'Con los fusibles de tu versión'}</h2><div class="lista">${armados.filter(x => x !== arm).map(x => `<a class="item" href="#/c/${esc(id)}?auto=${slug(m)}&t=${esc(x.t.id)}"><div class="txt"><div class="tit">${esc(versionTabla(x.t))}</div><div class="det">${esc(x.e.fusibles.slice(0, 2).map(textoFusible).join(' · '))}</div></div></a>`).join('')}</div>` : ''}
+
     <h2>Cómo funciona</h2>
     <p>${esc(c.desc)}</p>
-    <p class="fuente">Esquema general: los colores, pines y fusibles cambian en cada modelo. Toca un cable para ver el recorrido de la corriente.</p>
+    <p class="fuente">${arm ? 'Recorrido general con los fusibles de esta versión. Los colores, los pines y los relés pueden cambiar.' : 'Esquema general: los colores, pines y fusibles cambian en cada modelo.'} Toca un cable para ver el recorrido de la corriente.</p>
     <div id="visor"></div>
     <details class="tarjeta"><summary>Lista de conexiones</summary>
       ${c.conexiones.map(x => `<div class="cx"><span class="linea rol-${esc(x.rol)}" title="${esc(rolNombre[x.rol] || x.rol)}"></span>${nombreDe(x.desde)} → ${nombreDe(x.hasta)}</div>`).join('')}
@@ -1064,7 +1097,7 @@ function vistaCircuito(id, q) {
     ${(c.variantes || []).length ? `<details class="tarjeta"><summary>Variantes</summary><ul class="limpia">${c.variantes.map(v => `<li>${esc(v)}</li>`).join('')}</ul></details>` : ''}
     <div class="grandes">${grande(`#/mis/nuevo?desde=${esc(c.id)}${m ? '&modelo=' + slug(m) : ''}`, 'lapiz', 'Dibujar este circuito para un vehículo', 'Parte de este esquema y se corrige con lo medido')}</div>`;
 
-  crearVisor(document.getElementById('visor'), [c]);
+  crearVisor(document.getElementById('visor'), [arm ? arm.e.circuito : c], arm ? { titulo: c.nombre, cajetin: [`${m.marca} ${versionTabla(arm.t)}`, 'Fusibles del manual; sin colores ni pines'] } : {});
   pintarDiagnostico(c);
 }
 

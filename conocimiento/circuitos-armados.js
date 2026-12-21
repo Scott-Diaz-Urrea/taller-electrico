@@ -1,0 +1,75 @@
+// Esquemas dibujados por la app para autos sin diagrama del fabricante (pedido del usuario, 2026-12-21).
+// Recorrido: el circuito tipo de circuitos.js. Fusibles: los REALES de ese auto (número, amperaje y caja),
+// tomados de la tabla de su manual oficial (datos/fusibles.json). No se inventan colores, pines ni conectores.
+//
+// Asignación hecha a mano leyendo cada tabla; si el manual no deja claro el fusible, el circuito no se arma.
+// tabla -> circuito -> { componente: ["caja:posición" o "caja:posición~texto del circuito" si se repite] }
+import { CIRCUITOS } from './circuitos.js';
+
+const A = {
+  'chery-tiggo2-2022-cl': { luces_freno: { fus: '0:EF24' }, partida: { fus: '0:SB07' }, electroventilador: { fusp: '0:SB06', fusm: '0:EF40' }, bocina: { fus: '0:EF25' },
+    faros: { fusb: ['0:EF33', '0:EF34'], fusa: ['0:EF03', '0:EF04'] }, bomba_combustible: { fusp: '0:EF31' }, aire_acondicionado: { fusp: '0:EF30', fusm: '0:EF08' }, retroceso: { fus: '0:EF28' }, inyectores: { fus: '0:EF38' } },
+  'citroen-c3-CC21-cl': { partida: { fus: '1:SBF7' }, electroventilador: { fusp: '1:SBF6', fusm: '1:F4' }, bocina: { fus: '1:F2' }, alzavidrios: { fus: ['0:SBF1', '0:SBF2'] }, aire_acondicionado: { fusp: '1:F1' } },
+  'hyundai-BA-cl': { luces_freno: { fus: '0:LUZ DE FRENO' }, partida: { fus: '1:IG2' }, carga: { fp: '1:ALT' }, electroventilador: { fusp: '1:VENTILADOR~rápido' }, bocina: { fus: '1:BOCINA' },
+    faros: { fusb: '1:FARO DE LUCES DE CRUCE', fusa: '1:FARO DE LA LUZ DE CAR-' }, alzavidrios: { fus: ['0:ELEVALUNAS ELÉCTRICO IZQ', '0:ELEVALUNAS ELÉCTRICO DCH'] }, bomba_combustible: { fusp: '1:BOMBA DE COMBUSTIBLE' },
+    intermitentes: { fus: '0:EMERGENCIA' }, aire_acondicionado: { fusp: '1:A/CON' }, retroceso: { fus: '1:PILOTO DE MARCHA ATRÁS' } },
+  'hyundai-BN7i-2024-in': { luces_freno: { fus: '0:BRAKE SWITCH' }, partida: { fus: '0:START' }, carga: { fp: '1:F1AB' }, bocina: { fus: '1:F31' }, alzavidrios: { fus: ['0:P/WINDOW LH', '0:P/WINDOW RH'] }, bomba_combustible: { fusp: '1:F29' } },
+  'hyundai-SU2b-2026-cl': { luces_freno: { fus: '0:FS42' }, partida: { fus: '0:FS32' }, carga: { fp: '1:2' }, bocina: { fus: '1:23' }, alzavidrios: { fus: ['0:FS20', '0:FS30'] }, bomba_combustible: { fusp: '1:28' }, aire_acondicionado: { fusp: '1:24' } },
+  'kia-picanto-JA-2027-cl': { luces_freno: { fus: '0:BRAKE SWITCH' }, partida: { fus: '3:IG2' }, electroventilador: { fusp: '3:C/FAN' }, bocina: { fus: '3:MICRO FUSE / HORN' }, alzavidrios: { fus: ['0:P/WINDOW LH', '0:P/WINDOW RH'] },
+    bomba_combustible: { fusp: '3:F/PUMP' }, aire_acondicionado: { fusp: '3:A/CON' } },
+  'kia-picanto-TA-2017-cl': { luces_freno: { fus: '0:LUZ DE FRENO' }, partida: { fus: '1:IG2' }, carga: { fp: '1:ALT' }, electroventilador: { fusp: '1:ícono caja de relés' }, bocina: { fus: '1:ícono bocina' },
+    faros: { fusb: '1:ícono faro~cruce', fusa: '1:ícono faro~carretera' }, alzavidrios: { fus: ['0:ELEV. ELÉC. IZQ', '0:ELEV. ELÉC. DCH'] }, intermitentes: { fus: '0:EMERGENCIA' }, aire_acondicionado: { fusp: '1:ícono A/C (copo)' },
+    retroceso: { fus: '0:PILOTO DE MARCHA ATRÁS' }, inyectores: { fus: '1:INJECTOR' } },
+  'kia-sonet-QY-2026-cl': { luces_freno: { fus: '0:BRAKE SWITCH' }, partida: { fus: '1:IG2' }, bocina: { fus: '1:HORN' }, alzavidrios: { fus: ['0:P/WINDOW LH', '0:P/WINDOW RH'] }, bomba_combustible: { fusp: '1:FUEL PUMP' }, aire_acondicionado: { fusp: '1:A/C1' } },
+  'kia-sonet-QYC-2027-cl': { luces_freno: { fus: '0:BRAKE SWITCH' }, partida: { fus: '1:IG2' }, electroventilador: { fusp: '1:COOLING FAN' }, bocina: { fus: '1:HORN' }, alzavidrios: { fus: ['0:P/WINDOW LH', '0:P/WINDOW RH'] }, bomba_combustible: { fusp: '1:FUEL PUMP' }, aire_acondicionado: { fusp: '1:A/C1' } },
+  'mazda-bt50-2018': { luces_freno: { fus: '1:67' }, partida: { fus: '0:13' }, electroventilador: { fusp: '0:3' }, bocina: { fus: '0:21' }, bomba_combustible: { fusp: '1:56' }, aire_acondicionado: { fusp: '0:16', fusm: '0:32' }, retroceso: { fus: '1:76' }, inyectores: { fus: '0:22' } },
+  'mg-zs-2025-cl': { luces_freno: { fus: '1:F34' }, partida: { fus: '1:F10' }, bocina: { fus: '1:F37' }, alzavidrios: { fus: ['1:F42', '1:F44'] }, bomba_combustible: { fusp: '1:F40' }, aire_acondicionado: { fusp: '1:F32' }, inyectores: { fus: '1:F33' } },
+  'mg-zs-ec': { luces_freno: { fus: '0:F6' }, partida: { fus: '1:FL13' }, carga: { fp: '1:FL1' }, electroventilador: { fusp: '1:FL3', fusm: '1:F8' }, bocina: { fus: '1:F13' }, alzavidrios: { fus: '0:F21' }, bomba_combustible: { fusp: '1:F9' }, aire_acondicionado: { fusp: '1:F4' }, inyectores: { fus: '1:F6' } },
+  'mg3-2015-cl': { luces_freno: { fus: '0:F13' }, partida: { fus: '1:FL13' }, carga: { fp: '1:FL1' }, electroventilador: { fusp: '1:FL3', fusm: '1:F6' }, bocina: { fus: '0:F17' }, faros: { fusb: ['1:F3', '1:F1'], fusa: ['1:F11', '1:F10'] },
+    alzavidrios: { fus: '0:F26' }, bomba_combustible: { fusp: '0:F9' }, aire_acondicionado: { fusp: '1:F4' }, retroceso: { fus: '0:F13' }, inyectores: { fus: '1:F12' } },
+  'mg3-new-ice-2025-cl': { luces_freno: { fus: '1:F34' }, partida: { fus: '1:F10' }, bocina: { fus: '1:F37' }, alzavidrios: { fus: ['1:F42', '1:F44'] }, aire_acondicionado: { fusp: '1:F32' }, retroceso: { fus: '1:F14' }, inyectores: { fus: '1:F33' } },
+  'suzuki-baleno-in': { luces_freno: { fus: '3:38' }, partida: { fus: '1:1' }, carga: { fp: '0:1' }, electroventilador: { fusp: '1:14' }, bocina: { fus: '3:23' }, faros: { fusb: ['1:11', '1:12'], fusa: ['2:2', '2:1'] }, alzavidrios: { fus: '3:1' }, bomba_combustible: { fusp: '1:18' }, intermitentes: { fus: '3:10' }, inyectores: { fus: '1:23' } },
+  'suzuki-celerio-in': { luces_freno: { fus: '1:38' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '1:23' }, alzavidrios: { fus: '1:1' }, intermitentes: { fus: '1:10' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:28' } },
+  'suzuki-jimny-in': { luces_freno: { fus: '1:38' }, partida: { fus: '0:10' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:29' }, bocina: { fus: '1:23' }, faros: { fusb: ['0:13', '0:12'], fusa: ['0:32', '0:33'] }, alzavidrios: { fus: '1:1' }, intermitentes: { fus: '1:10' }, aire_acondicionado: { fusp: '0:23' }, retroceso: { fus: '1:28' }, inyectores: { fus: '0:20' } },
+  'suzuki-swift-in': { luces_freno: { fus: '1:38' }, partida: { fus: '0:8' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:21' }, bocina: { fus: '1:23' }, faros: { fusb: ['0:43', '0:44'], fusa: ['0:38', '0:37'] }, alzavidrios: { fus: '1:1' }, intermitentes: { fus: '1:10' }, retroceso: { fus: '1:28' }, inyectores: { fus: '0:30' } },
+};
+const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
+A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
+// Aclaraciones que cambian cómo leer el esquema de esa tabla
+const NOTAS = {
+  'suzuki-celerio-in': 'Números de la caja bajo el tablero tipo A. Si la tuya es tipo B, usa la tabla de fusibles.',
+  'kia-picanto-JA-2027-cl': 'En la versión EURO 7 estos fusibles tienen el mismo rótulo y amperaje.',
+  'mg3-2015-cl/luces_freno': 'El F13 alimenta el pedal. Los focos de freno tienen además el F19 (izquierdo y tercera luz) y el F21 (derecho), de 5 A, en la misma caja.',
+  'mazda-bt50-2018/electroventilador': 'Fusible de la versión a gasolina. En la diésel esa posición es de las bujías de incandescencia.',
+  'mazda-bt50-2018/inyectores': 'Fusible de la versión a gasolina. En la diésel esa posición no se usa.',
+};
+
+// Varios fusibles para una misma función: el dibujo los muestra en un solo símbolo
+const POR_LADO = {
+  faros: 'Este auto usa un fusible por cada faro. En el dibujo aparecen juntos: si falla un solo lado, revisa el de ese lado.',
+  alzavidrios: 'Este auto reparte los alzavidrios en dos fusibles. En el dibujo aparecen juntos: revisa los dos.',
+};
+export const ID_ARMADOS = Object.keys(A);
+export const seArma = idTabla => !!A[idTabla];
+export function fusiblesDe(tabla, ref) {
+  return [ref].flat().map(r => {
+    const [, caja, pos, texto] = /^(\d+):(.*?)(?:~(.*))?$/.exec(r), c = tabla.cajas[+caja];
+    const xs = (c?.fusibles || []).filter(f => f.pos === pos && (!texto || (f.circ || '').toLowerCase().includes(texto.toLowerCase())));
+    return xs.length ? { ...xs[0], caja: c.nombre, repetido: xs.length > 1 } : null;
+  });
+}
+// Lista de esquemas de una tabla: [{ circuito, fusibles: [{ comp, nombre, pos, amp, caja, circ }] }]
+export function esquemasDe(tabla) {
+  return Object.entries(A[tabla.id] || {}).map(([id, comps]) => {
+    const tipo = CIRCUITOS.find(c => c.id === id), fusibles = [];
+    const componentes = tipo.componentes.map(k => {
+      if (k.tipo !== 'fusible') return k;
+      const fs = comps[k.id] ? fusiblesDe(tabla, comps[k.id]).filter(Boolean) : [];
+      if (!fs.length) return { ...k, codigo: 'F ?', ubicacion: 'El manual no lo identifica: ver la tapa de la caja' };
+      fs.forEach(f => fusibles.push({ comp: k.id, nombre: k.nombre, ...f }));
+      const amps = [...new Set(fs.map(f => f.amp ?? f.ampTxt).filter(x => x !== undefined))];
+      return { ...k, codigo: fs.map(f => /^\d+$/.test(f.pos) ? `N.º ${f.pos}` : f.pos).join(' / ').slice(0, 34), amperes: amps.length ? amps.join(' / ') : undefined, ubicacion: fs[0].caja };
+    });
+    return { id, tipo, fusibles, nota: NOTAS[tabla.id + '/' + id] || [Object.values(comps).some(Array.isArray) ? POR_LADO[id] : '', NOTAS[tabla.id]].filter(Boolean).join(' '), circuito: { ...tipo, componentes } };
+  });
+}

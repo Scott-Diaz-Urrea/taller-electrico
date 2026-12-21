@@ -209,9 +209,18 @@ async function cargarTablas() {
 // carpeta de OneDrive: solo marca, modelo, años y versiones, sin ningún diagrama. Así la página publicada
 // muestra todas las marcas y modelos aunque los PDF estén en OneDrive (pedido del usuario 2026-12-20).
 let CATALOGO = [];
+// Los demás modelos que circulan en Chile y no tienen diagramas (datos/modelos-chile.json, lo arma
+// herramientas/modelos-chile.py), y los que son el mismo auto que uno de la carpeta con otro nombre.
+let SIN_DIAGRAMAS = [], IGUALES = [];
 const enCatalogo = m => CATALOGO.find(x => slug(canon(x)) === slug(m)) || null;
 async function cargarCatalogo() {
   try { const r = await fetch('datos/catalogo.json'); if (r.ok) CATALOGO = (await r.json()).modelos || []; } catch { CATALOGO = []; }
+  try {
+    const r = await fetch('datos/modelos-chile.json'); if (!r.ok) return;
+    const d = await r.json();
+    SIN_DIAGRAMAS = Object.entries(d.modelos || {}).flatMap(([marca, ms]) => ms.map(modelo => ({ marca, modelo })));
+    IGUALES = d.iguales || [];
+  } catch { SIN_DIAGRAMAS = []; IGUALES = []; }
 }
 function modelosPropios() {
   const vistos = new Set(MODELOS_TOP.map(slug)), propios = [];
@@ -222,6 +231,12 @@ function modelosPropios() {
     vistos.add(slug(v)); vistos.add(slug(c));
     const k = enCatalogo(c);
     propios.push({ marca: c.marca, modelo: c.modelo, segmento: k ? 'onedrive' : 'propio', propio: !k, enOneDrive: !!k, anios: k ? Object.keys(k.anios).map(Number).filter(Boolean) : [], manual: { estado: 'no_hallado' } });
+  }
+  for (const v of SIN_DIAGRAMAS) {
+    const c = canon(v), s = slug(v);
+    if (vistos.has(s)) continue;
+    vistos.add(s);
+    propios.push({ marca: c.marca, modelo: c.modelo, segmento: 'chile', propio: false, enOneDrive: false, anios: [], manual: { estado: 'no_hallado' } });
   }
   return propios;
 }
@@ -325,7 +340,11 @@ function vistaInicio() {
       res.innerHTML = `<div class="grandes">${grande('#/codigos', 'codigo', cods.length > 1 ? `Ver ${cods.length} códigos OBD2` : 'Código ' + esc(cods[0]), 'Significado y qué revisar')}</div>`;
       return;
     }
-    if (formatoPatente(limpio)) {
+    // "mazda 3", "cx5" y "bt50" encuentran Mazda3, CX-5 y BT-50: se compara también sin espacios ni guiones
+    const junto = x => norm(x).replace(/[^a-z0-9]/g, ''), tj = junto(crudo);
+    const coincide = (marca, modelo) => norm(marca + ' ' + modelo).includes(norm(crudo)) || (tj.length > 1 && (junto(modelo).includes(tj) || junto(marca + modelo).startsWith(tj)));
+    const esModelo = tj.length > 1 && MODELOS.some(m => m.modelo.split('/').some(x => junto(x) === tj)); // BT50 y CS15 también tienen forma de patente
+    if (formatoPatente(limpio) && !esModelo) {
       res.innerHTML = deClientes || `<div class="tarjeta"><h3>La patente <span class="patente">${esc(mostrarPatente(limpio))}</span> no está registrada</h3>
         <p>Registra al cliente y su vehículo para guardar el historial de servicios. Para identificar el modelo, usa el VIN del padrón: la patente por sí sola no lo indica.</p>
         <div class="botones"><a class="boton acento" href="#/clientes/nuevo" data-registrar>Registrar cliente</a></div></div>`;
@@ -342,8 +361,10 @@ function vistaInicio() {
     if (!t) { res.innerHTML = ''; return; }
     // el nombre exacto de una marca muestra solo esa marca
     const deMarca = MODELOS.filter(m => norm(m.marca) === t).sort(porNombre);
-    const lista = deMarca.length ? deMarca : MODELOS.filter(m => norm(m.marca + ' ' + m.modelo).includes(t)).sort(porNombre);
-    res.innerHTML = lista.length ? `${deClientes}<div class="res-cab${deClientes ? ' otra' : ''}"><h2>${lista.length} ${lista.length === 1 ? 'modelo' : 'modelos'}</h2><button type="button" class="enlace" data-limpiar>Limpiar búsqueda</button></div><div class="lista">${lista.map(itemModelo).join('')}</div>`
+    const lista = deMarca.length ? deMarca : MODELOS.filter(m => coincide(m.marca, m.modelo)).sort(porNombre);
+    const iguales = IGUALES.filter(x => (deMarca.length ? norm(x.marca) === t : coincide(x.marca, x.nombre)) && modeloIgual(x, MODELOS));
+    const total = lista.length + iguales.length;
+    res.innerHTML = total ? `${deClientes}<div class="res-cab${deClientes ? ' otra' : ''}"><h2>${total} ${total === 1 ? 'modelo' : 'modelos'}</h2><button type="button" class="enlace" data-limpiar>Limpiar búsqueda</button></div><div class="lista">${iguales.map(x => itemIgual(x, MODELOS)).join('')}${lista.map(itemModelo).join('')}</div>`
       : deClientes || `<p class="ninguno">No hay modelos ni clientes que coincidan con la búsqueda.</p><div class="grandes">${grande('#/subir', 'subir', 'Agregar un vehículo', 'Se crea al subir su primer diagrama')}</div>`;
   };
   q.addEventListener('input', () => { tf.value = ''; foto = null; pintar(); });
@@ -359,7 +380,8 @@ function vistaInicio() {
     if (!f.marca && !f.modelo && !f.vin && !foto) { res.innerHTML = '<p class="ninguno">No encontramos la marca, el modelo ni el VIN en ese texto.</p>'; return; }
     const v = f.vin ? leerVin(f.vin) : null;
     const marca = f.marca || v?.fabricante?.marca || '';
-    const m = f.modelo ? modeloDeFicha(todos(), marca, f.modelo) : null;
+    let m = f.modelo ? modeloDeFicha([...todos(), ...IGUALES.map(x => ({ marca: x.marca, modelo: x.nombre, igual: x }))], marca, f.modelo) : null;
+    if (m?.igual) m = modeloIgual(m.igual) || null;
     const conf = v?.valido ? buscarConfirmado(v.vin) : null;
     // la ficha es la prueba del modelo: se recuerda para los próximos VIN iguales
     const marcaOk = !v?.fabricante || mismaMarca(v.fabricante.marca, marca);
@@ -555,12 +577,19 @@ function tarjetaVin(r) {
     ${bloqueConfirmar ? `<div class="tarjeta">${bloqueConfirmar}</div>` : '<p class="ninguno">Busca el modelo por su nombre.</p>'}${datos}`;
 }
 
+// "Axela" es el Mazda3: el resultado abre el auto que tiene los diagramas y dice qué años sirven.
+const modeloIgual = (x, modelos = todos()) => { const s = slug({ marca: x.deMarca, modelo: x.deModelo }); return modelos.find(m => slug(m) === s); };
+function itemIgual(x, modelos) {
+  const m = modeloIgual(x, modelos); if (!m) return '';
+  const anios = !x.desde ? '' : x.desde === x.hasta ? `Año ${x.desde}. ` : `Años ${x.desde} a ${x.hasta}. `;
+  return `<a class="item" href="#/m/${slug(m)}"><div class="txt"><div class="tit">${esc(x.marca + ' ' + x.nombre)}</div><div class="det">Usa los diagramas de ${esc(m.marca + ' ' + m.modelo)}. ${esc([anios.trim(), x.nota].filter(Boolean).join(' '))} Compara el motor.</div></div></a>`;
+}
 function itemModelo(m) {
   return `<a class="item" href="#/m/${slug(m)}"><div class="txt"><div class="tit">${esc(m.marca + ' ' + m.modelo)}</div><div class="det">${esc(resumenAuto(m))}</div></div></a>`;
 }
 function resumenAuto(m) {
   const nf = tablasDe(m).reduce((s, t) => s + t.cajas.reduce((u, c) => u + c.fusibles.length, 0), 0), nd = diagramasDe(m).length + circuitosDe(m).length;
-  return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : enCatalogo(m) ? `${enCatalogo(m).n.toLocaleString('es-CL')} diagramas en OneDrive` : ''].filter(Boolean).join(' · ');
+  return [nf ? `${nf} fusibles` : 'Sin tabla de fusibles', nd ? `${nd} ${nd === 1 ? 'diagrama' : 'diagramas'}` : enCatalogo(m) ? `${enCatalogo(m).n.toLocaleString('es-CL')} diagramas en OneDrive` : 'Sin diagramas'].filter(Boolean).join(' · ');
 }
 
 // Años con diagramas (guardados o en la carpeta de OneDrive), como rango: "2012 a 2024".
@@ -600,7 +629,7 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       <div class="lista dos">${CIRCUITOS.filter(c => !circuitos.some(x => x.base === c.id && x.diagnostico?.length)).map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`,
     diagramas: () => subidos.length > MUCHOS_DIAGRAMAS ? diagramasPorVersion(m, subidos, circuitos, qs)
       : `<h2 class="grande-2">${subidos.length + circuitos.length ? 'Diagramas guardados' : 'Sin diagramas guardados'}</h2>
-      ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : '<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>'}
+      ${subidos.length + circuitos.length ? `<div class="lista">${ordenarDiagramas(subidos).map(x => itemDiagrama(x, true)).join('')}${circuitos.map(x => itemLevantado(x, true)).join('')}</div>` : `<p class="sub">Dibuja el circuito que estás revisando o sube el diagrama que ya tengas. Queda asociado a este vehículo.</p>${enCatalogo(m) ? '' : `<div class="grandes">${grande('#/m/' + slug(m) + '/falla', 'medidor', 'Diagnosticar sin diagrama', 'Pasos generales con el tester y valores de referencia')}</div>`}`}
       ${accionesDiagrama('?modelo=' + slug(m))}`,
   };
   app.innerHTML = `${bandaAuto(m, ver)}${ver === 'diagramas' || ver === 'falla' ? tarjetaCarpeta(true) : ''}${ver === 'diagramas' ? avisoOneDrive(m, subidos.length) : ''}${cuerpo[ver]()}`;

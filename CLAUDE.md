@@ -70,3 +70,7 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 ## Interfaz (2026-12-20, te-v46)
 - Explicaciones plegadas (details.como). Sistemas con ícono y color por familia (visualSistema). Semáforo de mediciones (semaforo(), rangos en PUNTOS). Hoja a pantalla completa (hoja.js, botón ⛶).
 - Marcas: insignia con iniciales; si hay logo en icons/marcas/<Marca>.png|svg|webp se usa ese. lista.json lo arma publicar-app.bat. Los logos los pone el taller (marcas registradas): la app no trae ninguno.
+
+## Todos los modelos de Chile (2026-12-21, te-v51)
+- datos/modelos-chile.json: los modelos que circulan en Chile y no tienen diagramas (la base es de autos de EE. UU.), más las equivalencias "mismo auto, otro nombre" (Axela = Mazda3). Lo arma `herramientas/modelos-chile.py [--lista archivo.xlsx]` desde DatosManuales/ y clasifica cada nombre del registro. Al conseguir diagramas de un modelo y regenerar catalogo.json, volver a correrlo: avisa los que ya tienen y los saca.
+- El buscador compara también sin espacios ni guiones ("mazda 3", "cx5", "bt50"). Un modelo con forma de patente (BT50, CS15) gana a la patente.

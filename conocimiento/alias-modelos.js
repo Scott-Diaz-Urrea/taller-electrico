@@ -8,7 +8,7 @@
 // "Accent" = una parte de "Accent / Verna", "Luv - D-Max" tiene la parte "D-Max").
 // ALIAS cubre lo que esa regla no alcanza; nunca juntar modelos distintos.
 
-const MARCAS = { 'mercedes benz': 'Mercedes-Benz', 'kia': 'Kia', 'ssangyong': 'SsangYong / KGM', 'kgm': 'SsangYong / KGM', 'dodge and ram': 'Dodge' };
+const MARCAS = { 'mercedes benz': 'Mercedes-Benz', 'kia': 'Kia', 'ssangyong': 'SsangYong / KGM', 'kgm': 'SsangYong / KGM', 'dodge and ram': 'Dodge', 'baic': 'BAIC', 'dfsk': 'DFSK' };
 // marca -> { modelo tal como llega (comparado sin mayúsculas ni signos) : modelo de la lista }
 const ALIAS = {
   Chevrolet: { colorado: 'D-Max / Colorado', luvdmax: 'D-Max / Colorado' },

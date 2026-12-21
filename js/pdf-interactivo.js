@@ -9,6 +9,7 @@ import { traducirColor, hexColor } from './colores.js';
 import { textoExtremo, colorCable } from './conexiones-vista.js';
 import { revisarCable, resumenHoja, idCable, marcaDe, marcar, quitarMarca, nivel } from './revision-cables.js';
 import { traducir } from './ingles-taller.js';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const NS = 'http://www.w3.org/2000/svg';
 const colorDe = (c, red) => {
@@ -168,7 +169,11 @@ export function crearInteractivo({ lib, doc, diag, listo, barra, ficha, esc, irP
     const i = ev.detail.idx, c = diag.conexiones?.cables?.[i]; if (!c) return;
     if (!actual || actual.n !== c.p) await irPagina(c.p);
     const datos = await preparar(c.p), r = datos.emp.porCable.get(i);
-    if (r == null) { ficha.innerHTML = `<div class="tarjeta ficha-cable"><p class="aviso">No se encontró el trazo de este cable al releer la hoja ${c.p}: búscalo a mano.</p><div class="lista">${tarjetaCable(i, null, datos)}</div></div>`; return; }
+    if (r == null) {
+      const sigue = (c.e || []).find(e => e.t && !['c', 'e', 'm'].includes(e.t));
+      const motivo = sigue ? `Este cable sigue en <b>${esc(sigue.a || 'otro sistema')}</b>: en la hoja ${c.p} solo aparece un tramo. Búscalo por su color y el pin indicado, o abre ese sistema.`
+        : `No se encontró el trazo de este cable al releer la hoja ${c.p}: búscalo a mano por su color y los pines indicados.`;
+      ficha.innerHTML = `<div class="tarjeta ficha-cable"><p class="aviso">${motivo}</p><div class="lista">${tarjetaCable(i, null, datos)}</div></div>`; return; }
     sel = { tipo: 'red', id: r, n: c.p }; dibujar(); pintarFicha();
     barra.closest('.visor-pdf')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };

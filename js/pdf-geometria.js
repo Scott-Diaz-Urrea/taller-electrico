@@ -161,5 +161,12 @@ export function emparejar(geo, cables, pagina) {
     if (w && T[a][b] === w + T[a + 1][b + 1]) { porCable.set(cs[a][1], rs[b].id); porRed.set(rs[b].id, cs[a][1]); a++; b++; }
     else if (T[a + 1][b] >= T[a][b + 1]) a++; else b++;
   }
+  // segunda pasada: un cable que quedó fuera del orden (la lista y el dibujo no siempre van en la misma
+  // secuencia) se une a una red libre solo si es la ÚNICA compatible; si hay dos o más, queda sin trazo.
+  for (const peso0 of [2, 1]) for (const [c, i] of cs) {
+    if (porCable.has(i)) continue;
+    const libres = rs.filter(r => !porRed.has(r.id) && peso(c, r) === peso0);
+    if (libres.length === 1) { porCable.set(i, libres[0].id); porRed.set(libres[0].id, i); }
+  }
   return { porCable, porRed };
 }

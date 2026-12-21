@@ -199,6 +199,20 @@ const circuitosDe = m => listar().filter(c => c.vehiculo?.marca && c.vehiculo.mo
 let pendiente = {}; // datos del auto buscado que se llevan al formulario sin ponerlos en la dirección
 
 const tablasDe = m => (TABLAS || []).filter(t => t.marca === m.marca && t.modelo === m.modelo);
+// Años que cubre una tabla de fusibles según su etiqueta: "(2014-2017)", "(desde 2024)", "(2018)", "(generación actual)".
+// null = no se sabe. Sirve para no mostrar la tabla de otra generación como si fuera la del auto.
+function aniosTabla(t) {
+  const x = /\(([^)]*)\)/.exec(t.etiqueta || '')?.[1] || '';
+  let r;
+  if ((r = /^(\d{4})\s*-\s*(\d{4})$/.exec(x))) return [+r[1], +r[2]];
+  if ((r = /^desde (\d{4})$/.exec(x))) return [+r[1], 9999];
+  if ((r = /^(\d{4})$/.exec(x))) return [+r[1] - 4, +r[1] + 4];
+  if (/generación actual/.test(x)) return [2010, 9999];
+  return null;
+}
+// Años de los diagramas de este auto que están abiertos (OneDrive, carpeta o guardados).
+const aniosAbiertos = ds => [...new Set(ds.flatMap(d => String(d.anios || '').match(/\d{4}/g) || []).map(Number))];
+const otraGeneracion = (t, anios) => { const r = aniosTabla(t); return !!(r && anios.length && anios.every(a => a < r[0] || a > r[1])); };
 
 // Últimos autos abiertos en este equipo, para retomar el trabajo.
 const CLAVE_RECIENTES = 'taller_recientes_v1';
@@ -506,14 +520,16 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
   const ver = !sub || sub === 'manual' ? 'ficha' : sub; // el manual ahora va dentro de la ficha
   if (!['ficha', 'fusibles', 'falla', 'diagramas'].includes(ver)) return noEncontrado();
   const fusDiag = subidos.filter(d => /distribuci|fusible|power distribution/i.test((d.sistema || '') + ' ' + d.titulo));
-  if (ver === 'fusibles' && tablas.length === 1 && !fusDiag.length) return vistaTabla(tablas[0].id); // una sola tabla: se ve altiro
+  const anios = aniosAbiertos(subidos);
+  if (ver === 'fusibles' && tablas.length === 1 && !fusDiag.length && !otraGeneracion(tablas[0], anios)) return vistaTabla(tablas[0].id); // una sola tabla: se ve altiro
   // Los manuales importados traen su propia hoja de distribución de corriente y fusibles.
   const fusManual = () => !fusDiag.length ? '' : `<h2 class="grande-2">En el manual del vehículo</h2>
       ${fusDiag.length <= 6 ? `<div class="lista">${ordenarDiagramas(fusDiag).map(d => itemDiagrama(d, true)).join('')}</div>`
       : `<div class="grandes">${grande('#/m/' + slug(m) + '/diagramas', 'fusible', 'Distribución de corriente y fusibles', `${fusDiag.length} hojas: elige el año y la versión, y después "Distribución"`)}</div>`}`;
   const cuerpo = {
     fusibles: () => (tablas.length ? `<h2 class="grande-2">¿De qué año es?</h2>
-      <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
+      ${tablas.every(t => otraGeneracion(t, anios)) ? `<p class="aviso rojo">Ninguna tabla es del año del auto abierto (${anios.join(', ')}): las de abajo son de otra generación y los fusibles pueden ser distintos. Usa la hoja de fusibles de los diagramas y confírmala con la tapa de la caja.</p>` : ''}
+      <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); const otra = otraGeneracion(t, anios); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}${otra ? ' <small class="nivel verificar">otra generación</small>' : ''}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
       : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : fusDiag.length ? 'No hay tabla de fusibles del manual del propietario. Usa la hoja del manual de abajo y confírmala con la tapa de la caja.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
       <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`) + fusManual(),
     ficha: () => '<div id="ficha-auto"></div>',

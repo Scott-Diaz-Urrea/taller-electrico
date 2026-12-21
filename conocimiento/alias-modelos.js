@@ -53,5 +53,8 @@ export function canonico(v, lista) {
   if (alias) return { marca, modelo: alias };
   const mias = partes(modeloIn);
   const m = lista.find(x => compacto(x.marca) === compacto(marca) && (compacto(x.modelo) === compacto(modeloIn) || partes(x.modelo).some(p => mias.includes(p))));
-  return { marca, modelo: m ? m.modelo : bonito(modeloIn) };
+  if (m) return { marca, modelo: m.modelo };
+  // Mazda escribe sus SUV con guion: "CX30" = "CX-30", "CX7" = "CX-7"
+  const cx = marca === 'Mazda' && /^cx(\d{1,2})$/.exec(compacto(modeloIn));
+  return { marca, modelo: cx ? 'CX-' + cx[1] : bonito(modeloIn) };
 }

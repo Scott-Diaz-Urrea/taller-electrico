@@ -9,7 +9,10 @@
 // queda la opción de importar a Guardados.
 import { registrarExternos } from './diagramas.js';
 
-export const carpetaPosible = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window;
+// En teléfonos y tablets se abre un auto a la vez con el selector de archivos (que muestra OneDrive),
+// aunque el navegador traiga showDirectoryPicker (Chrome de Android lo trae, pero no ve OneDrive como carpeta).
+const esMovil = () => typeof navigator !== 'undefined' && (navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1));
+export const carpetaPosible = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window && !esMovil();
 let bd = null;
 const abrir = () => bd || (bd = new Promise((ok, mal) => {
   const r = indexedDB.open('taller_carpeta', 1);

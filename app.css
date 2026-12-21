@@ -45,6 +45,10 @@ main > *:not(.banda) { max-width: 1180px; }
 .banda .boton.claro { background: transparent; border-color: #6d6d66; color: #fff; } .banda .boton.claro:hover { background: var(--negro-2); border-color: #fff; }
 .banda :focus-visible, .top :focus-visible, .abajo :focus-visible { outline-color: var(--amarillo); }
 .banda.con-pestanas { padding-bottom: 0; }
+.banda h1.con-logo { display: flex; align-items: center; gap: 12px; } .banda h1.con-logo .monograma { width: 46px; height: 46px; font-size: 1rem; } .banda h1.con-logo img.logo-marca { border-color: transparent; }
+main > * { animation: entrar .2s ease-out both; }
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { main > * { animation: none; } }
 @media (min-width: 900px) {
   :root { --pad: 40px; }
   body { padding: 0 0 0 var(--lado); }
@@ -119,6 +123,7 @@ label.boton:focus-within { outline: 2px solid var(--azul); outline-offset: 2px; 
 .lista, .grandes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--linea); border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; margin: 0 0 12px; }
 .item, .grande { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 66px; padding: 11px 16px; border: 0; background: var(--sup); color: var(--tinta); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
 .item:hover, .grande:hover { background: var(--sup-2); }
+.item:active, .grande:active, .marcas button:active { background: #ecece8; }
 .item:focus-visible, .grande:focus-visible { outline-offset: -2px; }
 .item .txt, .grande > span { flex: 1; min-width: 0; }
 .item .tit, .grande b { display: block; font: 600 1.08rem/1.25 var(--tit); }
@@ -137,8 +142,8 @@ details.tarjeta { padding: 0 16px; } details.tarjeta > summary { min-height: 50p
 details.tarjeta > summary::after, .desplegable > summary::after { content: ""; margin-left: auto; width: 7px; height: 7px; border: solid var(--suave); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 details.tarjeta[open] > summary::after, .desplegable[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 details.tarjeta + details.tarjeta { margin-top: -13px; border-radius: 0; }
-dl.datos { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 12px 0; font-size: .94rem; }
-dl.datos dt { color: var(--suave); } dl.datos dd { margin: 0; }
+dl.datos { display: grid; grid-template-columns: minmax(7.5em, 40%) minmax(0, 1fr); gap: 8px 18px; margin: 12px 0; font-size: .94rem; }
+dl.datos dt { color: var(--suave); } dl.datos dd { margin: 0; font-weight: 500; }
 .tabla { width: 100%; border-collapse: collapse; font-size: .93rem; }
 .tabla th, .tabla td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--linea); vertical-align: top; }
 .tabla th { font-size: .84rem; font-weight: 600; color: var(--suave); background: var(--sup-2); }
@@ -465,7 +470,7 @@ main svg text { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .mediciones h3 { margin: 16px 0 8px; font: 600 1rem/1.3 var(--tit); }
 .mediciones .medicion { min-height: 0; cursor: default; } .mediciones .medicion::after { display: none; }
 .mediciones .nueva-medicion { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--linea); }
-.check { display: flex; gap: 10px; align-items: center; margin: 10px 0; font-size: .95rem; } .check input { width: 22px; height: 22px; accent-color: var(--marca); }
+.check { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0; font-size: .95rem; cursor: pointer; } .check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--marca); }
 .tipico { padding: 10px 0; border-top: 1px solid var(--linea); } .tipico .fuente { margin: 4px 0 0; }
 .valor-tipico { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: var(--radio); background: var(--azul-claro); color: var(--azul); font-weight: 600; }
 /* Componentes y cables leídos del diagrama */
@@ -500,7 +505,7 @@ html.modo-taller .boton, html.modo-taller .item, html.modo-taller .pestanas-auto
 html.modo-taller .fuente, html.modo-taller .det, html.modo-taller .sub { color: #2e2e2a; }
 html.modo-taller input, html.modo-taller select, html.modo-taller textarea { min-height: 52px; font-size: 1.05rem; }
 .preferencias label.check { font-size: 1rem; }
-.reportar { text-align: center; margin: 0 0 16px; font-size: .92rem; }
+.reportar { text-align: center; margin: 8px 0 16px; font-size: .86rem; } .reportar .enlace { color: var(--suave); font-size: inherit; text-decoration-color: var(--linea-2); text-underline-offset: 3px; } .reportar .enlace:hover { color: var(--marca); }
 body.editando .reportar { display: none; }
 .dialogo { border: 0; border-radius: 8px; padding: 18px; width: min(520px, calc(100vw - 32px)); background: var(--sup); color: var(--tinta); }
 .dialogo::backdrop { background: rgba(0,0,0,.45); }
@@ -520,11 +525,14 @@ body.editando .reportar { display: none; }
 body.con-hoja-completa { overflow: hidden; }
 body.con-hoja-completa .abajo, body.con-hoja-completa .top, body.con-hoja-completa .reportar { display: none !important; }
 /* Explicaciones plegadas: visibles solo si el mecánico las abre */
-details.como { margin: 4px 0 8px; } details.como > summary { cursor: pointer; color: var(--azul); font-size: .9rem; min-height: 32px; display: inline-flex; align-items: center; }
-details.como[open] > summary { margin-bottom: 4px; }
+details.como, details.ayuda-onedrive { margin: 4px 0 8px; } details.como > summary, details.ayuda-onedrive > summary { cursor: pointer; list-style: none; color: var(--marca); font-size: .9rem; font-weight: 500; min-height: 36px; display: inline-flex; align-items: center; gap: 8px; }
+details.como > summary::-webkit-details-marker, details.ayuda-onedrive > summary::-webkit-details-marker { display: none; }
+details.como > summary::after, details.ayuda-onedrive > summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+details.como[open] > summary::after, details.ayuda-onedrive[open] > summary::after { transform: translateY(1px) rotate(225deg); }
+details.como[open] > summary, details.ayuda-onedrive[open] > summary { margin-bottom: 4px; }
 /* Inicio más visual: insignias de marca y recientes como tarjetas */
 .monograma { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--m); color: #fff; font: 700 .8rem/1 var(--tit); letter-spacing: .02em; }
-.marcas button { justify-content: flex-start; gap: 10px; } .marcas button small { margin-left: auto; } .marca-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marcas button { justify-content: flex-start; gap: 12px; } .marca-nombre { min-width: 0; overflow-wrap: anywhere; } .marca-nombre small { display: block; margin-top: 2px; font: 400 .8rem/1.2 "Work Sans", "Segoe UI", sans-serif; }
 .auto-nombre { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .auto-nombre .monograma { grid-row: span 2; width: 44px; height: 44px; font-size: .95rem; }
 img.logo-marca { background: #fff; object-fit: contain; padding: 3px; border: 1px solid var(--linea); }

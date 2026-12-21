@@ -137,7 +137,7 @@ const banda = ({ volver, titulo, sub = '', abajo = '' }) => `<header class="band
 function bandaAuto(m, ver) {
   recordarAuto(m);
   const PEST = { ficha: 'Ficha', fusibles: 'Fusibles', falla: 'Diagnóstico', diagramas: 'Diagramas' };
-  return `<header class="banda con-pestanas"><div class="migas"><a href="#/">‹ Vehículos</a></div><h1>${esc(m.marca + ' ' + m.modelo)}</h1><p class="sub">${esc(resumenAuto(m))}</p>
+  return `<header class="banda con-pestanas"><div class="migas"><a href="#/">‹ Vehículos</a></div><h1 class="con-logo">${monograma(m.marca)}<span>${esc(m.marca + ' ' + m.modelo)}</span></h1><p class="sub">${esc(resumenAuto(m))}</p>
     <nav class="pestanas-auto" aria-label="Secciones del vehículo">${Object.entries(PEST).map(([k, t]) => `<a href="#/m/${slug(m)}/${k}" class="${k === ver ? 'si' : ''}" ${k === ver ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>`;
 }
 const subtitulo = (href, texto, titulo) => `<div class="migas"><a href="${href}">‹ ${texto}</a></div><h2 class="grande-2">${titulo}</h2>`;
@@ -283,7 +283,7 @@ function vistaInicio() {
       ${ult.length ? `<h2 class="sin-margen">Últimos vehículos</h2><div class="recientes">${ult.map(m => `<section class="auto"><a class="auto-nombre" href="#/m/${slug(m)}">${monograma(m.marca)}<b>${esc(m.marca + ' ' + m.modelo)}</b><small>${esc(resumenAuto(m))}</small></a>
         <div class="auto-ir">${[['fusibles', 'Fusibles'], ['falla', 'Diagnóstico'], ['diagramas', 'Diagramas']].map(([k, t]) => `<a href="#/m/${slug(m)}/${k}">${t}</a>`).join('')}</div></section>`).join('')}</div>` : ''}
       <h2 ${ult.length ? '' : 'class="sin-margen"'}>Por marca</h2>
-      <div class="marcas" id="por-marca">${[...new Set(MODELOS.map(m => m.marca))].sort((a, b) => a.localeCompare(b)).map(x => `<button type="button" data-marca-lista="${esc(x)}">${monograma(x)}<span class="marca-nombre">${esc(x)}</span> <small>${MODELOS.filter(m => m.marca === x).length}</small></button>`).join('')}</div>
+      <div class="marcas" id="por-marca">${[...new Set(MODELOS.map(m => m.marca))].sort((a, b) => a.localeCompare(b)).map(x => `<button type="button" data-marca-lista="${esc(x)}">${monograma(x)}<span class="marca-nombre">${esc(x)}<small>${(n => `${n} ${n === 1 ? 'modelo' : 'modelos'}`)(MODELOS.filter(m => m.marca === x).length)}</small></span></button>`).join('')}</div>
     </div>
     <details class="desplegable" id="pegar"><summary>Dónde está el VIN o pegar el texto de la ficha</summary>
       <p>El VIN figura en el padrón, en la base del parabrisas (lado del conductor) y en la etiqueta del marco de la puerta.</p>
@@ -1298,7 +1298,7 @@ function vistaEditar(id) {
 }
 
 function noEncontrado(msg) {
-  app.innerHTML = `${banda({ titulo: 'No encontrado' })}<p>${esc(msg || 'Esa página no existe.')}</p><p><a class="boton" href="#/">Ir a vehículos</a></p>`;
+  app.innerHTML = `${banda({ titulo: 'No encontrado', sub: esc(msg || 'Esa página no existe o el enlace cambió.') })}<div class="grandes">${grande('#/', 'buscar', 'Buscar un vehículo', 'Por modelo, VIN, patente o cliente')}${grande('#/codigos', 'codigo', 'Códigos OBD2', 'Qué significa y qué medir')}${grande('#/mis', 'manual', 'Guardados', 'Diagramas y circuitos de este equipo')}</div>`;
 }
 
 // ---------- carpeta de diagramas del equipo (js/carpeta.js) ----------

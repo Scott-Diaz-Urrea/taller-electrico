@@ -1,0 +1,10 @@
+Logos de marcas (opcional)
+
+Pon aquí el logo de cada marca como archivo PNG, SVG o WEBP, cuadrado y con fondo transparente,
+nombrado como la marca: Toyota.png, Hyundai.svg, Mercedes-Benz.png, Land Rover.png, etc.
+(mayúsculas, espacios y guiones no importan).
+
+Al publicar con herramientas\publicar-app.bat, la lista se arma sola y la app muestra el logo
+en vez de las iniciales. Las marcas sin archivo siguen con sus iniciales.
+
+Los logos son marcas registradas de cada fabricante: usa archivos que el taller tenga derecho a usar.

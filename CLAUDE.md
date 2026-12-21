@@ -66,3 +66,7 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - Unidad sugerida al anotar mediciones (unidadSugerida). Código → 'Ver en la hoja' abre #/diag/<id>?cable=<n> con el cable iluminado.
 - Modo taller (html.modo-taller, localStorage taller_modo). Resumen del servicio por WhatsApp (wa.me). 'Reportar un problema' (dialog, WhatsApp o copiar; no envía nada solo).
 - Fusibles: tabla de otra generación no se abre sola y se marca 'otra generación' (aniosTabla).
+
+## Interfaz (2026-12-20, te-v46)
+- Explicaciones plegadas (details.como). Sistemas con ícono y color por familia (visualSistema). Semáforo de mediciones (semaforo(), rangos en PUNTOS). Hoja a pantalla completa (hoja.js, botón ⛶).
+- Marcas: insignia con iniciales; si hay logo en icons/marcas/<Marca>.png|svg|webp se usa ese. lista.json lo arma publicar-app.bat. Los logos los pone el taller (marcas registradas): la app no trae ninguno.

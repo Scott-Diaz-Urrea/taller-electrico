@@ -114,7 +114,14 @@ function visualSistema(texto) {
 }
 // Insignia con las iniciales de la marca (no se usan logos de las marcas: son marcas registradas).
 const COLORES_MARCA = ['#9f0102', '#1d5b94', '#1f6f36', '#6a1b9a', '#c77700', '#37474f', '#00796b', '#5d4037'];
+// Logos que el taller agregue en icons/marcas/<marca>.png|.svg|.webp (lista.json la arma publicar-app.bat).
+let LOGOS = new Map();
+async function cargarLogos() {
+  try { const r = await fetch('icons/marcas/lista.json'); if (r.ok) LOGOS = new Map((await r.json()).map(f => [norm(f.replace(/\.[a-z]+$/i, '')).replace(/[^a-z0-9]/g, ''), f])); } catch { LOGOS = new Map(); }
+}
 function monograma(marca) {
+  const logo = LOGOS.get(norm(marca).replace(/[^a-z0-9]/g, ''));
+  if (logo) return `<img class="monograma logo-marca" src="icons/marcas/${encodeURIComponent(logo)}" alt="" loading="lazy">`;
   const p = String(marca || '').split(/[\s/-]+/).filter(Boolean), ini = (p.length > 1 && p[1].length > 1 ? p[0][0] + p[1][0] : (p[0] || '?').slice(0, 2)).toUpperCase();
   const n = [...String(marca)].reduce((a, c) => a + c.charCodeAt(0), 0);
   return `<span class="monograma" style="--m:${COLORES_MARCA[n % COLORES_MARCA.length]}" aria-hidden="true">${esc(ini)}</span>`;
@@ -1395,7 +1402,7 @@ document.addEventListener('change', async ev => {
 // ---------- rutas ----------
 async function ruta() {
   await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
-  if (!carpetaLista) { carpetaLista = true; await Promise.all([iniciarCarpeta().catch(() => {}), cargarCatalogo()]); }
+  if (!carpetaLista) { carpetaLista = true; await Promise.all([iniciarCarpeta().catch(() => {}), cargarCatalogo(), cargarLogos()]); }
   soltarArchivos();
   document.body.classList.remove('editando');
   const [h, qs] = (location.hash.replace(/^#/, '') || '/').split('?');

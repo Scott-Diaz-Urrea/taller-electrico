@@ -395,7 +395,7 @@ Al pisar el freno, el interruptor del pedal cierra el circuito y se encienden la
 3. Entrada del interruptor del pedal. Medir *voltaje (respecto a masa)* en cable de entrada del interruptor (pedal suelto). Esperado: 12 V. Si no: Corte entre el fusible y el interruptor.
 4. Salida del interruptor del pedal. Medir *voltaje (respecto a masa)* en cable de salida del interruptor (pedal pisado). Esperado: 12 V con el pedal pisado y 0 V con el pedal suelto. Si no: Interruptor dañado o mal ajustado.
 5. Alimentación en el portalámparas. Medir *voltaje (respecto a masa)* en positivo del portalámparas (pedal pisado). Esperado: 12 V. Si no: Corte en el cable entre el interruptor y la luz.
-6. Masa del portalámparas y ampolleta. Medir *caída de voltaje* en masa del portalámparas a negativo de batería (pedal pisado). Esperado: Casi 0 V (ver caída en una conexión). Si no: Masa deficiente; si la masa está bien, revisar la ampolleta y el portalámparas.
+6. Masa del portalámparas y ampolleta. Medir *caída de voltaje* en masa del portalámparas a negativo de batería (pedal pisado). Esperado: 0,1 V o menos; más de 0,2 V se repara. Si no: Masa deficiente; si la masa está bien, revisar la ampolleta y el portalámparas.
 
 **Variantes:**
 - En muchos autos recientes el interruptor del pedal le avisa a un módulo (BCM) y es el módulo el que enciende las luces; el interruptor también informa al computador del motor y al control de crucero.
@@ -409,12 +409,12 @@ La llave (o el botón) en posición de partida activa el relé de partida; este 
 **Componentes:** Batería, Fusible del relé de partida, Contacto (posición de partida), Interruptor de neutro / embrague, Relé de partida, Motor de partida, Masa motor / caja.
 
 **Diagnóstico:**
-1. Estado de la batería. Medir *voltaje (respecto a masa)* en bornes de la batería (motor apagado, en reposo). Esperado: 12,4 V o más (ver tabla de carga de batería). Si no: Cargar o probar la batería antes de seguir.
+1. Estado de la batería. Medir *voltaje (respecto a masa)* en bornes de la batería (motor apagado, en reposo). Esperado: 12,4 V o más (12,6 V = cargada; 12,2 V = media carga). Si no: Cargar o probar la batería antes de seguir.
 2. ¿Qué hace al dar partida: nada, un clic, o gira lento? Esperado: Nada → revisar mando (pasos siguientes). Clic sin giro → borne 30, cables y automático. Gira lento → batería, cables y masas.
 3. Señal en el borne 50. Medir *voltaje (respecto a masa)* en borne 50 del motor de partida (dando partida). Esperado: Cercano al voltaje de batería. Si no: Falla en el mando: revisar relé, fusible, contacto e interruptor de neutro/embrague.
 4. Voltaje en el borne 30 al dar partida. Medir *voltaje (respecto a masa)* en borne 30 del motor de partida (dando partida). Esperado: Igual o casi igual al de la batería en ese momento. Si no: Pérdida en el cable positivo o sus terminales.
-5. Caída de voltaje en el lado positivo. Medir *caída de voltaje* en borne + de batería a borne 30 (dando partida). Esperado: Ver caída en cables de partida. Si no: Cable o terminales positivos con resistencia: limpiar o reemplazar.
-6. Caída de voltaje en la masa. Medir *caída de voltaje* en carcasa del motor de partida a borne − de batería (dando partida). Esperado: Ver caída en cables de partida. Si no: Masa de motor o caja deficiente.
+5. Caída de voltaje en el lado positivo. Medir *caída de voltaje* en borne + de batería a borne 30 (dando partida). Esperado: 0,5 V o menos (límite: 0,6 a 0,8 V). Si no: Cable o terminales positivos con resistencia: limpiar o reemplazar.
+6. Caída de voltaje en la masa. Medir *caída de voltaje* en carcasa del motor de partida a borne − de batería (dando partida). Esperado: 0,2 V o menos. Si no: Masa de motor o caja deficiente.
 7. Si llegan 50 y 30 buenos y las masas están bien pero no gira. Esperado: —. Si no: Motor de partida o su automático dañado.
 
 **Variantes:**
@@ -431,8 +431,8 @@ Con el motor en marcha el alternador entrega corriente por B+ a la batería. La 
 **Diagnóstico:**
 1. Batería en reposo. Medir *voltaje (respecto a masa)* en bornes de la batería (motor apagado). Esperado: 12,4 V o más. Si no: Cargar la batería y probarla: una batería mala hace parecer que el alternador no carga.
 2. Testigo de carga. Esperado: Encendido con contacto y motor apagado; se apaga al arrancar. Si no: Si no enciende con contacto: ampolleta, circuito del testigo o alternador sin excitación.
-3. Voltaje de carga. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha). Esperado: Ver voltaje de carga con el motor en marcha. Si no: Bajo: correa, conexiones o alternador. Alto: regulador.
-4. Carga con consumos. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha con luces, ventilador y desempañador encendidos). Esperado: Que se mantenga en rango (puede bajar un poco). Si no: Alternador que no da la corriente necesaria.
+3. Voltaje de carga. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha). Esperado: 13,5 a 14,8 V; sobre 15 V hay sobrecarga. Si no: Bajo: correa, conexiones o alternador. Alto: regulador.
+4. Carga con consumos. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha con luces, ventilador y desempañador encendidos). Esperado: Que se mantenga entre 13,5 y 14,8 V (puede bajar un poco). Si no: Alternador que no da la corriente necesaria.
 5. Pérdida en el cable de carga. Medir *caída de voltaje* en B+ del alternador a borne + de batería (motor en marcha con consumos). Esperado: Pocas décimas de volt como máximo. Si no: Fusible principal, cable o terminal con resistencia.
 
 **Variantes:**

@@ -42,7 +42,7 @@ export const CIRCUITOS = [
       { paso: 'Entrada del interruptor del pedal.', medir: { prueba: 'voltaje', punto: 'Cable de entrada del interruptor', condicion: 'Pedal suelto' }, esperado: '12 V', siNo: 'Corte entre el fusible y el interruptor.' },
       { paso: 'Salida del interruptor del pedal.', medir: { prueba: 'voltaje', punto: 'Cable de salida del interruptor', condicion: 'Pedal pisado' }, esperado: '12 V con el pedal pisado y 0 V con el pedal suelto', siNo: 'Interruptor dañado o mal ajustado.' },
       { paso: 'Alimentación en el portalámparas.', medir: { prueba: 'voltaje', punto: 'Positivo del portalámparas', condicion: 'Pedal pisado' }, esperado: '12 V', siNo: 'Corte en el cable entre el interruptor y la luz.' },
-      { paso: 'Masa del portalámparas y ampolleta.', medir: { prueba: 'caida_voltaje', punto: 'Masa del portalámparas a negativo de batería', condicion: 'Pedal pisado' }, esperado: 'Casi 0 V (ver caída en una conexión)', siNo: 'Masa deficiente; si la masa está bien, revisar la ampolleta y el portalámparas.' },
+      { paso: 'Masa del portalámparas y ampolleta.', medir: { prueba: 'caida_voltaje', punto: 'Masa del portalámparas a negativo de batería', condicion: 'Pedal pisado' }, esperado: '0,1 V o menos; más de 0,2 V se repara', valor: 'caida_conexion', siNo: 'Masa deficiente; si la masa está bien, revisar la ampolleta y el portalámparas.' },
     ],
     variantes: [
       'En muchos autos recientes el interruptor del pedal le avisa a un módulo (BCM) y es el módulo el que enciende las luces; el interruptor también informa al computador del motor y al control de crucero.',
@@ -77,12 +77,12 @@ export const CIRCUITOS = [
       { desde: 'masa.masa', hasta: 'bat.-', rol: 'masa' },
     ],
     diagnostico: [
-      { paso: 'Estado de la batería.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor apagado, en reposo' }, esperado: '12,4 V o más (ver tabla de carga de batería)', siNo: 'Cargar o probar la batería antes de seguir.' },
+      { paso: 'Estado de la batería.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor apagado, en reposo' }, esperado: '12,4 V o más (12,6 V = cargada; 12,2 V = media carga)', valor: 'bateria_reposo', siNo: 'Cargar o probar la batería antes de seguir.' },
       { paso: '¿Qué hace al dar partida: nada, un clic, o gira lento?', medir: null, esperado: 'Nada → revisar mando (pasos siguientes). Clic sin giro → borne 30, cables y automático. Gira lento → batería, cables y masas.', siNo: null },
       { paso: 'Señal en el borne 50.', medir: { prueba: 'voltaje', punto: 'Borne 50 del motor de partida', condicion: 'Dando partida' }, esperado: 'Cercano al voltaje de batería', siNo: 'Falla en el mando: revisar relé, fusible, contacto e interruptor de neutro/embrague.' },
       { paso: 'Voltaje en el borne 30 al dar partida.', medir: { prueba: 'voltaje', punto: 'Borne 30 del motor de partida', condicion: 'Dando partida' }, esperado: 'Igual o casi igual al de la batería en ese momento', siNo: 'Pérdida en el cable positivo o sus terminales.' },
-      { paso: 'Caída de voltaje en el lado positivo.', medir: { prueba: 'caida_voltaje', punto: 'Borne + de batería a borne 30', condicion: 'Dando partida' }, esperado: 'Ver caída en cables de partida', siNo: 'Cable o terminales positivos con resistencia: limpiar o reemplazar.' },
-      { paso: 'Caída de voltaje en la masa.', medir: { prueba: 'caida_voltaje', punto: 'Carcasa del motor de partida a borne − de batería', condicion: 'Dando partida' }, esperado: 'Ver caída en cables de partida', siNo: 'Masa de motor o caja deficiente.' },
+      { paso: 'Caída de voltaje en el lado positivo.', medir: { prueba: 'caida_voltaje', punto: 'Borne + de batería a borne 30', condicion: 'Dando partida' }, esperado: '0,5 V o menos (límite: 0,6 a 0,8\u00a0V)', valor: 'caida_cables_partida', siNo: 'Cable o terminales positivos con resistencia: limpiar o reemplazar.' },
+      { paso: 'Caída de voltaje en la masa.', medir: { prueba: 'caida_voltaje', punto: 'Carcasa del motor de partida a borne − de batería', condicion: 'Dando partida' }, esperado: '0,2 V o menos', valor: 'caida_cables_partida', siNo: 'Masa de motor o caja deficiente.' },
       { paso: 'Si llegan 50 y 30 buenos y las masas están bien pero no gira.', medir: null, esperado: '—', siNo: 'Motor de partida o su automático dañado.' },
     ],
     variantes: [
@@ -116,8 +116,8 @@ export const CIRCUITOS = [
     diagnostico: [
       { paso: 'Batería en reposo.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor apagado' }, esperado: '12,4 V o más', siNo: 'Cargar la batería y probarla: una batería mala hace parecer que el alternador no carga.' },
       { paso: 'Testigo de carga.', medir: null, esperado: 'Encendido con contacto y motor apagado; se apaga al arrancar', siNo: 'Si no enciende con contacto: ampolleta, circuito del testigo o alternador sin excitación.' },
-      { paso: 'Voltaje de carga.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor en marcha' }, esperado: 'Ver voltaje de carga con el motor en marcha', siNo: 'Bajo: correa, conexiones o alternador. Alto: regulador.' },
-      { paso: 'Carga con consumos.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor en marcha con luces, ventilador y desempañador encendidos' }, esperado: 'Que se mantenga en rango (puede bajar un poco)', siNo: 'Alternador que no da la corriente necesaria.' },
+      { paso: 'Voltaje de carga.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor en marcha' }, esperado: '13,5 a 14,8 V; sobre 15 V hay sobrecarga', valor: 'voltaje_carga', siNo: 'Bajo: correa, conexiones o alternador. Alto: regulador.' },
+      { paso: 'Carga con consumos.', medir: { prueba: 'voltaje', punto: 'Bornes de la batería', condicion: 'Motor en marcha con luces, ventilador y desempañador encendidos' }, esperado: 'Que se mantenga entre 13,5 y 14,8 V (puede bajar un poco)', valor: 'voltaje_carga', siNo: 'Alternador que no da la corriente necesaria.' },
       { paso: 'Pérdida en el cable de carga.', medir: { prueba: 'caida_voltaje', punto: 'B+ del alternador a borne + de batería', condicion: 'Motor en marcha con consumos' }, esperado: 'Pocas décimas de volt como máximo', siNo: 'Fusible principal, cable o terminal con resistencia.' },
     ],
     variantes: [

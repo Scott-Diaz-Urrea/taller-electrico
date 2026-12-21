@@ -11,7 +11,9 @@ import { registrarExternos } from './diagramas.js';
 
 // En teléfonos y tablets se abre un auto a la vez con el selector de archivos (que muestra OneDrive),
 // aunque el navegador traiga showDirectoryPicker (Chrome de Android lo trae, pero no ve OneDrive como carpeta).
-const esMovil = () => typeof navigator !== 'undefined' && (navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1));
+const esMovil = () => typeof navigator !== 'undefined' && (navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1)
+  // "Sitio de escritorio" en Chrome de Android: dice ser computador, pero la pantalla es táctil y sin mouse
+  || (navigator.maxTouchPoints > 0 && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches));
 export const carpetaPosible = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window && !esMovil();
 let bd = null;
 const abrir = () => bd || (bd = new Promise((ok, mal) => {

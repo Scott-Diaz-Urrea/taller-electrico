@@ -57,3 +57,12 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - Lectura de cables: rótulos de alimentación (HOT AT ALL TIMES, LOW...) no son piezas; '125A' = fusible; nombres ilegibles van a Dudosos; glosario ampliado.
 - VIN de 11-16 caracteres: aviso de VIN incompleto. WMI 19X (Honda) y 1B3/1B4/1B7 (Dodge antes de 2012).
 - Clientes probado de punta a punta con el emulador de Firebase (usuarios de prueba, nunca en producción).
+
+## Experiencia de uso (2026-12-20, te-v44)
+- Pantalla inicial (PC): tarjeta 'Conecta la carpeta de OneDrive'. Teléfonos (incluido 'sitio de escritorio' de Android) siempre en modo teléfono.
+- Teléfono: últimos autos abiertos (taller_abiertos_v1, solo nombre y ruta) y sugerencia de guardar.
+- Aviso si el último VIN buscado (sessionStorage taller_vin) es de otro año que el diagrama.
+- Cables confirmados (verde) y corregidos (morado) dibujados en la hoja; contador en la barra.
+- Unidad sugerida al anotar mediciones (unidadSugerida). Código → 'Ver en la hoja' abre #/diag/<id>?cable=<n> con el cable iluminado.
+- Modo taller (html.modo-taller, localStorage taller_modo). Resumen del servicio por WhatsApp (wa.me). 'Reportar un problema' (dialog, WhatsApp o copiar; no envía nada solo).
+- Fusibles: tabla de otra generación no se abre sola y se marca 'otra generación' (aniosTabla).

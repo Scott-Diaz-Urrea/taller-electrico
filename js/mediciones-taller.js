@@ -9,6 +9,19 @@ import { exportarRevisiones, importarRevisiones, hayRevisiones } from './revisio
 
 const CLAVE = 'taller_mediciones_v1';
 export const UNIDADES = ['V', 'mV', 'Ω', 'kΩ', 'A', 'mA', 'Hz', 'ms', '%'];
+// Unidad más probable para lo que se midió: temperatura (NTC) en kΩ, resistencias en Ω, consumos en mA, frecuencia en Hz.
+export function unidadSugerida(punto, condicion) {
+  const t = String(punto || '').toLowerCase() + ' ' + String(condicion || '').toLowerCase();
+  if (/temperatura|\bect\b|\biat\b|\bntc\b/.test(t) && /resist|desconect|frío|frio/.test(t)) return 'kΩ';
+  if (/resist|ohm|bobina|inyector|ckp|cmp|can alto|terminaci|desconectado/.test(t)) return 'Ω';
+  if (/consumo|parásit|parasit|fuga|corriente.*apag/.test(t)) return 'mA';
+  if (/corriente|amper/.test(t)) return 'A';
+  if (/frecuencia|hz\b|pulsos/.test(t)) return 'Hz';
+  if (/ancho de pulso|tiempo de inyec/.test(t)) return 'ms';
+  if (/ciclo|duty|%/.test(t)) return '%';
+  if (/volt|batería|bateria|carga|caída|caida|referencia|señal|senal|alimentaci|tps|map|lambda|sonda/.test(t)) return 'V';
+  return '';
+}
 export const CONDICIONES = ['Contacto puesto, motor apagado', 'Motor en ralentí', 'Motor acelerado', 'Dando partida', 'Todo apagado (batería conectada)', 'Desconectado (medir resistencia)'];
 const LIM = { punto: 120, valor: 20, unidad: 6, condicion: 60, nota: 300, sistema: 60, marca: 30, modelo: 40, anios: 20, version: 80 };
 
@@ -143,6 +156,11 @@ export function montarMediciones(cont, d, { esc, mismoAuto }) {
       ${tipicos.map(v => `<div class="tipico"><b>${esc(v.nombre)}</b><br><span class="valor-tipico">Típico: ${esc(v.valor)}</span>${v.nota ? `<p class="fuente">${esc(v.nota)}</p>` : ''}${(v.refs || []).length ? `<p class="fuente">Fuentes: ${v.refs.map((r, i) => `<a href="${esc(r)}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : ''}</div>`).join('')}
     </details>`;
     const f = cont.querySelector('form');
+    // Unidad sugerida según lo que se escribe o la condición elegida (el mecánico puede cambiarla).
+    let unidadTocada = false;
+    f.elements.unidad.addEventListener('change', () => { unidadTocada = true; });
+    const sugerir = () => { if (unidadTocada) return; const u = unidadSugerida(f.elements.punto.value, f.elements.condicion.value); if (u) f.elements.unidad.value = u; };
+    f.elements.punto.addEventListener('input', sugerir); f.elements.condicion.addEventListener('change', sugerir);
     f.addEventListener('submit', ev => {
       ev.preventDefault();
       const E = f.elements, err = f.querySelector('[data-err]');

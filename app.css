@@ -492,3 +492,16 @@ main svg text { font-family: "Segoe UI", Roboto, Arial, sans-serif; }
 .botones.chicos .boton { min-height: 44px; padding: 6px 12px; }
 .cx-ficha textarea { width: 100%; margin-top: 6px; }
 .cx-item.elegido { outline: 3px solid #ffd600; outline-offset: -3px; }
+
+/* Modo taller: letra y botones más grandes, más contraste, para usar con guantes o con poca luz bajo el capó. */
+html.modo-taller { font-size: 18.5px; }
+html.modo-taller { --suave: #2e2e2a; --linea: #9a9a94; --fondo: #e9e9e6; --tinta: #000; }
+html.modo-taller .boton, html.modo-taller .item, html.modo-taller .pestanas-auto a, html.modo-taller .abajo a { min-height: 58px; }
+html.modo-taller .fuente, html.modo-taller .det, html.modo-taller .sub { color: #2e2e2a; }
+html.modo-taller input, html.modo-taller select, html.modo-taller textarea { min-height: 52px; font-size: 1.05rem; }
+.preferencias label.check { font-size: 1rem; }
+.reportar { text-align: center; margin: 0 0 16px; font-size: .92rem; }
+body.editando .reportar { display: none; }
+.dialogo { border: 0; border-radius: 8px; padding: 18px; width: min(520px, calc(100vw - 32px)); background: var(--sup); color: var(--tinta); }
+.dialogo::backdrop { background: rgba(0,0,0,.45); }
+.serv-whatsapp { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; font-weight: 600; color: var(--ok); }

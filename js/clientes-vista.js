@@ -128,6 +128,16 @@ export function datosDeBusqueda(q) {
   return { nombre: t };
 }
 
+// Resumen del servicio para el cliente, listo para mandar por WhatsApp (el mecánico lo revisa antes de enviar).
+function enlaceWhatsapp(c, a, s, g) {
+  const lineas = [`Hola ${c.nombre.split(' ')[0]}, este es el resumen del servicio de tu ${nombreAuto(a)}${a.patente ? ' (' + mostrarPatente(a.patente) + ')' : ''}:`,
+    `Fecha: ${fechaCL(s.fecha)}${s.km ? ` · ${miles(s.km)} km` : ''}`,
+    s.tipo && `Servicio: ${s.tipo}`, s.falla && `Falla: ${s.falla}`, s.trabajo && `Trabajo realizado: ${s.trabajo}`, s.repuestos && `Repuestos: ${s.repuestos}`,
+    g && `Garantía hasta el ${fechaCL(g)}`, '\nGracias por tu confianza.'].filter(Boolean);
+  let n = String(c.telefono || '').replace(/\D/g, '');
+  if (n.length === 9 && n.startsWith('9')) n = '56' + n; else if (n.length === 8) n = '569' + n;
+  return `https://wa.me/${n}?text=${encodeURIComponent(lineas.join('\n'))}`;
+}
 function ficha(ctx, c) {
   const { app, banda, ic, slug } = ctx, as = B.autosDe(c.id), base = '#/clientes/' + esc(c.id);
   const fila = (a, s) => {
@@ -135,7 +145,8 @@ function ficha(ctx, c) {
     const datos = [['Falla', s.falla], ['Códigos', enlaces, true], ['Trabajo', s.trabajo], ['Repuestos', s.repuestos], ['Garantía', g && (g >= hoy() ? 'Vigente hasta el ' : 'Venció el ') + fechaCL(g)]];
     return `<li class="servicio"><div class="serv-cab"><b>${esc(s.tipo || 'Servicio')}</b><span>${fechaCL(s.fecha)}${s.km ? ` · ${miles(s.km)} km` : ''}</span></div>
       <dl>${datos.filter(p => p[1]).map(([k, v, html]) => `<dt>${k}</dt><dd${html ? ' class="codigos-serv"' : ''}>${html ? v : esc(v)}</dd>`).join('')}</dl>
-      <a class="serv-editar" href="${base}/servicio/${esc(a.id)}/${esc(s.id)}" aria-label="Editar servicio del ${fechaCL(s.fecha)}">Editar</a></li>`;
+      <a class="serv-editar" href="${base}/servicio/${esc(a.id)}/${esc(s.id)}" aria-label="Editar servicio del ${fechaCL(s.fecha)}">Editar</a>
+      <a class="serv-whatsapp" href="${esc(enlaceWhatsapp(c, a, s, g))}" target="_blank" rel="noopener">Enviar resumen por WhatsApp</a></li>`;
   };
   const seccion = a => {
     const ss = B.serviciosDe(a.id);

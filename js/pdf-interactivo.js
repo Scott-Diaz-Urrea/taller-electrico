@@ -56,6 +56,11 @@ export function crearInteractivo({ lib, doc, diag, listo, barra, ficha, esc, irP
     svg.replaceChildren();
     const add = (tag, at) => { const el = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(at)) el.setAttribute(a, v); svg.append(el); return el; };
     if (verTodos && !sel) for (const red of geo.redes) add('path', { d: caminoDe(red.segs), stroke: emp.porRed.has(red.id) ? '#1e88e5' : '#fb8c00', 'stroke-width': 4 * k, 'stroke-opacity': 0.35, fill: 'none', 'stroke-linecap': 'round' });
+    // Lo que el taller ya revisó en el auto real queda a la vista: verde = confirmado, morado = corregido.
+    if (!sel) for (const [rid, ci] of emp.porRed) {
+      const c = cx.cables[ci], mk = c && marcaDe(idCable(diag?.id || '', c)); if (!mk) continue;
+      add('path', { d: caminoDe(geo.redes[rid].segs), stroke: mk.estado === 'confirmado' ? '#2e7d32' : '#7b1fa2', 'stroke-width': 5 * k, 'stroke-opacity': 0.55, fill: 'none', 'stroke-linecap': 'round' });
+    }
     if (!sel || sel.n !== actual.n) return;
     const ids = sel.tipo === 'caja' ? redesDeCaja(geo, geo.cajas[sel.id]) : grupo(actual.datos, sel.id);
     add('rect', { x: 0, y: 0, width: geo.ancho, height: geo.alto, fill: '#fff', 'fill-opacity': 0.55 });
@@ -123,6 +128,7 @@ export function crearInteractivo({ lib, doc, diag, listo, barra, ficha, esc, irP
     if (barra.hidden) return;
     barra.innerHTML = `<p class="sub">Toca un cable o un componente de la hoja para iluminar su circuito.</p>
       <label class="check"><input type="checkbox" data-todos ${verTodos ? 'checked' : ''}> Marcar los cables que se pueden tocar</label>
+      ${(() => { let v = 0, c = 0; for (const ci of emp.porRed.values()) { const k = cx.cables[ci], mk = k && marcaDe(idCable(diag?.id || '', k)); if (mk) mk.estado === 'confirmado' ? v++ : c++; } return v || c ? `<p class="fuente"><span style="color:#2e7d32">■</span> ${v} confirmados por el taller · <span style="color:#7b1fa2">■</span> ${c} corregidos</p>` : ''; })()}
       ${r.cables ? `<p class="fuente">Lectura de esta hoja: ${r.cables} cables, ${emp.porCable.size} calzan al releer el dibujo${r.dudosos ? `, <b>${r.dudosos} dudosos</b>` : ''} · confianza ${r.puntaje}/100${r.sinCables.length ? ` · ${r.sinCables.length} componente${r.sinCables.length > 1 ? 's' : ''} sin cables leídos` : ''}.</p>`
         : `<p class="fuente">${geo.redes.length ? 'Esta hoja no tiene cables leídos: se puede iluminar el trazo, pero sin datos.' : 'No se encontraron cables de color en esta hoja.'}</p>`}`;
   }
@@ -158,7 +164,7 @@ export function crearInteractivo({ lib, doc, diag, listo, barra, ficha, esc, irP
     if (b.dataset.marcar && c) {
       const nota = b.dataset.marcar === 'corregir' ? ficha.querySelector(`[data-form="${b.dataset.id}"] textarea`)?.value || '' : '';
       marcar(b.dataset.id, { diag: diag?.id, estado: b.dataset.marcar, nota, resumen: [c.c, c.k, ...(c.e || []).map(textoExtremo)].filter(Boolean).join(' · ') });
-      pintarFicha();
+      pintarFicha(); pintarBarra();
       document.dispatchEvent(new CustomEvent('taller:revision', { detail: { diag: diag?.id } }));
     }
   });

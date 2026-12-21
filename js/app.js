@@ -485,6 +485,8 @@ function tarjetaVin(r) {
       <button type="button" class="boton" data-confirmar="${esc(r.vin)}">Confirmar</button></div>
     </div>` : '';
   const nombre = `${f ? esc(f.marca) : 'Marca no identificada'}${r.anios.length ? ' · ' + r.anios[0] : ''}`;
+  // Se recuerda el último VIN buscado en esta sesión para avisar si el diagrama abierto es de otro año.
+  try { sessionStorage.setItem('taller_vin', JSON.stringify({ vin: r.vin, marca: f?.marca || '', anios: r.anios.slice(0, 1) })); } catch { /* sin almacenamiento */ }
   const avisos = r.avisos.map(a => `<p class="aviso">${esc(a)}</p>`).join('');
   const datos = `<details class="tarjeta"><summary>Datos del VIN</summary>
     <p class="vin-txt">${esc(r.vin)}</p>
@@ -934,7 +936,7 @@ function seccionEnAuto(m, hoja, palabra, titulo, texto) {
   for (const [k, ds] of grupos) if (ds.every(d => d.conexiones) && !ds.some(d => cablesDe(d).length)) grupos.delete(k);
   if (!grupos.size) return '';
   const ks = [...grupos.keys()].sort((a, b) => b.localeCompare(a));
-  pintarGrupoCables = ds => ds.map(d => ({ d, cables: cablesDe(d) })).filter(g => g.cables.length).map(g => `<p class="fuente"><a href="#/diag/${esc(g.d.id)}">${esc(g.d.titulo)} ›</a></p><div class="lista">${g.cables.slice(0, 40).map(x => `<div class="item cx-item"><div class="txt"><div class="tit">${colorCable(x.c, esc)}${x.k ? ` <span class="chip">${esc(x.k)}</span>` : ''}</div>${(x.e || []).map(e => `<div class="det">${esc(textoExtremo(e))}</div>`).join('')}<div class="det">Página ${x.p}</div></div></div>`).join('')}</div>`).join('') || '<p class="sub">Este año y versión no tiene cables de este sistema en el dibujo.</p>';
+  pintarGrupoCables = ds => ds.map(d => ({ d, cables: cablesDe(d) })).filter(g => g.cables.length).map(g => `<p class="fuente"><a href="#/diag/${esc(g.d.id)}">${esc(g.d.titulo)} ›</a></p><div class="lista">${g.cables.slice(0, 40).map(x => `<div class="item cx-item"><div class="txt"><div class="tit">${colorCable(x.c, esc)}${x.k ? ` <span class="chip">${esc(x.k)}</span>` : ''}</div>${(x.e || []).map(e => `<div class="det">${esc(textoExtremo(e))}</div>`).join('')}<div class="det">Página ${x.p} · <a href="#/diag/${esc(g.d.id)}?cable=${g.d.conexiones.cables.indexOf(x)}">Ver en la hoja ›</a></div></div></div>`).join('')}</div>`).join('') || '<p class="sub">Este año y versión no tiene cables de este sistema en el dibujo.</p>';
   gruposCables = grupos;
   return `<h2>${esc(titulo)}</h2>
     <p class="sub">${esc(texto)} Elige el año y la versión. Confírmalo en la hoja antes de medir.</p>
@@ -1062,6 +1064,7 @@ function vistaMis() {
     ${tarjetaCarpeta(false)}
     ${[...autos.values()].sort((a, b) => b.t.localeCompare(a.t)).map(a => `<h2><a class="titulo-enlace" href="#/m/${slug(a.v)}/diagramas">${esc(a.v.marca + ' ' + a.v.modelo)}</a></h2><div class="lista">${a.cosas.length > MUCHOS_DIAGRAMAS ? resumenDiagramas(a.v, a.cosas) : a.cosas.map(x => x.archivos ? itemDiagrama(x, true) : itemLevantado(x, true)).join('')}</div>`).join('')}
     ${sueltos.length ? `<h2>Sin vehículo asignado</h2><div class="lista">${sueltos.map(x => itemLevantado(x)).join('')}</div>` : ''}
+    <section class="tarjeta preferencias"><h3>Pantalla</h3><label class="check"><input type="checkbox" data-modo-taller ${modoTaller() ? 'checked' : ''}> Modo taller: letra y botones más grandes y más contraste (para usar con guantes o poca luz)</label></section>
     <details class="tarjeta"><summary>Respaldo y traspaso a otro equipo</summary>
       <p>La información se guarda únicamente en este equipo. Para respaldarla o usarla en otro, expórtala a un archivo.</p>
       <div class="botones">
@@ -1145,10 +1148,29 @@ function vistaSubir(q) {
     <div id="subida"></div>`;
   montarSubida(document.getElementById('subida'), { modelos: todos(), slug, inicial });
 }
-function vistaDiagrama(id, editar) {
+// Aviso arriba del diagrama si el último VIN buscado (misma marca) es de otro año que el diagrama.
+function avisoAnioVin(d) {
+  let v; try { v = JSON.parse(sessionStorage.getItem('taller_vin') || 'null'); } catch { v = null; }
+  if (!v?.anios?.length || !v.marca || norm(v.marca) !== norm(d.marca)) return '';
+  const del = String(d.anios || '').match(/\d{4}/g)?.map(Number) || [];
+  if (!del.length || v.anios.some(a => del.includes(+a))) return '';
+  return `<p class="aviso rojo">El VIN que buscaste (${esc(v.vin)}) es de <b>${esc(v.anios[0])}</b> y este diagrama es de <b>${esc(d.anios)}</b>. Revisa que sea el mismo auto o abre el año correcto: entre generaciones cambian colores y pines.</p>`;
+}
+function vistaDiagrama(id, editar, q) {
   const d = obtenerDiagrama(id);
   if (!d) return noEncontrado('Ese diagrama no está en este equipo.');
-  if (!editar) return montarDiagrama(app, d, { cab: bandaAuto(todos().find(x => slug(x) === slug(d)) || { ...d, propio: true }, 'diagramas') + subtitulo(volverDiagrama(d), 'Otros sistemas de este auto', esc(d.titulo)), slug, itemLevantado, descargar, circuitos: listar().filter(c => c.diagrama === id) });
+  // Desde un código o un circuito: #/diag/<id>?cable=<n> abre la hoja con ese cable ya iluminado.
+  const cable = q?.get('cable');
+  if (!editar && cable != null && /^\d+$/.test(cable)) {
+    const aqui = location.hash; let vueltas = 0;
+    const intentar = () => {
+      if (location.hash !== aqui) return;
+      if (app.querySelector('.hoja-foto') || ++vueltas > 60) { document.dispatchEvent(new CustomEvent('taller:ver-cable', { detail: { diag: d.id, idx: +cable } })); return; }
+      setTimeout(intentar, 250);
+    };
+    setTimeout(intentar, 300);
+  }
+  if (!editar) return montarDiagrama(app, d, { cab: bandaAuto(todos().find(x => slug(x) === slug(d)) || { ...d, propio: true }, 'diagramas') + avisoAnioVin(d) + subtitulo(volverDiagrama(d), 'Otros sistemas de este auto', esc(d.titulo)), slug, itemLevantado, descargar, circuitos: listar().filter(c => c.diagrama === id) });
   app.innerHTML = `${banda({ volver: ['#/diag/' + esc(id), 'Ver el diagrama'], titulo: 'Editar diagrama' })}<div id="subida"></div>`;
   montarSubida(document.getElementById('subida'), { modelos: todos(), slug, d });
 }
@@ -1254,9 +1276,9 @@ function tarjetaCarpeta(compacta) {
   const c = carpeta;
   // Teléfono (sin acceso a carpetas): se abre el año del auto desde la app de archivos, que muestra OneDrive
   // (pedido del usuario 2026-12-20: la misma carpeta compartida, sin servidor ni registro en Microsoft).
-  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Abre el año del auto desde la carpeta compartida: <b>OneDrive › Diagramas taller › marca › modelo › año</b>. Se ve aquí mismo, con el diagrama interactivo, sin guardarlo en el teléfono.</p><details class="ayuda-onedrive"><summary>¿No aparece OneDrive al elegir?</summary><p class="fuente"><b>Android:</b> toca <b>Archivos</b>, abre el menú ☰ de la izquierda y elige <b>OneDrive</b>. <b>iPhone:</b> toca <b>Elegir archivo</b> → <b>Explorar</b> → ⋯ → <b>Editar</b> y activa OneDrive. En ambos debe estar instalada la app de OneDrive con la sesión iniciada; en iPhone, si OneDrive tiene <i>código de acceso</i> activado, el iPhone no lo muestra (desactívalo en OneDrive › Configuración). Otra forma: en la app de OneDrive, en el archivo del año, ⋯ → Descargar / Guardar en Archivos, y elígelo desde aquí.</p></details><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label>${autoAbierto ? `<button type="button" class="boton claro" data-guardar-auto>Guardar ${esc(autoAbierto.nombre)} en este teléfono</button>` : ''}</div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
+  if (c.estado === 'no-soportado') return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Abre el año del auto desde la carpeta compartida: <b>OneDrive › Diagramas taller › marca › modelo › año</b>. Se ve aquí mismo, con el diagrama interactivo, sin guardarlo en el teléfono.</p><details class="ayuda-onedrive"><summary>¿No aparece OneDrive al elegir?</summary><p class="fuente"><b>Android:</b> toca <b>Archivos</b>, abre el menú ☰ de la izquierda y elige <b>OneDrive</b>. <b>iPhone:</b> toca <b>Elegir archivo</b> → <b>Explorar</b> → ⋯ → <b>Editar</b> y activa OneDrive. En ambos debe estar instalada la app de OneDrive con la sesión iniciada; en iPhone, si OneDrive tiene <i>código de acceso</i> activado, el iPhone no lo muestra (desactívalo en OneDrive › Configuración). Otra forma: en la app de OneDrive, en el archivo del año, ⋯ → Descargar / Guardar en Archivos, y elígelo desde aquí.</p></details><div class="botones"><label class="boton acento">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label>${autoAbierto ? `<button type="button" class="boton claro" data-guardar-auto>Guardar ${esc(autoAbierto.nombre)} en este teléfono</button>` : ''}</div>${autoAbierto ? `<p class="fuente">${esc(autoAbierto.nombre)} está abierto sin guardar. Si este auto vuelve seguido, guárdalo (${autoAbierto.mb} MB): la próxima vez se abre desde Vehículos sin buscarlo en OneDrive.</p>` : ''}${(() => { const l = abiertos().filter(a => !autoAbierto || a.nombre !== autoAbierto.nombre); return l.length ? `<details class="ayuda-onedrive"><summary>Últimos autos abiertos en este teléfono</summary><ul class="fuente">${l.map(a => `<li><b>${esc(a.nombre)}</b> · ${esc(a.donde)}</li>`).join('')}</ul></details>` : ''; })()}<p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
   if (c.estado === 'ok') return compacta ? '' : `<div class="tarjeta carpeta-ok"><h3>Carpeta de diagramas: ${esc(c.nombre)}</h3><p class="sub">${c.n.toLocaleString('es-CL')} diagramas de ${c.autos.toLocaleString('es-CL')} autos, leídos desde este computador.</p><div class="botones"><button type="button" class="boton claro" data-carpeta="elegir">Cambiar carpeta</button></div></div>`;
-  if (c.estado === 'permiso') return `<div class="aviso carpeta-permiso"><b>Diagramas en la carpeta "${esc(c.nombre)}".</b> El navegador pide permiso cada vez que se abre la app. <button type="button" class="boton acento" data-carpeta="permitir">Permitir acceso</button></div>`;
+  if (c.estado === 'permiso') return `<div class="aviso carpeta-permiso"><b>Diagramas en la carpeta "${esc(c.nombre)}".</b> El navegador pide permiso cada vez que se abre la app. <button type="button" class="boton acento" data-carpeta="permitir">Permitir acceso</button><p class="fuente">Para no tocarlo cada vez: instala la app (en Chrome o Edge, menú ⋮ → <b>Instalar</b> o el ícono de instalar en la barra de direcciones) y, al permitir, elige <b>Permitir en cada visita</b>.</p></div>`;
   if (c.estado === 'sin-indice') return `<div class="aviso rojo">La carpeta "${esc(c.nombre)}" no tiene el archivo indice.json. Elige la carpeta lemon-ordenado que se armó con herramientas\\ordenar-todo.bat. <button type="button" class="boton claro" data-carpeta="elegir">Elegir otra carpeta</button></div>`;
   if (compacta) return `<div class="tarjeta"><h3>Diagramas desde OneDrive</h3><p class="sub">Elige la carpeta <b>Diagramas taller</b> de OneDrive (una vez en este computador) o abre solo el año de este auto.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de diagramas</button><label class="boton claro">Abrir un auto desde OneDrive<input type="file" data-abrir-auto hidden></label></div><p class="fuente" data-abrir-estado aria-live="polite"></p></div>`;
   return `<div class="tarjeta"><h3>Carpeta de diagramas</h3><p class="sub">Si te entregaron la carpeta con los diagramas (lemon-ordenado), elígela aquí: la app los lee directo desde este computador, sin copiarlos ni subirlos a internet.</p><div class="botones"><button type="button" class="boton acento" data-carpeta="elegir">Elegir carpeta de diagramas</button></div></div>`;
@@ -1269,7 +1291,46 @@ document.addEventListener('click', async ev => {
   ruta();
 });
 
+// Modo taller: se guarda en este equipo y se aplica al abrir la app.
+const modoTaller = () => { try { return localStorage.getItem('taller_modo') === '1'; } catch { return false; } };
+document.documentElement.classList.toggle('modo-taller', modoTaller());
+document.addEventListener('change', ev => {
+  if (!ev.target.matches?.('[data-modo-taller]')) return;
+  try { localStorage.setItem('taller_modo', ev.target.checked ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  document.documentElement.classList.toggle('modo-taller', ev.target.checked);
+});
+// Reportar un problema: arma un mensaje con lo que escribe el mecánico y dónde estaba (pantalla, auto,
+// versión y equipo) y lo comparte por WhatsApp o lo copia. No se envía nada solo.
+document.addEventListener('click', async ev => {
+  if (!ev.target.closest('[data-reportar]')) return;
+  let dlg = document.getElementById('dlg-reportar');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id = 'dlg-reportar'; dlg.className = 'dialogo';
+    dlg.innerHTML = `<form method="dialog"><h3>Reportar un problema</h3><p class="sub">Cuenta qué pasó o qué no encontraste. Se agrega solo en qué pantalla estabas.</p>
+      <label class="campo">Qué pasó<textarea name="que" rows="4" maxlength="800" placeholder="Ej: en el Rio 2017 el cable del ventilador no se ilumina"></textarea></label>
+      <div class="botones"><button class="boton acento" value="whatsapp">Enviar por WhatsApp</button><button class="boton claro" value="copiar">Copiar el texto</button><button class="boton claro" value="cancelar">Cancelar</button></div></form>`;
+    document.body.append(dlg);
+    dlg.addEventListener('close', async () => {
+      const que = dlg.querySelector('textarea').value.trim(); if (!['whatsapp', 'copiar'].includes(dlg.returnValue) || !que) return;
+      const ver = await caches.keys().then(k => k.find(x => /^te-v/.test(x)) || '').catch(() => '');
+      const pantalla = (document.querySelector('main h1')?.textContent || '').trim() + (document.querySelector('main h2.grande-2')?.textContent ? ' › ' + document.querySelector('main h2.grande-2').textContent.trim() : '');
+      const texto = `Problema en la app del taller:\n${que}\n\nPantalla: ${pantalla}\nDirección: ${location.href}\nVersión: ${ver}\nEquipo: ${navigator.userAgent}`;
+      if (dlg.returnValue === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+      else { try { await navigator.clipboard.writeText(texto); alert('Copiado: pégalo en un mensaje o correo.'); } catch { prompt('Copia este texto:', texto); } }
+      dlg.querySelector('textarea').value = '';
+    });
+  }
+  dlg.showModal();
+});
 let autoAbierto = null; // último auto abierto desde OneDrive en el teléfono (solo en memoria)
+// Últimos años abiertos desde OneDrive en este teléfono (solo el nombre y dónde está, no los diagramas).
+const CLAVE_ABIERTOS = 'taller_abiertos_v1';
+function abiertos() { try { const l = JSON.parse(localStorage.getItem(CLAVE_ABIERTOS) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+function recordarAbierto(x, archivo, mb) {
+  const cn = canon(x), nombre = `${cn.marca} ${cn.modelo} ${x.anios || ''}`.trim();
+  const it = { nombre, donde: `Diagramas taller › ${x.marca} › ${x.modelo} › ${archivo}`, mb, slug: slug(x) };
+  try { localStorage.setItem(CLAVE_ABIERTOS, JSON.stringify([it, ...abiertos().filter(a => a.nombre !== nombre)].slice(0, 5))); } catch { /* sin almacenamiento */ }
+}
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-guardar-auto]'); if (!b || !autoAbierto) return;
   b.disabled = true; b.textContent = 'Guardando…';
@@ -1287,7 +1348,8 @@ document.addEventListener('change', async ev => {
     if (!Array.isArray(d?.diagramas) || !d.diagramas.length) throw new Error('el archivo no trae diagramas.');
     abrirEnMemoria(d);
     const x = d.diagramas[0];
-    autoAbierto = { doc: d, nombre: `${x.marca} ${x.modelo} ${x.anios || ''}`.trim() };
+    autoAbierto = { doc: d, nombre: `${canon(x).marca} ${canon(x).modelo} ${x.anios || ''}`.trim(), mb: Math.max(1, Math.round(f.size / 1e6)) };
+    recordarAbierto(x, f.name, Math.max(1, Math.round(f.size / 1e6)));
     decir('');
     location.hash = '#/m/' + slug(d.diagramas[0]) + '/diagramas';
     ruta();
@@ -1321,7 +1383,7 @@ async function ruta() {
   else if (sec === 'c') vistaCircuito(decodeURIComponent(arg || ''), new URLSearchParams(qs || ''));
   else if (sec === 'esquema') vistaEsquema(decodeURIComponent(arg || ''));
   else if (sec === 'subir') vistaSubir(new URLSearchParams(qs || ''));
-  else if (sec === 'diag') vistaDiagrama(decodeURIComponent(arg || ''), sub === 'editar');
+  else if (sec === 'diag') vistaDiagrama(decodeURIComponent(arg || ''), sub === 'editar', new URLSearchParams(qs || ''));
   else if (sec === 'mis' && !arg) vistaMis();
   else if (sec === 'mis' && arg === 'nuevo') vistaNuevo(new URLSearchParams(qs || ''));
   else if (sec === 'mis' && sub === 'editar') vistaEditar(decodeURIComponent(arg));

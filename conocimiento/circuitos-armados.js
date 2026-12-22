@@ -32,11 +32,28 @@ const A = {
   'suzuki-celerio-in': { luces_freno: { fus: '1:38' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '1:23' }, alzavidrios: { fus: '1:1' }, intermitentes: { fus: '1:10' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:28' } },
   'suzuki-jimny-in': { luces_freno: { fus: '1:38' }, partida: { fus: '0:10' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:29' }, bocina: { fus: '1:23' }, faros: { fusb: ['0:13', '0:12'], fusa: ['0:32', '0:33'] }, alzavidrios: { fus: '1:1' }, intermitentes: { fus: '1:10' }, aire_acondicionado: { fusp: '0:23' }, retroceso: { fus: '1:28' }, inyectores: { fus: '0:20' } },
   'suzuki-swift-in': { luces_freno: { fus: '1:38' }, partida: { fus: '0:8' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:21' }, bocina: { fus: '1:23' }, faros: { fusb: ['0:43', '0:44'], fusa: ['0:38', '0:37'] }, alzavidrios: { fus: '1:1' }, intermitentes: { fus: '1:10' }, retroceso: { fus: '1:28' }, inyectores: { fus: '0:30' } },
+  'ford-ranger-2025-ar': { luces_freno: { fus: ['0:44', '1:30'] }, partida: { fus: '0:18' }, faros: { fusb: ['0:100', '0:101'] }, alzavidrios: { fus: '1:38' }, bomba_combustible: { fusp: '0:4' }, aire_acondicionado: { fusp: '0:8' } },
+  'ford-territory-2020': { luces_freno: { fus: ['1:EF06', '1:EF21'] }, partida: { fus: '1:SF06' }, electroventilador: { fusp: ['1:SF01', '1:SF02'] }, bocina: { fus: '1:EF13' }, faros: { fusb: ['1:EF24', '1:EF25'], fusa: ['1:EF26', '1:EF27'] },
+    alzavidrios: { fus: ['0:DF06~(SE)', '0:DF07~(SE)', '0:DF06~Titanium', '0:DF07~Titanium'] }, bomba_combustible: { fusp: '1:EF07' }, intermitentes: { fus: '0:F10' }, aire_acondicionado: { fusp: '1:EF03' }, retroceso: { fus: '1:EF47' }, inyectores: { fus: '1:EF18' } },
+  'peugeot-208-ar-my26': { luces_freno: { fus: '0:F23' }, partida: { fus: '1:F21' }, electroventilador: { fusp: '1:F6' }, bocina: { fus: '0:F4' }, faros: { fusa: ['1:F19', '1:F18'] }, alzavidrios: { fus: ['1:F25', '1:F24'] }, bomba_combustible: { fusp: ['1:F8', '1:F10'] } },
+  'peugeot-2008-ar': { luces_freno: { fus: '0:F23' }, partida: { fus: '1:F21' }, electroventilador: { fusp: '1:F6', fusm: '1:F12' }, bocina: { fus: '0:F4' }, faros: { fusa: ['1:F19', '1:F18'] }, alzavidrios: { fus: ['1:F24', '1:F25'] }, bomba_combustible: { fusp: '1:F10' } },
+  'peugeot-partner-ar': { luces_freno: { fus: ['0:F36', '0:F31'] }, partida: { fus: '1:F14' }, electroventilador: { fusp: '2:MF24', fusm: '1:F4' }, bocina: { fus: '0:F8' }, faros: { fusb: ['0:F34', '0:F35'], fusa: ['0:F32', '0:F33'] }, alzavidrios: { fus: '0:F28' },
+    bomba_combustible: { fusp: '1:F5' }, intermitentes: { fus: '0:F12' }, retroceso: { fus: '0:F6' }, inyectores: { fus: '1:F6' } },
 };
 const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
 A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
 // Aclaraciones que cambian cómo leer el esquema de esa tabla
 const NOTAS = {
+  'ford-ranger-2025-ar/luces_freno': 'El manual indica dos fusibles para el interruptor del freno, uno en cada caja. Revisa los dos.',
+  'ford-ranger-2025-ar/faros': 'Cada fusible alimenta el conjunto delantero de un lado, sin separar bajas y altas.',
+  'ford-ranger-2025-ar/aire_acondicionado': 'El fusible 8 es compartido: también alimenta los relés del ventilador y otras válvulas del motor.',
+  'ford-territory-2020/luces_freno': 'EF06 y EF21 son del interruptor. Las luces de freno tienen además el F16, de 10 A, en la caja del habitáculo.',
+  'ford-territory-2020/electroventilador': 'Son dos ventiladores, cada uno con su fusible. En el dibujo aparecen juntos.',
+  'ford-territory-2020/alzavidrios': 'La versión SE usa 20 A y solo mueve los delanteros con estos fusibles (los traseros usan F14 y F15, de 25 A). La Titanium usa 30 A para los cuatro.',
+  'peugeot-208-ar-my26/bomba_combustible': 'El F8 lo comparte con el calculador del motor. El F10 es solo del motor T200.',
+  'peugeot-partner-ar/luces_freno': 'Los focos tienen además el F4, de 15 A (derecho y tercera luz), y el F13, de 10 A (izquierdo), en la misma caja.',
+  'peugeot-partner-ar/bomba_combustible': 'Fusible de la bomba en los motores a bencina. En el diésel es el de la válvula de volumen.',
+  'peugeot-partner-ar/inyectores': 'Alimenta inyectores y bobina en los motores a bencina. En el diésel es el del calentador.',
   'suzuki-celerio-in': 'Números de la caja bajo el tablero tipo A. Si la tuya es tipo B, usa la tabla de fusibles.',
   'kia-picanto-JA-2027-cl': 'En la versión EURO 7 estos fusibles tienen el mismo rótulo y amperaje.',
   'mg3-2015-cl/luces_freno': 'El F13 alimenta el pedal. Los focos de freno tienen además el F19 (izquierdo y tercera luz) y el F21 (derecho), de 5 A, en la misma caja.',
@@ -68,7 +85,7 @@ export function esquemasDe(tabla) {
       if (!fs.length) return { ...k, codigo: 'F ?', ubicacion: 'El manual no lo identifica: ver la tapa de la caja' };
       fs.forEach(f => fusibles.push({ comp: k.id, nombre: k.nombre, ...f }));
       const amps = [...new Set(fs.map(f => f.amp ?? f.ampTxt).filter(x => x !== undefined))];
-      return { ...k, codigo: fs.map(f => /^\d+$/.test(f.pos) ? `N.º ${f.pos}` : f.pos).join(' / ').slice(0, 34), amperes: amps.length ? amps.join(' / ') : undefined, ubicacion: fs[0].caja };
+      return { ...k, codigo: [...new Set(fs.map(f => /^\d+$/.test(f.pos) ? `N.º ${f.pos}` : f.pos))].join(' / ').slice(0, 34), amperes: amps.length ? amps.join(' / ') : undefined, ubicacion: fs[0].caja };
     });
     return { id, tipo, fusibles, nota: NOTAS[tabla.id + '/' + id] || [Object.values(comps).some(Array.isArray) ? POR_LADO[id] : '', NOTAS[tabla.id]].filter(Boolean).join(' '), circuito: { ...tipo, componentes } };
   });

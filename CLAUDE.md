@@ -100,3 +100,14 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - Sin tabla utilizable: Alaskan (manda a la tapa), Arkana, Master, Kangoo hasta 2016 y Duster hasta 2014 (solo íconos, sin número de posición), Koleos 2016 (otra lista).
 - **Chevrolet:** `chevrolet.cl` publica Onix, Montana y Tracker con tabla y amperajes. Las tablas llevan el tipo de fusible pegado al número ("F02 1"): quitarlo. Spin sale de chevrolet.com.co. Groove y Captiva XL no traen tabla. La D-Max de chevrolet.com.ec es otro auto que la D-Max de Chile: no usarla.
 - MG México y Nissan Chile: en sus páginas solo hay catálogos y hojas de rescate. No responden o bloquean (403, no saltarlo): jac.cl, caoachery.com.br, honda.com.br, peugeot.com.ar, servicos.fiat.com.br.
+
+## MG, Geely, Citroën y Fiat de Chile (2026-12-22, te-v60)
+
+- **MG Chile** (`mgmotor.cl/user-manual`, PDF en S3): HS, HS híbrido, ZX, ONE, RX5, RX9, GT, MG5 (2020 y 2025) y MG3 Híbrido+. En HS, RX5 y MG5 2020 los números o amperajes no salen como texto: se leyeron de la imagen. El HS chileno tiene filas corridas y traduce mal los faros (F49/F50); se comparó con `mgmotor.com.au/owners-manuals`, que sirve de contraste. El ZS antiguo de Chile trae la misma tabla que el de Ecuador.
+- **Geely Chile** (`geely.cl/postventa/manual-de-usuario`): Coolray, Coolray Lite, Okavango, Starray, EX2, EX5 y EX5 EM-i, todos con tabla. El PDF de Cityray da error 503 en su servidor (archivo muy grande): reintentar más adelante.
+- **Citroën Chile** (`citroen.cl/servicios/manuales.html`): C3 Aircross y Basalt. C4, Berlingo, Jumper, Jumpy y C5 Aircross no traen tabla.
+- **Fiat Chile** (`fiat.cl/servicios/manuales.html`): Pulse y Fastback con tabla. El 500e es un folleto sin tabla. Strada, Fiorino y los demás solo están en servicos.fiat.com.br (403).
+- **Revisados, sin tabla (mandan a la tapa):** Chery (toda la línea Tiggo de Chile salvo el Tiggo 2, y Himla), GWM (H6, H7, Jolion Max, Poer, P500, Tank 500), Changan Chile, Nissan Argentina.
+- **Bloqueados (403, no saltarlo):** peugeot.cl, foton.cl, opel.cl, omodajaecoo.cl, mgmotor.co.nz, fiat.com.co.
+- **Porter / H-100:** sin fuente oficial en línea. Queda pendiente de fotos de la tapa o del manual impreso.
+- Las celdas de estas tablas salen bien con `find_tables()` de PyMuPDF, pero se pierde a veces la primera columna: cruzar con la posición de las palabras.

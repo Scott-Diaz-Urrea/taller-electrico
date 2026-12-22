@@ -118,6 +118,22 @@ MODELOS_TOP.push(...[
   M('Chevrolet', 'Montana', 'camioneta', [], { estado: 'chile', url: 'https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/pickups/montana/manual-propietarios/2027-manual-propietario-montana.pdf', nota: 'Oficial de Chevrolet Chile, en español.' }),
   M('Chevrolet', 'Tracker', 'suv', [], { estado: 'chile', url: 'https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/tracker/manual-propietarios/2027-manual-propietario-tracker.pdf', nota: 'Oficial de Chevrolet Chile, en español.' }),
   M('Chevrolet', 'Spin', 'suv', [], { estado: 'oficial', url: 'https://www.chevrolet.com.co/content/dam/chevrolet/south-america/colombia/espanol/index/manuales/camionetas/2--spin/manual-propietario-spin-2024-2025-2026.pdf', nota: 'Oficial de Chevrolet Colombia, en español.' }),
+  M('MG', 'HS', 'suv', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-HS/PDf/manual-mg-hs.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('MG', 'ZX', 'suv', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-ZX/PDf/manual_mg-zx.pdf.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('MG', 'ONE', 'suv', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-ONE/PDf/manual_mg-one-2.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('MG', 'RX5', 'suv', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-RX5/PDf/--manual-de-usuario-rx5.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('MG', 'RX9', 'suv', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-RX9/PDf/rx9-es.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('MG', 'GT', 'pasajeros', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-GT/PDf/--manual--mg--gt-2017.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('MG', 'MG5', 'pasajeros', [], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-5/PDf/--manual-new-mg5.pdf.pdf', nota: 'Oficial de MG Chile, en español.' }),
+  M('Geely', 'Coolray', 'suv', [], { estado: 'chile', url: 'https://www.geely.cl/content/uploads/2024/10/SX11-Coolray-_compressed.pdf', nota: 'Oficial de Geely Chile, en español.' }),
+  M('Geely', 'Okavango', 'suv', [], { estado: 'chile', url: 'https://www.geely.cl/content/uploads/2024/12/G836-J1%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C-%E8%A5%BF%E7%8F%AD%E7%89%99%E8%AF%AD-V1.0-20231013-1.pdf', nota: 'Oficial de Geely Chile, en español.' }),
+  M('Geely', 'Starray', 'suv', [], { estado: 'chile', url: 'https://www.geely.cl/content/uploads/2024/12/Starray-manuel-usuario.pdf', nota: 'Oficial de Geely Chile, en español.' }),
+  M('Geely', 'EX2', 'suv', [], { estado: 'chile', url: 'https://www.geely.cl/content/uploads/2026/05/Owners%C2%B4s-manual-%E5%90%89%E5%88%A9E22H-G%E4%BD%8E%E6%A0%87%E5%B7%A6%E8%88%B5%E8%BD%A6%E5%9E%8B%E7%94%A8%E6%88%B7%E6%89%8B%E5%86%8C-%E8%A5%BF%E7%8F%AD%E7%89%99%E8%AF%AD-V1.1-20251112_compressed_1.pdf', nota: 'Oficial de Geely Chile, en español.' }),
+  M('Geely', 'EX5', 'suv', [], { estado: 'chile', url: 'https://www.geely.cl/content/uploads/2025/06/Owner%C2%B4s-manual-00-E245-J1Geeky-EX5_compressed.pdf', nota: 'Oficial de Geely Chile, en español.' }),
+  M('Citroën', 'C3 Aircross', 'suv', [], { estado: 'chile', url: 'https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/Aircross.CC24.pdf', nota: 'Oficial de Citroën Chile, en español.' }),
+  M('Citroën', 'Basalt', 'suv', [], { estado: 'chile', url: 'https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/Basalt.CC22.pdf', nota: 'Oficial de Citroën Chile, en español.' }),
+  M('Fiat', 'Pulse', 'suv', [], { estado: 'chile', url: 'https://www.fiat.cl/content/dam/fiat/chile/modelos/manuales/manual_pulse.pdf', nota: 'Oficial de Fiat Chile (fiat.cl/servicios/manuales.html), en español.' }),
+  M('Fiat', 'Fastback', 'suv', [], { estado: 'chile', url: 'https://www.fiat.cl/content/dam/fiat/chile/modelos/manuales/manual_fastback.pdf', nota: 'Oficial de Fiat Chile (fiat.cl/servicios/manuales.html), en español.' }),
 ].map(m => ({ ...m, nivel: 'referencia', fuente: 'Manual del propietario de la marca', confianza: 'alta' })));
 
 export const ESTADOS_MANUAL = {

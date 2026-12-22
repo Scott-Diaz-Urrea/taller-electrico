@@ -1,6 +1,7 @@
 // Pantallas de clientes: buscador, ficha con sus vehículos y servicios, y formularios.
 // Nunca se ponen nombres, teléfonos ni patentes en la dirección: solo ids.
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
+import { hayClave, consultarPatente, modeloDePatente } from './patentes.js';
 import * as B from './clientes.js';
 import { leerCodigos } from '../conocimiento/codigos.js';
 import { botonFoto, activarFotoCodigos } from './foto-codigos.js';
@@ -175,6 +176,7 @@ const camposAuto = (a, modelos, slug) => {
     <datalist id="marcas-c">${[...new Set(modelos.map(m => m.marca))].sort().map(m => `<option value="${esc(m)}">`).join('')}</datalist>
     <div class="campos-2"><label class="campo">Patente<input name="patente" maxlength="10" value="${esc(a.patente)}" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Ej: BBCC12"></label>
       <label class="campo">Año<input name="anio" maxlength="4" inputmode="numeric" value="${esc(a.anio)}" autocomplete="off" placeholder="Ej: 2018"></label></div>
+    ${hayClave() ? '<div class="botones"><button type="button" class="boton claro" data-por-patente>Completar con la patente</button></div><div class="aviso" data-patente role="status" hidden></div>' : ''}
     <label class="campo">Motor o versión<input name="motor" maxlength="40" value="${esc(a.motor)}" autocomplete="off" placeholder="Ej: 1.2 bencina"></label>
     <label class="campo">VIN<input name="vin" maxlength="20" value="${esc(a.vin)}" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>`;
 };
@@ -193,6 +195,39 @@ function enviar(app, alGuardar) {
       error.hidden = false; error.scrollIntoView({ block: 'center' }); b.disabled = false;
     }
   });
+}
+// Completa el vehículo con el registro y lo cruza con el VIN: si no coinciden, lo dice y no elige por el mecánico.
+function porPatente(f, ctx) {
+  const b = f.querySelector('[data-por-patente]'); if (!b) return;
+  const e = f.elements, caja = f.querySelector('[data-patente]');
+  const decir = (t, rojo) => { caja.hidden = false; caja.className = 'aviso' + (rojo ? ' rojo' : ''); caja.textContent = t; };
+  b.addEventListener('click', async () => {
+    const p = limpiarPatente(e.patente.value);
+    if (!formatoPatente(p)) { decir('Escribe primero la patente completa.', true); e.patente.focus(); return; }
+    b.disabled = true; decir('Buscando…');
+    const r = await consultarPatente(p);
+    if (!f.isConnected) return;
+    b.disabled = false;
+    if (limpiarPatente(e.patente.value) !== p) { caja.hidden = true; return; }
+    if (!r.ok) { decir(r.error, true); return; }
+    if (!r.encontrada) { decir('La patente no aparece en el Registro Civil. Completa los datos con el padrón.', true); return; }
+    const m = modeloDePatente(r, ctx.modelos);
+    e.vehiculo.value = m ? ctx.slug(m) : ''; f.querySelector('[data-nuevo]').hidden = !!m;
+    e.marca.value = m?.marca || r.marca; e.modelo.value = (m?.modelo || r.modelo).slice(0, 40);
+    if (r.anio) e.anio.value = r.anio;
+    if (!e.motor.value.trim()) e.motor.value = r.modelo.slice(0, 40);
+    decir(`${r.marca} ${r.modelo}${r.anio ? ', ' + r.anio : ''}. ${cruceVin(e.vin.value, m?.marca || r.marca, r.anio)}`);
+  });
+}
+const soloLetras = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function cruceVin(vin, marca, anio) {
+  const l = limpiarPatente(vin); if (!l) return 'Compara con el padrón antes de guardar.';
+  const r = leerVin(l); if (!r.valido) return 'El VIN tiene un error: revísalo con el padrón.';
+  const marcas = r.fabricante ? r.fabricante.marca.split('/').map(soloLetras) : [], mia = soloLetras(marca);
+  if (marcas.length && !marcas.includes(mia)) return `El VIN es de ${r.fabricante.marca}: no coincide con la patente. Revisa ambos con el padrón.`;
+  // el año modelo del VIN puede ir uno adelante o atrás del año de fabricación
+  if (anio && r.anios.length && !r.anios.some(x => Math.abs(x - anio) <= 1)) return `El VIN indica el año ${r.anios.join(' o ')}: no coincide con la patente. Revisa ambos con el padrón.`;
+  return marcas.length ? `El VIN coincide en la marca${anio && r.anios.length ? ' y el año' : ''}.` : 'La marca del VIN no está en la tabla: compara con el padrón.';
 }
 function revisarAuto(v, a, ctx) {
   const m = v.vehiculo ? ctx.modelos.find(x => ctx.slug(x) === v.vehiculo) : null;
@@ -234,6 +269,7 @@ function formulario(ctx, { nuevo, c, a, conAuto }) {
     const [r] = await B.guardar(...regs);
     return '#/clientes/' + (conAuto ? r.cliente : r.id);
   });
+  porPatente(app.querySelector('form'), ctx);
   app.querySelector('[data-borrar]')?.addEventListener('click', async () => {
     const que = a ? `el ${nombreAuto(a)}${n ? ` y ${cuenta(n, 'servicio', 'servicios')}` : ''}` : `a ${c.nombre}${n ? `, ${cuenta(n, 'vehículo', 'vehículos')} y todo su historial` : ''}`;
     if (!confirm(`¿Borrar ${que}? No se puede deshacer.`)) return;

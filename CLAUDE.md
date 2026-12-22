@@ -87,3 +87,9 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - **Modelos fuera de los 50 del ranking:** se agregan al final de `conocimiento/modelos.js` con `anios: []`.
 - **Patente:** sola no identifica el auto. patenteschile.cl (gratis, clave propia, 1.000/día): marca, modelo y año; no entrega VIN por API. getapi.cl (plan pagado): VIN, motor y versión. La lista oficial es del Registro Civil (transparencia proactiva, sin dueño); no se ubicó el archivo. Las claves no van en el código publicado. No usar servicios para traer nombre o RUT del dueño.
 - **Pruebas en navegador:** `python -m http.server` rechaza conexiones al cargar muchos módulos a la vez (cola de 5). Usar un servidor con `request_queue_size` mayor antes de culpar a la app.
+
+## Búsqueda por patente con patenteschile.cl (2026-12-22, te-v58)
+
+- `js/patentes.js` consulta `GET https://patenteschile.cl/api/v1/vehiculo/<patente>` (CORS abierto, sin servidor propio) y entrega marca, modelo y año; `modeloDePatente` lo cruza con la lista de modelos y, si no calza, muestra el texto sin adivinar. Se usa en el buscador de inicio y en "Completar con la patente" del vehículo, donde además se compara con el VIN y se avisa si marca o año no coinciden.
+- La clave (`pch_...`) la crea el usuario en patenteschile.cl y la pega en Clientes → Cuenta y equipo. Se guarda en Firestore `ajustes/patentes`, que solo leen las cuentas activas del taller y solo escribe el dueño. Nunca va en el código. Requiere publicar a mano `nube/firestore.rules` en la consola de Firebase.
+- Probado con la API simulada y las reglas en el emulador; falta la prueba con una clave real.

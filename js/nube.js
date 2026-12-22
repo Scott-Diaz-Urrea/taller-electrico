@@ -4,8 +4,10 @@
 // registro, queda el cambio más nuevo.
 //   registros/{id}: los campos del registro + clase, borrado y sv (hora del servidor)
 //   equipo/{correo}: { nombre, activo }; solo la cuenta del taller lo administra
+//   ajustes/patentes: { clave } del servicio de patentes; la guarda la cuenta del taller y la lee el equipo activo
 import { NUBE } from './nube-config.js';
 import * as B from './clientes.js';
+import { ponerClave } from './patentes.js';
 
 // Simulador local de Firebase para las pruebas: solo en localhost y si se activa a mano.
 const SIMULADOR = location.hostname === 'localhost' && localStorage.getItem('taller_simulador') === '1';
@@ -39,7 +41,7 @@ export async function iniciarNube(alCambiar) {
 }
 function desconectar() {
   turno++; cortar?.(); cortar = null;
-  localStorage.removeItem(CLAVE_SESION);
+  localStorage.removeItem(CLAVE_SESION); ponerClave('');
   poner('sin-sesion', { correo: '', dueno: false });
 }
 
@@ -48,6 +50,7 @@ async function conectar(u) {
   localStorage.setItem(CLAVE_SESION, '1');
   poner(navigator.onLine ? 'enviando' : 'sin-conexion', { correo: u.email });
   F.getDocs(F.collection(bd, 'equipo')).then(() => { if (mio === turno) { nube.dueno = true; avisar(); } }).catch(() => {});
+  F.getDoc(F.doc(bd, 'ajustes', 'patentes')).then(d => { if (mio === turno) { ponerClave(d.exists() ? d.data().clave : ''); avisar(); } }).catch(() => {});
   const desde = await B.cursorNube();
   if (mio !== turno) return;
   const q = F.query(F.collection(bd, 'registros'), F.where('sv', '>', F.Timestamp.fromMillis(Math.max(0, desde - MARGEN))), F.orderBy('sv'));
@@ -72,6 +75,7 @@ async function rechazado(e, u) {
   if (e.code !== 'permission-denied') { poner('error', { detalle: 'No se pudo conectar con los clientes compartidos (' + e.code + ').' }); return; }
   let fuera = false;
   try { const d = await F.getDoc(F.doc(bd, 'equipo', u.email)); fuera = d.exists() && d.data().activo === false; } catch { /* sin respuesta */ }
+  ponerClave('');
   if (fuera) await B.vaciarEquipo();
   poner('sin-acceso');
 }
@@ -128,6 +132,11 @@ export async function entrar(correo, clave) { await listo(); await conTexto(F.si
 export async function olvide(correo) { await listo(); await conTexto(F.sendPasswordResetEmail(auth, limpio(correo))); }
 // Al salir se quita la copia de los clientes de este equipo.
 export async function salir() { await listo(); turno++; cortar?.(); cortar = null; await B.vaciarEquipo(); await F.signOut(auth); }
+
+// Clave del servicio de patentes: '' la quita.
+export async function guardarClavePatentes(clave) {
+  await listo(); await conTexto(F.setDoc(F.doc(bd, 'ajustes', 'patentes'), { clave })); ponerClave(clave);
+}
 
 export async function verEquipo() {
   await listo();

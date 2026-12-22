@@ -27,6 +27,12 @@ service cloud.firestore {
         && request.resource.data.activo is bool && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60;
       allow delete: if false;
     }
+    // Clave del servicio de patentes: la guarda la cuenta del taller y la usan las cuentas activas.
+    match /ajustes/patentes {
+      allow get: if request.auth != null && activo();
+      allow create, update: if dueno() && request.resource.data.keys().hasOnly(['clave'])
+        && request.resource.data.clave is string && request.resource.data.clave.size() <= 200;
+    }
     match /registros/{id} {
       allow read: if activo();
       allow create, update: if activo() && registroValido(id);

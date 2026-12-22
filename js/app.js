@@ -26,6 +26,7 @@ import { crearDistribucion } from './distribucion.js';
 import { cargarDiagramas, listarDiagramas, textoVersion, obtenerDiagrama, exportarDiagramas, importarDiagramas, diagramasError } from './diagramas.js';
 import { montarSubida, montarDiagrama, montarArchivos, soltarArchivos } from './subir.js';
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
+import { hayClave, consultarPatente, modeloDePatente } from './patentes.js';
 import { lectorDisponible, abrirEscaner } from './escaner.js';
 import { consultarNhtsa, cruzarModelo } from './nhtsa.js';
 import { buscarConfirmado, confirmarLocal, quitarLocal, sugerirModelo } from '../conocimiento/vin-confirmados.js';
@@ -364,8 +365,9 @@ function vistaInicio() {
     const esModelo = tj.length > 1 && TODOS.some(m => m.modelo.split('/').some(x => junto(x) === tj)); // BT50 y CS15 también tienen forma de patente
     if (formatoPatente(limpio) && !esModelo) {
       res.innerHTML = deClientes || `<div class="tarjeta"><h3>La patente <span class="patente">${esc(mostrarPatente(limpio))}</span> no está registrada</h3>
-        <p>Registra al cliente y su vehículo para guardar el historial de servicios. Para identificar el modelo, usa el VIN del padrón: la patente por sí sola no lo indica.</p>
+        <div id="de-patente" role="status">${hayClave() ? '<p class="fuente">Buscando la marca y el modelo…</p>' : '<p>Registra al cliente y su vehículo para guardar el historial de servicios. Para identificar el modelo, usa el VIN del padrón.</p>'}</div>
         <div class="botones"><a class="boton acento" href="#/clientes/nuevo" data-registrar>Registrar cliente</a></div></div>`;
+      if (!deClientes && hayClave()) pintarPatente(limpio);
       return;
     }
     // Parece un VIN al que le faltan caracteres (de 11 a 16, letras y números, sin espacios)
@@ -384,6 +386,23 @@ function vistaInicio() {
     const total = lista.length + iguales.length;
     res.innerHTML = total ? `${deClientes}<div class="res-cab${deClientes ? ' otra' : ''}"><h2>${total} ${total === 1 ? 'modelo' : 'modelos'}</h2><button type="button" class="enlace" data-limpiar>Limpiar búsqueda</button></div><div class="lista">${iguales.map(x => itemIgual(x, MODELOS)).join('')}${lista.map(itemModelo).join('')}</div>`
       : deClientes || sinDiagramas(TODOS.filter(m => norm(m.marca) === t || coincide(m.marca, m.modelo)).sort((a, b) => a.modelo.length - b.modelo.length || !!b.nivel - !!a.nivel), t) || `<p class="ninguno">No hay modelos ni clientes que coincidan con la búsqueda.</p><div class="grandes">${grande('#/subir', 'subir', 'Agregar un vehículo', 'Se crea al subir su primer diagrama')}</div>`;
+  };
+  // Se espera a que termine de escribir: cada patente gasta una consulta del día.
+  let espera = 0, dePatente = null;
+  const pintarPatente = p => {
+    dePatente = null; clearTimeout(espera);
+    espera = setTimeout(async () => {
+      if (limpiarPatente(q.value) !== p) return;
+      const r = await consultarPatente(p), caja = document.getElementById('de-patente');
+      if (!caja || limpiarPatente(q.value) !== p) return;
+      if (!r.ok) { caja.innerHTML = `<p class="aviso">${esc(r.error)}</p>`; return; }
+      if (!r.encontrada) { caja.innerHTML = `<p>No aparece en el Registro Civil${r.corte ? ` (datos hasta ${esc(r.corte)})` : ''}. Revisa las letras, o usa el VIN del padrón si el auto es nuevo.</p>`; return; }
+      const m = modeloDePatente(r, TODOS), visible = m && MODELOS.includes(m);
+      dePatente = { patente: p, marca: m?.marca || r.marca, modelo: m?.modelo || r.modelo, motor: m ? r.modelo : '', anio: String(r.anio) };
+      caja.innerHTML = `<dl class="datos"><dt>Marca</dt><dd>${esc(r.marca)}</dd><dt>Modelo</dt><dd>${esc(r.modelo)}</dd><dt>Año</dt><dd>${esc(r.anio || 'Sin dato')}</dd></dl>
+        ${visible ? `<div class="lista">${itemModelo(m)}</div>` : `<p class="aviso">${esc(m ? m.marca + ' ' + m.modelo : r.marca + ' ' + r.modelo)} todavía no tiene diagramas en la app.</p>`}
+        <p class="fuente">Según el Registro Civil${r.corte ? `, datos hasta ${esc(r.corte)}` : ''}, por patenteschile.cl. Confirma el año y el motor con el padrón.</p>`;
+    }, 600);
   };
   q.addEventListener('input', () => { tf.value = ''; foto = null; pintar(); });
   // ficha pegada: en su cuadro o directamente en el buscador (que perdería los saltos de línea)
@@ -462,7 +481,7 @@ function vistaInicio() {
     const s = ev.target.closest('[data-subir-vin]');
     if (s) { const c = buscarConfirmado(s.dataset.subirVin); pendiente = { vin: s.dataset.subirVin, marca: c?.marca || '', modelo: c?.modelo || '' }; }
     if (ev.target.closest('[data-subir-ficha]')) pendiente = { ...fichaVista };
-    if (ev.target.closest('[data-registrar]')) pendiente = datosDeBusqueda(q.value);
+    if (ev.target.closest('[data-registrar]')) pendiente = dePatente?.patente === limpiarPatente(q.value) ? dePatente : datosDeBusqueda(q.value);
     if (ev.target.closest('[data-registrar-ficha]')) pendiente = { marca: fichaVista.marca, modelo: fichaVista.modelo, motor: fichaVista.motor, anio: /^\d{4}$/.test(fichaVista.anios) ? fichaVista.anios : '', vin: !foto || foto.ok ? fichaVista.vin : '' };
     const c = ev.target.closest('[data-confirmar]');
     if (c) {

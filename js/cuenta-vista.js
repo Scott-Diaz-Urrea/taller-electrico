@@ -1,5 +1,6 @@
 // Ingreso a los clientes compartidos, cuenta de este equipo y personas con acceso.
-import { nube, entrar, olvide, salir, verEquipo, agregarPersona, cambiarAcceso, enviar } from './nube.js';
+import { nube, entrar, olvide, salir, verEquipo, agregarPersona, cambiarAcceso, enviar, guardarClavePatentes } from './nube.js';
+import { hayClave, claveValida, consultarPatente } from './patentes.js';
 import { cuantosPendientes } from './clientes.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,7 +50,7 @@ export async function vistaCuenta({ app, banda }) {
     <section class="tarjeta"><h2 class="sin-margen">Este equipo</h2><p>${esc(nube.correo || 'Cuenta del taller')}</p><p class="fuente" id="estado-c" role="status"></p>
       <div class="botones"><button type="button" class="boton claro" id="reintentar">Sincronizar ahora</button><button type="button" class="boton mal" id="salir">Cerrar sesión</button></div>
       <p class="fuente">Al cerrar sesión se quitan los clientes de este equipo. Siguen guardados en la cuenta del taller.</p></section>
-    <div id="equipo"></div>`;
+    <div id="patentes"></div><div id="equipo"></div>`;
   const aviso = document.getElementById('estado-c');
   textoEstado().then(t => { aviso.textContent = t; });
   document.getElementById('reintentar').addEventListener('click', () => enviar());
@@ -58,7 +59,30 @@ export async function vistaCuenta({ app, banda }) {
     if (!confirm(n ? `Hay ${n} ${n === 1 ? 'cambio' : 'cambios'} sin enviar que se perderán. ¿Cerrar sesión igual?` : '¿Cerrar sesión en este equipo?')) return;
     try { await salir(); location.hash = '#/clientes'; } catch (e) { alert(e.message); }
   });
-  if (nube.dueno) pintarEquipo(document.getElementById('equipo'));
+  if (nube.dueno) { pintarPatentes(document.getElementById('patentes')); pintarEquipo(document.getElementById('equipo')); }
+}
+
+// La clave se prueba con la patente de ejemplo (no gasta consultas) antes de guardarla.
+function pintarPatentes(caja, aviso = '') {
+  const hay = hayClave();
+  caja.innerHTML = `<form class="subida" novalidate><section class="tarjeta"><h2 class="sin-margen">Búsqueda por patente</h2>
+      <p>${hay ? 'Activa para todo el equipo. Entrega la marca, el modelo y el año.' : 'Entrega la marca, el modelo y el año de un vehículo. Necesita una clave gratuita.'}</p>
+      ${hay ? '' : '<ol class="pasos-clave"><li>Abre <a href="https://patenteschile.cl/api-patentes/" target="_blank" rel="noopener">patenteschile.cl</a> y toca Crear mi clave gratis.</li><li>Copia la clave, que empieza con pch_, y pégala aquí.</li></ol>'}
+      <label class="campo">${hay ? 'Cambiar la clave' : 'Clave'}<input name="clave" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="pch_"></label>
+      <div class="aviso${aviso ? '' : ' rojo'}" data-error role="alert" ${aviso ? '' : 'hidden'}>${esc(aviso)}</div>
+      <div class="botones"><button class="boton acento">Probar y guardar</button>${hay ? '<button type="button" class="boton mal" data-quitar>Quitar clave</button>' : ''}</div></section></form>`;
+  enlazar(caja.querySelector('form'), async v => {
+    const c = v.clave.trim();
+    if (!claveValida(c)) throw new Error('La clave empieza con pch_. Cópiala completa desde tu panel.');
+    const r = await consultarPatente('ZZZZ00', c);
+    if (!r.ok) throw new Error(r.error);
+    await guardarClavePatentes(c);
+    pintarPatentes(caja, 'Clave guardada. La búsqueda por patente ya funciona.');
+  });
+  caja.querySelector('[data-quitar]')?.addEventListener('click', async () => {
+    if (!confirm('¿Quitar la clave? El equipo dejará de buscar por patente.')) return;
+    try { await guardarClavePatentes(''); pintarPatentes(caja); } catch (e) { alert(e.message); }
+  });
 }
 
 async function pintarEquipo(caja) {

@@ -136,7 +136,7 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Seat:** `seat.es/datamanual-manual/<modelo>/<my>/es-es/`. **Fiat Europa:** `aftersales.fiat.com/eLumData/`.
 - **Agrupación:** las ediciones con la misma tabla van juntas; la etiqueta indica los años de esas ediciones y se usa la última. Las posiciones «no utilizado» no se cargan.
 - **Bloqueados (403, no saltarlo):** peugeot-peru.com, peugeot.co, peugeot.com.ar, opel.es, fordservicecontent.com, maxus.cl, honda.com.br.
-- **Sin fuente oficial todavía:** Hilux 2016+, Groove, SsangYong, Nissan, Corsa de Chevrolet (Sail resuelto en te-v64, Maxus T60 en te-v65, Mazda3 y Alsvin en te-v66).
+- **Sin fuente oficial todavía:** Hilux 2016+, Groove, SsangYong, Nissan, Toyota posteriores a 2013, Corsa de Chevrolet (Sail resuelto en te-v64, Maxus T60 en te-v65, Mazda3 y Alsvin en te-v66).
 
 ## Chevrolet Sail y otros, Nissan y SsangYong revisados (2026-12-22, te-v64)
 
@@ -165,3 +165,10 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Circuitos nuevos:** radio, limpialuneta, espejos_calefaccionados, techo_corredizo, bomba_agua, luces_diurnas y freno_mano_electrico. `red_can` toma además el fusible real del conector de diagnóstico; el "módulo de detección y diagnóstico" es el del airbag y queda fuera.
 - **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
 - Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).
+
+## Toyota Japón, seis circuitos y tester con tres herramientas (2026-12-22, te-v67)
+- **Toyota Japón** (`manual.toyota.jp/<modelo>/` lista los PDF; archivos en `/pdf/<modelo>/<modelo>_<añomes>.pdf`): trae tabla de fusibles hasta 2012-2013. Cargados Yaris hatchback (Vitz 2010 y 2012), Yaris sedán (Belta 2011), RAV4 (2013, tercera generación) y Land Cruiser Prado 150 (2012). El texto sale mal codificado: se transcribió mirando la página. Son autos con volante a la derecha y la nota de cada tabla lo dice. Sin cargar: Vanguard, Corolla Axio, Ractis. Desde 2014 mandan a la tapa.
+- **Revisados, mandan a la tapa (no repetir):** JAC Brasil T40 (es el S2), T50, T60, T80 y Hunter; los cuatro primeros son copias en web.archive.org del archivo oficial. chery.ru, haval.ru y gwm.co.za no enlazan manuales en sus páginas de dueños.
+- **Circuitos nuevos:** neblinero_trasero, camara_retroceso, sensores_estacionamiento, tablero_instrumentos, asiento_electrico y espejos_electricos (44 tipos en total).
+- **Tester:** `st.util` elige voltaje, continuidad o lámpara de prueba. `continuidad()` y `lampara()` de `simular.js` usan el mismo `resolver`, con `op.apagada` (batería desconectada) y `op.extra` (la lámpara como resistencia). `sinLampara()` dice dónde no se usa: señales, entradas y salidas de módulos, red de datos, ABS y airbag. En airbag tampoco se mide continuidad.
+- Generadores: `manuales/scripts/te67.py` (tablas) y `te67d.py` (integración, repetible).

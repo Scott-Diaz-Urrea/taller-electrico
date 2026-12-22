@@ -46,6 +46,12 @@ export const VIVO = {
   bomba_agua: { contacto: ['fusm'], controles: [si('contacto', 'Contacto'), si('orden', 'Motor caliente: el computador da la orden')], orden: { ecu: { S1: ['masa', 'orden'] } } },
   luces_diurnas: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('orden', 'Faros apagados')], orden: { mod: { salidas: ['+', 'pin:entradas&orden'] } } },
   freno_mano_electrico: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('int', 'Botón accionado', 'int')], orden: { mod: { S1: ['+', 'pin:señal'], S2: ['masa', 'pin:señal'], S3: ['+', 'pin:señal'], S4: ['masa', 'pin:señal'] } } },
+  neblinero_trasero: { controles: [si('int', 'Neblinero trasero encendido', 'int')] },
+  camara_retroceso: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('int', 'Marcha atrás puesta', 'int')], orden: { pan: { salidas: ['+', 'pin:entradas'] } } },
+  sensores_estacionamiento: { contacto: ['fus', 'fusc'], controles: [si('contacto', 'Contacto'), si('int', 'Marcha atrás puesta', 'int'), si('orden', 'Objeto cerca')], orden: { mod: { salidas: ['+', 'pin:entradas&orden'] } }, pulso: ['zum'] },
+  tablero_instrumentos: { controles: [si('llave', 'Contacto', 'llave')], orden: { tab: { S1: ['+', 'pin:contacto'] } } },
+  asiento_electrico: { reposo: 1, controles: [{ id: 'mover', pos: [['', 'Quieto'], ['ade', 'Adelante'], ['atr', 'Atrás']], exclusivo: ['ade', 'atr'], ini: 'ade' }] },
+  espejos_electricos: { reposo: 1, contacto: ['fus'], controles: [si('contacto', 'Contacto en accesorios'), { id: 'mover', pos: [['', 'Quieto'], ['sub', 'Arriba'], ['baj', 'Abajo']], exclusivo: ['sub', 'baj'], ini: 'sub' }] },
   luz_interior: { controles: [si('pta', 'Puerta abierta', 'pta'), { ...si('man', 'Interruptor de la luz', 'man'), ini: 0 }] },
   airbag: { controles: [si('llave', 'Contacto', 'llave'), si('orden', 'Primeros segundos: testigo encendido')], orden: { mod: { salidas: ['masa', 'orden'] } } },
 };
@@ -58,7 +64,8 @@ const partir = ref => { const i = ref.indexOf('.'); return [ref.slice(0, i), ref
 // con la carrocería, y el fusible por el que pasa esa corriente se quema.
 const MALA = 6, CORTO = 0.02, QUEMA = 120;
 
-export function resolver(c, estado = {}, falla = null) {
+// op.apagada: batería desconectada · op.quemados: fusibles ya cortados · op.extra: resistencias puestas por el mecánico
+export function resolver(c, estado = {}, falla = null, op = {}) {
   const cfg = VIVO[c.id] || { controles: [] }, comp = Object.fromEntries(c.componentes.map(k => [k.id, k]));
   const bat = c.componentes.find(k => k.tipo === 'bateria').id, masa = c.componentes.find(k => k.tipo === 'masa')?.id;
   const N = new Map(), nodo = r => { if (!N.has(r)) N.set(r, N.size); return N.get(r); };
@@ -68,12 +75,13 @@ export function resolver(c, estado = {}, falla = null) {
   const cerrado = k => { const ct = cfg.controles.find(x => x.comp === k); return ct ? estado[ct.id] : exclusivo?.exclusivo.includes(k) ? (estado[exclusivo.id] === k ? 2 : cfg.reposo) : 1; };
   const rota = id => falla?.comp === id && falla.tipo;
   let reles = {}, V = {}, I = [], arranca = {}, R = [], S = [];
-  const quemados = new Set();
+  const quemados = new Set(op.quemados);
   for (let vuelta = 0; vuelta < 12; vuelta++) {
     R = []; S = []; // R: [a, b, ohms] · S: [mas, menos, volts, ohms internos]
     const res = (a, b, o) => { if (hay(a) && hay(b)) R.push([a, b, o, undefined, pieza]); };
     let pieza = null;
-    S.push([bat + '.+', bat + '.-', falla?.tipo === 'descargada' ? 10.4 : V_BAT, falla?.tipo === 'descargada' ? 0.06 : 0.012]);
+    if (op.extra) R.push(...op.extra);
+    if (!op.apagada) S.push([bat + '.+', bat + '.-', falla?.tipo === 'descargada' ? 10.4 : V_BAT, falla?.tipo === 'descargada' ? 0.06 : 0.012]);
     c.conexiones.forEach((x, i) => {
       const [de] = partir(x.desde), [a] = partir(x.hasta);
       if (falla?.cable === i && falla.tipo !== 'corto') { if (falla.tipo === 'mala') R.push([x.desde, x.hasta, MALA, i]); return; }
@@ -220,8 +228,8 @@ export function recorrido(c, estado = estadoInicial(c.id)) {
     }
     return null;
   }
-  const FEM = /^(luz|bocina|bomba|resistencia|bobina|buj|sonda|toma|delantera|trasera|tercera|v[aá]lvula|palanca|bater)/i;
-  const min = s => /^[A-ZÁÉÍÓÚ]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1), el = id => { const s = comp[id].nombre; return /^otro/i.test(s) ? min(s) : (FEM.test(s) ? 'la ' : /^\S+(es|os)\b/.test(s) ? 'los ' : 'el ') + min(s); };
+  const FEM = /^(luz|c[aá]mara|pantalla|bocina|bomba|resistencia|bobina|buj|sonda|toma|delantera|trasera|tercera|v[aá]lvula|palanca|bater)/i;
+  const min = s => /^[A-ZÁÉÍÓÚ]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1), el = id => { const s = comp[id].nombre; return /^otro/i.test(s) ? min(s) : (FEM.test(s) ? 'la ' : /^luces\b/i.test(s) ? 'las ' : /^\S+(es|os)\b/.test(s) ? 'los ' : 'el ') + min(s); };
   const de = (p, s) => (p + ' ' + s).replace(/^(a|de) el /, '$1l ').replace(/^(a|de)l /, m => m.trim() + ' ');
   const nombre = id => comp[id].nombre, fus = k => { const a = k.amperes ? ` de ${String(k.amperes).replace('.', ',')} A` : ''; return k.codigo && !/\?/.test(k.codigo) ? ` (${k.codigo}${a})` : ''; };
   const lista = l => l.length < 2 ? l[0] : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
@@ -283,6 +291,36 @@ export function mismoTramo(c, estado, a, b) {
   for (const [x, y, o] of R) if (o <= 0.06) { (vec.get(x) || vec.set(x, []).get(x)).push(y); (vec.get(y) || vec.set(y, []).get(y)).push(x); }
   while (cola.length) for (const y of vec.get(cola.shift()) || []) if (!n.has(y)) { n.add(y); cola.push(y); }
   return n.has(b);
+}
+
+// Continuidad entre dos puntos con la batería desconectada. Devuelve null si está abierto, o
+// { ohms, piezas: [ids de los consumos que hay en medio], malo: índice del cable sulfatado }.
+export function continuidad(c, estado, falla, a, b, quemados = []) {
+  if (a === b) return { ohms: 0, piezas: [] };
+  const { R } = resolver(c, { ...estado, alt: 0 }, falla, { apagada: true, quemados }), vec = new Map(), mejor = new Map([[a, { d: 0 }]]), vistos = new Set();
+  for (const r of R) for (const [x, y] of [[r[0], r[1]], [r[1], r[0]]]) (vec.get(x) || vec.set(x, []).get(x)).push([y, r]);
+  for (;;) {
+    const x = [...mejor.keys()].filter(q => !vistos.has(q)).sort((p, q) => mejor.get(p).d - mejor.get(q).d)[0];
+    if (x === undefined) return null;
+    if (x === b) break;
+    vistos.add(x);
+    for (const [y, r] of vec.get(x) || []) { const d = mejor.get(x).d + r[2]; if (r[2] < 1e4 && d < (mejor.get(y)?.d ?? Infinity)) mejor.set(y, { d, x, r }); }
+  }
+  const piezas = []; let malo;
+  for (let q = mejor.get(b); q.r; q = mejor.get(q.x)) { if (q.r[2] <= 0.06) continue; if (q.r[3] !== undefined) malo = q.r[3]; else if (!piezas.includes(q.r[4])) piezas.unshift(q.r[4]); }
+  return { ohms: mejor.get(b).d, piezas, malo };
+}
+
+// Lámpara de prueba (12 V, 5 W) entre un punto y la pinza: { v, pega: relés que se activan solo por ponerla }.
+export function lampara(c, estado, falla, ref, pinza) {
+  const r = resolver(c, estado, falla, { extra: [[ref, pinza, 29]] }), antes = resolver(c, estado, falla).activo;
+  return { v: Math.abs((r.V[ref] ?? 0) - (r.V[pinza] ?? 0)), pega: c.componentes.filter(k => k.tipo === 'rele' && r.activo[k.id] && !antes[k.id]).map(k => k.id) };
+}
+// Puntos donde la lámpara puede dañar algo: señales, salidas y entradas de un módulo, red de datos, airbag.
+export function sinLampara(c, ref) {
+  if (['sensor_5v', 'sensor_temperatura', 'red_can', 'sonda_oxigeno', 'airbag', 'abs'].includes(c.id)) return true;
+  const tipo = Object.fromEntries(c.componentes.map(k => [k.id, k.tipo])), delicado = r => { const [k, p] = partir(r); return ['modulo', 'computador', 'modulo_abs', 'nodo_can', 'obd'].includes(tipo[k]) && !['alimentación', 'contacto', 'masa'].includes(p); };
+  return delicado(ref) || c.conexiones.some(x => (x.desde === ref && delicado(x.hasta)) || (x.hasta === ref && delicado(x.desde)));
 }
 
 // Lectura del tester en tres niveles, como la anota el mecánico.

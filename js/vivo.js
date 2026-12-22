@@ -7,7 +7,7 @@ import { armar } from './diagrama.js';
 import { COMPONENTES } from '../conocimiento/componentes.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
 import { dibujoPieza } from './piezas.js';
-import { VIVO, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo } from '../conocimiento/simular.js';
+import { VIVO, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara } from '../conocimiento/simular.js';
 
 const MED = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 };
 const H = MED.H, NS = 'http://www.w3.org/2000/svg';
@@ -129,8 +129,8 @@ export function crearVivo(cont, c, op = {}) {
   const mod = armar([c], null, { vivo: true, medidas: MED }), { comps, cables, xBat, yBat, yBus } = mod;
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
   const FALLAS = fallasDe(c), PULSO = new Set(cfg.pulso || []);
-  const st = { e: estadoInicial(c.id), falla: null, punto: null, negra: null, poneNegra: false, modo: 'medir', guia: null, voltios: false, paso: 0 };
-  let sol = null, ruta = [], CORTOS = null, aMasa = new Set(); // aMasa: puntos unidos a la masa por cables y contactos cerrados
+  const st = { e: estadoInicial(c.id), falla: null, punto: null, negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
+  let sol = null, lee = null, ruta = [], CORTOS = null, aMasa = new Set(); // aMasa: puntos unidos a la masa por cables y contactos cerrados
 
   // ---------- hoja ----------
   const x0 = -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : MED.SLOT + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
@@ -141,8 +141,8 @@ export function crearVivo(cont, c, op = {}) {
   el('circle', { cx: 0, cy: 0, r: 12, class: 'anillo' }, puntaN); el('path', { d: 'M-3,-3 L-20,-20 l-9,-4 4,9 17,17 z', class: 'mango' }, puntaN); el('circle', { cx: 0, cy: 0, r: 4.500, class: 'pto' }, puntaN);
   const punta = el('g', { class: 'v-punta', style: 'display:none' }, svg);
   el('circle', { cx: 0, cy: 0, r: 15, class: 'anillo' }, punta); el('path', { d: 'M3,-3 L20,-20 l9,-4 -4,9 -17,17 z', class: 'mango' }, punta); el('circle', { cx: 0, cy: 0, r: 4.500, class: 'pto' }, punta);
-  const lec = el('g', { class: 'v-lec' }, punta); el('rect', { x: 0, y: -13, width: 58, height: 26, rx: 4 }, lec); const lecT = txt(lec, '', 29, 5.500, ''); // la lectura, junto a la punta
-  const lectura = (ref, v) => { lec.style.display = v === null ? 'none' : ''; if (v === null) return; lecT.textContent = num(v) + ' V'; const x = puntos[ref][0]; lec.setAttribute('transform', `translate(${x + 80 > derecha ? -76 : 18},14)`); };
+  const lec = el('g', { class: 'v-lec' }, punta), lecR = el('rect', { x: 0, y: -13, width: 58, height: 26, rx: 4 }, lec); const lecT = txt(lec, '', 29, 5.500, ''); // la lectura, junto a la punta
+  const lectura = (ref, v) => { lec.style.display = v === null ? 'none' : ''; if (v === null) return; const s = typeof v === 'string' ? v : num(v) + ' V', an = Math.max(58, s.length * 8 + 14); lecT.textContent = s; lecT.setAttribute('x', an / 2); lecR.setAttribute('width', an); const x = puntos[ref][0]; lec.setAttribute('transform', `translate(${x + an + 22 > derecha ? -an - 18 : 18},14)`); };
 
   // barra de positivo
   const xs = cables.filter(w => w.f.de[0] === 'BAT' && w.pts.length > 2).map(w => w.pts[2][0]);
@@ -217,6 +217,10 @@ export function crearVivo(cont, c, op = {}) {
   // ---------- pintar ----------
   function resolverYPintar() {
     sol = resolver(c, st.e, st.falla);
+    // continuidad: la batería está desconectada, y el dibujo también
+    const quemados = [...sol.quemados], apagada = st.modo === 'medir' && st.util === 'cont';
+    if (apagada) sol = resolver(c, { ...st.e, alt: 0 }, st.falla, { apagada: true, quemados });
+    lee = st.punto && st.modo === 'medir' ? herramienta(quemados) : null; cont.classList.toggle('sin-bat', apagada);
     aMasa = new Set([bat + '.-']); for (let n = -1; n !== aMasa.size;) { n = aMasa.size; for (const [a, b, o] of sol.R) if (o <= .06 && aMasa.has(a) !== aMasa.has(b)) { aMasa.add(a); aMasa.add(b); } }
     const { V, I, activo } = sol, tono = {}; // tono: color de cada pin, el del cable que llega a él
     for (const h of hilos) {
@@ -240,8 +244,8 @@ export function crearVivo(cont, c, op = {}) {
     svg.classList.toggle('con-voltios', st.voltios); cont.querySelector('[data-z="v"]').setAttribute('aria-pressed', st.voltios);
     cont.querySelectorAll('[data-ctl]').forEach(b => { const v = st.e[b.dataset.ctl]; if (b.dataset.v !== undefined) { b.classList.toggle('si', String(v) === b.dataset.v); b.setAttribute('aria-pressed', String(v) === b.dataset.v); } else b.setAttribute('aria-checked', !!v); });
     cont.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('si', b.dataset.modo === st.modo); b.setAttribute('aria-selected', b.dataset.modo === st.modo); });
-    const p = st.punto && puntos[st.punto]; punta.style.display = p ? '' : 'none'; if (p) { punta.setAttribute('transform', `translate(${p})`); lectura(st.punto, st.modo === 'guia' ? null : sol.V[st.punto] - (st.negra && st.modo === 'medir' ? sol.V[st.negra] : 0)); }
-    const q = st.negra && st.modo === 'medir' && puntos[st.negra]; puntaN.style.display = q ? '' : 'none'; if (q) puntaN.setAttribute('transform', `translate(${q})`);
+    const p = st.punto && puntos[st.punto]; punta.style.display = p ? '' : 'none'; if (p) { punta.setAttribute('transform', `translate(${p})`); lectura(st.punto, st.modo === 'guia' ? null : lee ? lee.corto : sol.V[st.punto] - (st.negra && st.modo === 'medir' ? sol.V[st.negra] : 0)); }
+    const q = st.negra && st.modo === 'medir' && st.util !== 'lamp' && puntos[st.negra]; puntaN.style.display = q ? '' : 'none'; if (q) puntaN.setAttribute('transform', `translate(${q})`);
     svg.classList.toggle('en-ruta', st.modo === 'ruta'); cont.classList.toggle('pone-negra', st.poneNegra); cont.classList.toggle('corta', st.modo === 'ruta' || st.modo === 'guia');
     if (st.modo === 'ruta') { ruta = recorrido(c, st.e); st.paso = Math.min(st.paso, Math.max(0, ruta.length - 1)); marcarRuta(); }
     panel();
@@ -269,17 +273,42 @@ export function crearVivo(cont, c, op = {}) {
     if (k?.tipo === 'rele') return 'Cámbialo por otro igual de la misma caja para confirmar.';
     return COMPONENTES.find(t => t.id === k?.tipo)?.comoProbar[0] || '';
   }
+  // lo que dicen las otras dos herramientas en el punto elegido: { corto, txt, sub, exp, ok }
+  function herramienta(quemados) {
+    const r = st.punto, nom = id => c.componentes.find(k => k.id === id)?.nombre;
+    if (st.util === 'cont') {
+      if (c.id === 'airbag') return { corto: 'No medir', txt: 'No medir', sub: 'Airbag', exp: 'El tester en continuidad mete corriente en el circuito y puede activar un airbag. Usa solo el escáner.', no: true };
+      const b = st.negra || bat + '.-', q = continuidad(c, st.e, st.falla, r, b, quemados);
+      if (r === b) return { corto: 'Suena', txt: 'Suena', sub: 'Mismo punto', exp: 'Las dos puntas están en el mismo punto: así se comprueba que el tester y sus cables están buenos.' };
+      if (!q) return { corto: 'No suena', txt: 'No suena', sub: 'Abierto', exp: 'No hay unión entre las dos puntas. Es lo normal si hay un contacto o un relé abierto en medio; si es un solo cable, un fusible o un contacto cerrado, está cortado.' };
+      if (q.malo !== undefined) return { corto: 'Débil', txt: 'Débil', sub: 'Con resistencia', exp: 'Pasa, pero con resistencia: conexión sulfatada o cable a medio cortar. Muchos testers suenan igual; por eso una masa se prueba mejor con caída de voltaje y el circuito trabajando.' };
+      if (q.piezas.length) return { corto: 'Por pieza', txt: 'Por pieza', sub: 'No es unión directa', exp: `Las puntas se unen a través de: ${q.piezas.map(nom).filter(Boolean).join(', ')}. El tester puede sonar igual. Desconecta esa pieza para medir solo el cable.` };
+      return { corto: 'Suena', txt: 'Suena', sub: 'Unión directa', exp: 'El tramo está entero: cables, fusibles y contactos entre las dos puntas dejan pasar.' };
+    }
+    if (st.util === 'lamp') {
+      if (sinLampara(c, r)) return { corto: 'No usar', txt: 'No usar', sub: 'Cable de módulo o sensor', exp: 'La lámpara consume mucho más que un tester y puede dañar un módulo, un sensor o activar un airbag. Aquí mide solo con tester.', no: true };
+      const q = lampara(c, st.e, st.falla, r, bat + '.' + st.pinza), n = q.v > 9 ? 2 : q.v > 3 ? 1 : 0, neg = st.pinza === '-';
+      const exp = n === 2 ? (neg ? 'Llega positivo, y con fuerza para mover un consumo.' : 'El punto tiene buena masa.') : n === 1 ? 'Enciende a medias: la corriente pasa por una bobina, por otro consumo o por una conexión mala.' : neg ? 'No llega positivo a este punto.' : 'El punto no tiene masa, o ya tiene positivo: pasa la pinza al negativo para saberlo.';
+      return { corto: ['No enciende', 'Débil', 'Enciende'][n], txt: ['No enciende', 'Débil', 'Enciende'][n], sub: neg ? 'Pinza en el negativo' : 'Pinza en el positivo', exp: exp + (q.pega.length ? ` Al ponerla ahí puede pegar solo: ${q.pega.map(nom).join(', ')}. Es normal: la lámpara le cierra el circuito a la bobina.` : ''), luz: n };
+    }
+    return null;
+  }
+  const utiles = () => `<div class="v-util" role="group" aria-label="Herramienta">${[['volt', 'Voltaje'], ['cont', 'Continuidad'], ['lamp', 'Lámpara']].map(([k, t]) => `<button type="button" data-util="${k}" class="${st.util === k ? 'si' : ''}" aria-pressed="${st.util === k}">${t}</button>`).join('')}</div>`;
+  const PIDE = { volt: 'Mueve los mandos de arriba y mira por dónde pasa la corriente. El tester marca lo que debería haber en cada punto.', cont: 'Se mide con la batería desconectada, y sirve para saber si un cable, un fusible o un contacto está entero.', lamp: 'La lámpara de prueba consume corriente: muestra si el positivo o la masa llegan con fuerza, no solo si hay voltaje.' };
+  // botones de la punta negra (voltaje y continuidad) o de la pinza (lámpara)
+  const apoyo = () => st.util === 'lamp' ? `<p class="v-negra"><button type="button" class="boton chico" data-pinza>Pasar la pinza al ${st.pinza === '-' ? 'positivo, para buscar masa' : 'negativo, para buscar positivo'}</button></p>`
+    : `<p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>`;
   function panel() {
     if (st.modo === 'medir') {
       const r = st.punto, k = r && c.componentes.find(x => x.id === r.slice(0, r.indexOf('.'))), t = k && COMPONENTES.find(x => x.id === k.tipo);
-      cuerpo.innerHTML = (st.falla ? `<p class="v-paso">Falla simulada: ${esc(st.falla.txt)} <button type="button" class="enlace" data-quitar>Quitar</button></p>` : '') + (r ? `${pantalla(num(sol.V[r] - (st.negra ? sol.V[st.negra] : 0)), st.falla ? 'Con la falla simulada' : 'Lo que debería marcar')}
-          <p class="v-donde"><b>${esc(nombrePunto(c, r))}</b>Punta roja en ese punto y negra en ${st.negra ? `<strong>${esc(nombrePunto(c, st.negra))}</strong>` : 'el negativo de la batería'}.${con() ? ` <span>${esc(con())}</span>` : ''}</p>
-          ${st.negra ? `<p class="v-caida">${esc(caida(r))}</p>` : ''}
-          <p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>
+      cuerpo.innerHTML = utiles() + (st.falla ? `<p class="v-paso">Falla simulada: ${esc(st.falla.txt)} <button type="button" class="enlace" data-quitar>Quitar</button></p>` : '') + (r ? `${lee ? `<div class="v-tester dice${lee.luz === undefined ? '' : ' luz' + lee.luz}">${lee.luz === undefined ? '' : '<i class="v-foco" aria-hidden="true"></i>'}<b>${lee.txt}</b><span>${lee.sub}</span></div>` : pantalla(num(sol.V[r] - (st.negra ? sol.V[st.negra] : 0)), st.falla ? 'Con la falla simulada' : 'Lo que debería marcar')}
+          <p class="v-donde"><b>${esc(nombrePunto(c, r))}</b>${st.util === 'lamp' ? `Punta de la lámpara en ese punto y pinza en el ${st.pinza === '-' ? 'negativo' : 'positivo'} de la batería.` : `${st.util === 'cont' ? 'Batería desconectada. ' : ''}Punta roja en ese punto y negra en ${st.negra ? `<strong>${esc(nombrePunto(c, st.negra))}</strong>` : 'el negativo de la batería'}.`}${con() ? ` <span>${esc(con())}</span>` : ''}</p>
+          ${lee ? `<p class="v-caida${lee.no ? ' alto' : ''}">${esc(lee.exp)}</p>` : st.negra ? `<p class="v-caida">${esc(caida(r))}</p>` : ''}
+          ${apoyo()}
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
           ${dibujoPieza(c.id, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
           ${t ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
-        : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">Mueve los mandos de arriba y mira por dónde pasa la corriente. El tester marca lo que debería haber en cada punto.</p>`);
+        : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">${PIDE[st.util]}</p>`);
     } else if (st.modo === 'ruta') {
       const p = ruta[st.paso], partes = [...new Set(ruta.map(x => x.parte))];
       cuerpo.innerHTML = !p ? '<p class="v-donde"><b>Con los mandos así no pasa corriente</b>Enciende el circuito con los mandos de arriba para ver el recorrido.</p>'
@@ -338,6 +367,8 @@ export function crearVivo(cont, c, op = {}) {
     if ((b = q('[data-ctl]'))) { const k = cfg.controles.find(x => x.id === b.dataset.ctl); st.e = { ...st.e, [k.id]: k.pos ? k.pos.find(([v]) => String(v) === b.dataset.v)[0] : st.e[k.id] ? 0 : 1 }; if (st.guia) st.guia.sig = undefined; resolverYPintar(); }
     else if ((b = q('[data-modo]'))) { st.modo = b.dataset.modo; st.poneNegra = false; if (st.modo === 'ruta') { st.paso = 0; st.punto = null; } if (st.modo !== 'fallas' && st.falla) st.falla = null; resolverYPintar(); if (st.modo === 'ruta') { encuadrar(); if (ruta[0]) centrar(ruta[0].ref); } }
     else if ((b = q('[data-paso]'))) { st.paso = +b.dataset.paso > 0 && st.paso >= ruta.length - 1 ? 0 : st.paso + +b.dataset.paso; resolverYPintar(); encuadrar(); if (ruta[st.paso]) centrar(ruta[st.paso].ref); cuerpo.querySelector(`[data-paso="${b.dataset.paso}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
+    else if ((b = q('[data-util]'))) { st.util = b.dataset.util; st.poneNegra = false; resolverYPintar(); cuerpo.querySelector('.v-util .si')?.focus({ preventScroll: true }); }
+    else if (q('[data-pinza]')) { st.pinza = st.pinza === '-' ? '+' : '-'; resolverYPintar(); }
     else if ((b = q('[data-negra]'))) { st.poneNegra = b.dataset.negra === 'si'; if (b.dataset.negra === 'bat') st.negra = null; resolverYPintar(); if (st.poneNegra) hoja(); }
     else if ((b = q('[data-z]'))) { const z = b.dataset.z; if (z === 'v') { st.voltios = !st.voltios; resolverYPintar(); } else if (z === 't') { cont.classList.toggle('total'); ajustar(); } else escalar(esc1 * (z === '+' ? 1.3 : 1 / 1.3)); }
     else if ((b = q('[data-ir]'))) { st.punto = b.dataset.ir; resolverYPintar(); centrar(st.punto); }

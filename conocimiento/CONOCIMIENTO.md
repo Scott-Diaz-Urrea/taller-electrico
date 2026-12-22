@@ -1161,6 +1161,108 @@ El botón le pide al módulo apretar o soltar, y el módulo mueve un motor en ca
 - No acerques los dedos al cáliper con la batería conectada: el motor puede moverse solo.
 - En otros autos hay un solo motor que tira de los dos cables. En muchos el mando está dentro del módulo del ABS, con un fusible para cada lado.
 
+### Neblinero trasero
+
+El interruptor alimenta la luz roja antiniebla de atrás y su testigo en el tablero. Muchos autos traen una sola, del lado del conductor.
+
+**Componentes:** Batería, Fusible del neblinero trasero, Interruptor del neblinero trasero, Neblinero trasero, Testigo del tablero, Masa.
+
+**Diagnóstico:**
+1. Condición para que encienda. Esperado: Con las luces bajas o los neblineros delanteros encendidos. Si no: En casi todos los autos no enciende solo: prueba con las luces puestas antes de medir.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (luces encendidas). Esperado: 12 V en ambos lados. Si no: Fusible cortado: agua en el foco o un corto en el arnés del portalón.
+3. Salida del interruptor. Medir *voltaje (respecto a masa)* en cable de salida del interruptor (neblinero encendido). Esperado: 12 V. Si no: Interruptor o módulo que lo maneja.
+4. Positivo en la luz. Medir *voltaje (respecto a masa)* en conector del foco (neblinero encendido). Esperado: 12 V. Si no: Cable cortado, muchas veces en el fuelle del portalón.
+5. Masa de la luz. Medir *caída de voltaje* en masa del foco a negativo de batería (neblinero encendido). Esperado: 0,1 V o menos. Si no: Masa sulfatada.
+
+**Variantes:**
+- Que haya una sola luz no es falla: del otro lado suele ir la de retroceso.
+- En los autos con módulo de carrocería, el interruptor solo da la orden y el módulo alimenta la luz.
+
+### Cámara de retroceso
+
+Al poner marcha atrás, la pantalla recibe la señal, cambia de imagen y alimenta la cámara.
+
+**Componentes:** Batería, Fusible de la pantalla o cámara, Fusible de las luces de retroceso, Interruptor de marcha atrás, Pantalla o radio, Cámara, Masa.
+
+**Diagnóstico:**
+1. ¿Qué muestra la pantalla? Esperado: Si cambia a una imagen negra o azul, la señal de retroceso llega: ir a la cámara (paso 4). Si no: Si no cambia, falta la señal de retroceso: seguir con el paso 2.
+2. Luces de retroceso. Medir *voltaje (respecto a masa)* en ambos lados del fusible de retroceso (contacto dado). Esperado: 12 V en ambos lados. Si no: Si las luces de retroceso tampoco encienden, la falla está en ese circuito.
+3. Señal en la pantalla. Medir *voltaje (respecto a masa)* en cable de marcha atrás en la pantalla (marcha atrás puesta). Esperado: 12 V. Si no: Cable cortado, o señal que en ese auto llega por la red de datos.
+4. Alimentación de la cámara. Medir *voltaje (respecto a masa)* en conector de la cámara (marcha atrás puesta). Esperado: El voltaje que indique el manual, 12 V en este dibujo. Si no: Cable cortado en el fuelle del portalón, o salida de la pantalla dañada.
+5. Masa de la cámara. Medir *caída de voltaje* en masa de la cámara a negativo de batería (marcha atrás puesta). Esperado: 0,1 V o menos. Si no: Masa sulfatada: la imagen parpadea o sale con rayas.
+
+**Variantes:**
+- Muchas cámaras de fábrica trabajan con 6 V o menos. Mira el voltaje en el manual antes de alimentarla directo.
+- La imagen viaja por un cable de video blindado que no aparece en el dibujo: si la cámara tiene alimentación y masa y no hay imagen, revisa ese cable y sus conectores.
+- Limpia el lente antes de desarmar: la imagen borrosa casi siempre es suciedad o humedad.
+
+### Sensores de estacionamiento
+
+Al poner marcha atrás el módulo enciende los sensores del parachoques y avisa la distancia con un zumbador.
+
+**Componentes:** Batería, Fusible de los sensores, Fusible de las luces de retroceso, Interruptor de marcha atrás, Módulo de estacionamiento, Zumbador, Masa.
+
+**Diagnóstico:**
+1. Escuchar los sensores. Esperado: Con marcha atrás, cada sensor bueno hace un tic tac suave al acercar el oído. Si no: Si uno no suena, ese es el sospechoso. Si no suena ninguno, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: revisa el arnés del parachoques, sobre todo después de un golpe.
+3. Señal de marcha atrás. Medir *voltaje (respecto a masa)* en entrada del módulo (marcha atrás puesta). Esperado: 12 V. Si no: Interruptor de marcha atrás, su fusible o el cable.
+4. Salida al zumbador. Medir *voltaje (respecto a masa)* en conector del zumbador (con un objeto cerca del parachoques). Esperado: Pulsos de voltaje. Si no: Con alimentación, masa y señal, y sin salida: módulo o sensores.
+
+**Variantes:**
+- Los sensores van al módulo con tres cables: alimentación, señal y masa. No aparecen en el dibujo porque cambian en cada marca.
+- Si pita sin nada cerca: barro, agua, una patente suelta, un enganche de remolque o un sensor pintado con mucha capa.
+- Para confirmar un sensor, cámbialo de lugar con el del lado y mira si la falla se mueve.
+
+### Tablero de instrumentos
+
+El tablero recibe un positivo permanente, que guarda los datos, y otro de contacto, que lo despierta. Las agujas y testigos los maneja su propio módulo.
+
+**Componentes:** Batería, Fusible del tablero, Contacto (15), Fusible de contacto del tablero, Tablero de instrumentos, Luces y pantalla del tablero, Masa.
+
+**Diagnóstico:**
+1. ¿Muerto entero o solo una aguja? Esperado: Si falla una sola aguja o testigo, la alimentación está bien: ir a ese sensor con el escáner. Si no: Si está todo apagado, seguir con el paso 2.
+2. Fusible permanente. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: puede compartirse con la radio, la luz interior o el conector de diagnóstico.
+3. Positivo de contacto. Medir *voltaje (respecto a masa)* en pin de contacto del tablero (contacto dado). Esperado: 12 V. Si no: Su fusible, la chapa de contacto o el cable.
+4. Masa del tablero. Medir *caída de voltaje* en pin de masa del tablero a negativo de batería (contacto dado). Esperado: 0,1 V o menos. Si no: Masa suelta: las agujas saltan y los testigos prenden a medias al encender otras luces.
+5. Comunicación. Esperado: El escáner entra al módulo del tablero. Si no: Con positivos y masa correctos y sin comunicación: red de datos o tablero dañado.
+
+**Variantes:**
+- Agujas que tiemblan o se caen al dar partida: mide primero la batería y las masas.
+- Un tablero usado suele necesitar programación, y el kilometraje queda guardado adentro: declara siempre el cambio.
+
+### Asiento eléctrico
+
+Cada movimiento tiene un motor. El botón le invierte la polaridad: hacia un lado avanza y hacia el otro retrocede.
+
+**Componentes:** Batería, Fusible del asiento eléctrico, Botón adelante, Botón atrás, Motor del riel del asiento, Masa.
+
+**Diagnóstico:**
+1. ¿Falla un movimiento o todos? Esperado: Si falla uno solo, ir a su botón y a su motor. Si no: Si no se mueve nada, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: riel trabado por un objeto o arnés apretado bajo el asiento.
+3. Conector bajo el asiento. Medir *voltaje (respecto a masa)* en alimentación en el botón (cualquiera). Esperado: 12 V. Si no: Enchufe suelto bajo el asiento: se tira al mover el asiento o al aspirar.
+4. Voltaje en el motor. Medir *voltaje (respecto a masa)* en entre los dos cables del motor (botón apretado). Esperado: 12 V, con el signo contrario hacia el otro lado. Si no: Botón con contactos sulfatados o cable cortado.
+5. Masa del botón. Medir *caída de voltaje* en masa del botón a negativo de batería (botón apretado). Esperado: Casi 0 V. Si no: Masa deficiente: el asiento se mueve lento.
+
+**Variantes:**
+- Bajo el asiento también pasan los cables del airbag, con enchufes amarillos: no los midas ni los desconectes con la batería puesta.
+- Los asientos con memoria usan un módulo: el botón solo da la orden.
+
+### Espejos eléctricos
+
+La palanquita elige el espejo y le invierte la polaridad a un motor chico que mueve el vidrio. El dibujo muestra un solo movimiento de un espejo.
+
+**Componentes:** Batería, Fusible de los espejos, Mando hacia arriba, Mando hacia abajo, Motor del espejo, Masa.
+
+**Diagnóstico:**
+1. ¿Falla un espejo o los dos? Esperado: Si falla uno, ir a los cables que pasan por el fuelle de esa puerta y a su motor. Si no: Si fallan los dos, seguir con el fusible y el mando.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto en accesorios). Esperado: 12 V en ambos lados. Si no: Fusible cortado: puede compartirse con la radio o la toma de 12 V.
+3. Voltaje en el espejo. Medir *voltaje (respecto a masa)* en entre los dos cables del motor (mando accionado). Esperado: 12 V, con el signo contrario hacia el otro lado. Si no: Mando sulfatado o cable cortado en el fuelle de la puerta.
+4. Masa del mando. Medir *caída de voltaje* en masa del mando a negativo de batería (mando accionado). Esperado: Casi 0 V. Si no: Masa deficiente: el vidrio se mueve lento o a saltos.
+
+**Variantes:**
+- Cada espejo tiene dos motores, uno para arriba y abajo y otro para los lados. Es común que compartan un cable.
+- Si el motor suena y el vidrio no se mueve, el engranaje plástico está roto: se cambia el conjunto.
+
 ## Qué publica cada marca
 
 Sitios de EE. UU.; en Chile el equipamiento puede cambiar. El manual del propietario trae las cajas de fusibles (circuito y amperaje), no colores de cable ni pines.
@@ -1189,7 +1291,7 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Kia | Rio | pasajeros | 2019 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Rio?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: UB 2014-2017, SC 2021-2023. Tabla de fusibles del Rio 2023 ya extraída (íconos, no números). |
 | Kia | Soluto | pasajeros | 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.kia.com/full_pdf/AB/2020/es_ES). Portal global de Kia (código AB), en español. Trae tabla de amperajes. |
 | Hyundai | Grand i10 | pasajeros | 2019, 2024, 2025 | [Oficial, publicado para Chile](https://www.hyundai.cl/content/uploads/i10.pdf). Manual en español publicado por Hyundai Chile, de la generación BA (hecha en India; largo 3765/3995 mm, motores 1.0 y 1.2 Kappa). No está en el portal global de Hyundai (ownersmanual.hyundai.com no tiene la generación BA en ningún país, revisado 2026-12-14). Para la generación siguiente (Grand i10 NIOS, desde 2019) Hyundai India publica su manual en inglés. |
-| Toyota | Yaris | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://www.toyota.com.br/wp-content/uploads/2018/06/yaris-01999-98811.pdf). Oficial de Toyota Brasil, en portugués. En Chile se entrega impreso. |
+| Toyota | Yaris | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://manual.toyota.jp/pdf/vitz/vitz_201205.pdf). Oficial de Toyota Japón, en japonés: trae la tabla de fusibles. Las ediciones más nuevas mandan a la tapa de la caja. |
 | Nissan | Versa | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Versa/2021/NISSAN_VERSA_N18.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Versa N18 2019-2021 y N19 2026. No trae tabla de amperajes. |
 | Suzuki | Swift | pasajeros | 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://www.marutisuzuki.com/content/dam/msil/arena/in/en/assets/cars/swift/manuals/Swift_99011M75T08-74W.pdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
 | Suzuki | Alto | pasajeros | 2019, 2024 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/Alto_99011M53T09-74Wpdf). Alto K10 de Maruti Suzuki (India), en inglés. suzuki.cl solo publica la garantía. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa. |
@@ -1204,7 +1306,7 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Chevrolet | Groove | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/groove/manual-propietarios/2026-manual-propietarios-groove.pdf). Chevrolet Chile (chevrolet.cl/manuales), Groove 2026. No trae tabla de amperajes. Tampoco los de Chevrolet México 2023, 2026 y 2027: dan solo la ubicación de las cajas. |
 | MG | ZS | suv | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-ZS/PDf/--manual-de-usuario-mg-zs.pdf.pdf). MG Chile publica el ZS anterior y el ZS / ZS Hybrid+ 2025. Tablas extraídas: ZS 2025 de Chile y ZS 1.5 de MG Ecuador. |
 | Hyundai | Tucson | suv | 2019, 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.hyundai.com/full_pdf/NX4/2026/es_GN). Portal de Hyundai con Chile como país (es_GN). Generaciones en el portal: NX4e 2021, NX4 2022-2026. Tablas de fusibles de ambas ya extraídas. |
-| Toyota | RAV4 | suv | 2019, 2021, 2024, 2025 | No hallado en sitios oficiales. toyota.cl no publica manuales. Los manuales Toyota de la región no traen tabla de amperajes: mandan a la tapa de la caja. |
+| Toyota | RAV4 | suv | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://manual.toyota.jp/pdf/rav4/rav4_201312.pdf). Oficial de Toyota Japón, en japonés: trae la tabla de fusibles. Las ediciones más nuevas mandan a la tapa de la caja. |
 | Mazda | CX-5 | suv | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/cx-5/cx-5_8hd7sp18k.pdf). Portal global de Mazda (español). |
 | Nissan | Kicks | suv | 2019, 2021, 2024 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Kicks/2021/NISSAN_KICKS_P15.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Kicks P15 2016-2021 y P16 2026. No trae tabla de amperajes. |
 | Kia | Sportage | suv | 2019 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Sportage?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: SL 2014-2016, QL 2016-2021, NQ5 2022 en adelante. |
@@ -1233,6 +1335,6 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Kia | Frontier | comercial | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.kia.com/full_pdf/PU/2022/es_ES). Portal global de Kia (código PU), en español. Trae tabla de amperajes. |
 | Chevrolet | N300 / N400 Max | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://chevrolet.com.gt/wp-content/uploads/2025/04/25_CHEV_N400.pdf). Oficial de Chevrolet Guatemala, N400 2025 (español). |
 
-Resumen: Oficial, publicado para Chile: 25 · Oficial de la marca (portal global u otro país, en español): 14 · Oficial, solo en otro idioma: 10 · No hallado en sitios oficiales: 1.
+Resumen: Oficial, publicado para Chile: 25 · Oficial de la marca (portal global u otro país, en español): 14 · Oficial, solo en otro idioma: 11 · No hallado en sitios oficiales: 0.
 
 En Chile el manual del propietario se entrega impreso con el auto (lo indica, por ejemplo, la libreta de garantía de Kia Chile). Para los modelos "no hallado" quedan dos caminos legales: pedirlo al concesionario o servicio técnico con el VIN, o fotografiar las páginas de fusibles del manual que viene en la guantera cuando el auto llega al taller.

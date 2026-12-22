@@ -347,6 +347,13 @@ const TABLAS = {
   'mazda-mx5-8jb1': ['Mazda', 'MX-5', 'MX-5 (edición 2019) · manual global de Mazda'],
   'changan-alsvin-mx': ['Changan', 'Alsvin', 'Alsvin · manual de Changan México'],
   // --- fin te-v66
+  // --- te-v67
+  'toyota-yaris-2012-jp': ['Toyota', 'Yaris', 'Yaris hatchback (edición 2012) · manual de Toyota Japón'],
+  'toyota-yaris-2010-jp': ['Toyota', 'Yaris', 'Yaris hatchback anterior (edición 2010) · manual de Toyota Japón'],
+  'toyota-yaris-sedan-2011-jp': ['Toyota', 'Yaris', 'Yaris sedán (edición 2011) · manual de Toyota Japón'],
+  'toyota-rav4-2013-jp': ['Toyota', 'RAV4', 'RAV4 tercera generación (edición 2013) · manual de Toyota Japón'],
+  'toyota-prado-2012-jp': ['Toyota', 'Land Cruiser Prado', 'Land Cruiser Prado 150 (edición 2012) · manual de Toyota Japón'],
+  // --- fin te-v67
 };
 
 const num = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? undefined : Number(v);

@@ -334,6 +334,13 @@ const A = {
   'mazda-mx5-8jb1': { bocina: { fus: ['0:3', '0:30'] }, aire_acondicionado: { fusp: '0:18' }, luces_freno: { fus: '0:29' }, intermitentes: { fus: '0:33' }, bomba_combustible: { fusp: '0:34' }, electroventilador: { fusp: '0:43' }, alzavidrios: { fus: '1:12' }, faros: { fusb: ['0:22', '0:31'], fusa: ['0:22', '0:31'] } },
   'changan-alsvin-mx': { luces_freno: { fus: '0:EF13' }, electroventilador: { fusp: '0:SB09' }, bocina: { fus: '0:EF07' }, faros: { fusb: ['0:EF20', '0:EF21'], fusa: '0:EF02' }, alzavidrios: { fus: ['0:SB12', '0:SB11'] }, bomba_combustible: { fusp: '0:EF01' }, intermitentes: { fus: '1:DF38' }, aire_acondicionado: { fusp: '0:EF05' }, retroceso: { fus: '1:DF20' }, inyectores: { fus: '0:EF19' } },
   // --- fin te-v66
+  // --- te-v67
+  'toyota-yaris-2012-jp': { luces_freno: { fus: '2:20' }, partida: { fus: '1:10' }, electroventilador: { fusm: '2:5' }, bocina: { fus: '1:4' }, faros: { fusb: ['1:11', '1:12'] }, alzavidrios: { fus: ['2:13', '2:4', '2:3', '2:12'] }, intermitentes: { fus: '1:19' }, aire_acondicionado: { fusm: '2:7' }, retroceso: { fus: '2:8' }, inyectores: { fus: '1:7' } },
+  'toyota-yaris-2010-jp': { partida: { fus: '1:7' }, carga: { fp: '1:11' }, bocina: { fus: '1:2' }, faros: { fusb: ['1:14', '1:15'], fusa: ['0:3', '0:4'] }, intermitentes: { fus: '1:13' }, inyectores: { fus: '1:1' }, luces_freno: { fus: '2:9' }, alzavidrios: { fus: ['2:17', '2:18', '2:19'] }, aire_acondicionado: { fusm: '2:16' } },
+  'toyota-yaris-sedan-2011-jp': { partida: { fus: '1:7' }, carga: { fp: '1:11' }, bocina: { fus: '1:2' }, faros: { fusb: ['1:14', '1:15'], fusa: ['0:3', '0:4'] }, intermitentes: { fus: '1:13' }, inyectores: { fus: '1:1' }, luces_freno: { fus: '2:21' }, alzavidrios: { fus: ['2:4', '2:5', '2:6'] }, aire_acondicionado: { fusm: '2:3' } },
+  'toyota-rav4-2013-jp': { luces_freno: { fus: '2:9' }, partida: { fus: '1:3' }, carga: { fp: '2:18' }, bocina: { fus: '1:2' }, faros: { fusb: ['0:12', '0:13'], fusa: ['0:10', '0:11'] }, alzavidrios: { fus: ['2:11', '2:19', '2:20', '2:21'] }, intermitentes: { fus: '1:5' }, aire_acondicionado: { fusm: '2:7' }, retroceso: { fus: '2:18' }, inyectores: { fus: '1:4' } },
+  'toyota-prado-2012-jp': { luces_freno: { fus: '0:11' }, carga: { fp: '0:20' }, bocina: { fus: '0:14' }, faros: { fusb: ['0:33', '0:34'], fusa: ['0:17', '0:18'] }, alzavidrios: { fus: ['1:22', '1:21', '1:15', '1:23'] }, intermitentes: { fus: '0:21' }, aire_acondicionado: { fusp: '0:9', fusm: '1:13' }, retroceso: { fus: '1:3' } },
+  // --- fin te-v67
 };
 const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
 A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
@@ -445,6 +452,9 @@ const NOTAS = {
   'mazda-cx5-2024-ca/inyectores': 'El manual lo describe como «sistema de control del motor»; la etiqueta de la tapa dice INJECTOR.', // te-v66
   'mazda-mx5-8jb1/faros': 'Un solo fusible por faro. El manual no separa la luz baja de la alta, por eso en el dibujo aparecen los mismos en las dos.', // te-v66
   'changan-alsvin-mx/faros': 'EF20 y EF21 son de la luz baja, uno por lado. EF02 alimenta el relé de la luz alta.', // te-v66
+  'toyota-yaris-2012-jp/faros': 'Con focos halógenos cada foco usa un solo fusible (H-LP LH y H-LP RH). Con xenón se usan los de la caja A.', // te-v67
+  'toyota-yaris-2010-jp/faros': 'Los fusibles de luz alta separados (H-LP HI) solo vienen con focos de xenón o control de estabilidad. Con halógenos, H-LP RH y H-LP LH alimentan cada foco completo.', // te-v67
+  'toyota-yaris-sedan-2011-jp/faros': 'Los fusibles de luz alta separados (H-LP HI) solo vienen con focos de xenón o control de estabilidad. Con halógenos, H-LP RH y H-LP LH alimentan cada foco completo.', // te-v67
   'chevrolet-onix-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-onix-2026/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-montana-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
@@ -594,7 +604,7 @@ const POR_NOMBRE = {
   luces_posicion: { fus: [/(luz|luces)( \w+){0,2} de posicion|tail ?(light|lamp)|parking lamp|luces? de cola|luces? de estacionamiento/, /automaticas:|faro alto|remolque|trailer/] },
   neblineros: { fus: [/antiniebla|neblin|fog (light|lamp)|\bfr(t|ont)? fog/, /traser|rear|\brr\b|posicion/] },
   limpiaparabrisas: { fus: [/limpiaparabrisas|limpiador (y lavador )?de(l)? parabrisas|front wiper|^wiper|windshield wiper|limpia y lava/, /traser|rear|descongel|luneta|deicer|sensor de lluvia|posicion|lavafaro/] },
-  desempanador: { fus: [/desempana\w* (de la |de )?(luneta|traser|ventana traser|vidrio traser)|luneta (trasera )?termica|rear (window )?defog|desempanador$|calefa\w+ de (la )?luneta/, /limpialuneta|regulador|espejo exterior|luz tecla|boca de/] },
+  desempanador: { fus: [/desempana\w* (de la |de )?(luneta|traser|ventana traser|vidrio traser)|luneta (trasera )?termica|rear (window )?defog|desempanador$|calefa\w+ de (la )?luneta/, /limpialuneta|regulador|espejo exterior|luz tecla|boca de|(acondicionado|electroventilador), desempana/] },
   cierre_central: { fus: [/cierre (centraliz|central|de (las )?puertas)|door lock|bloqueo (central )?de (las )?puertas|cerraduras? (electricas? )?de (las )?puertas/, /levantavidrio|emergencia|porton|batientes/] },
   toma_12v: { fus: [/encendedor|toma de (accesorios|corriente|12)|conector(es)? de accesorios|power outlet|cigar|accessory socket/, /alterna|220|usb/] },
   alimentacion_ecu: { fus: [/\b(ecm|pcm|ecu)\b|(modulo|unidad) de control (electronico )?del? motor|^control del motor$|calculador motor|engine control (module|unit)/, /tcu|traccion|4 ruedas|airbag|techo|asiento|\babs\b|a2|seat|diagnos|segur|srs|4wd|desempan|limpiaparabrisas|etanol/] },
@@ -614,6 +624,12 @@ const POR_NOMBRE = {
   bomba_agua: { fusp: [/bomba (electrica )?(de |del )?(agua|refrigerante)|bomba de recirculacion del refrigerante|water pump|coolant pump/, /lava|limpia|parabris|valvula|luneta|combustible|bateria|\bess\b|\bpeu\b|drivetrain|columna|transmision/] },
   luces_diurnas: { fus: [/luz diurna|luces diurnas|marcha diurna|\bdrl\b|daytime|circulacion diurna/, /interruptor|freno|inyec|head lp|aire acond|levantavidrio/] },
   freno_mano_electrico: { fusp: [/freno de (mano|estacionamiento) electr|\bepb\b|electric parking brake/, /\besc\b|interruptor|embrague|\babs\b|volante|sensor|kl15|radar|testigo|\besp\b|estabilidad|valvula/, 15] },
+  neblinero_trasero: { fus: [/neblineros? traser|antiniebla (piloto )?traser|rear fog/, /caja|velocidades|union|bloque|\besp\b|limpia/] },
+  camara_retroceso: { fus: [/camara (de )?(la )?(retroceso|vision trasera|marcha atras|trasera|posterior)|rear ?view camera/, /transmision|nivelacion|\btcm\b/] },
+  sensores_estacionamiento: { fus: [/(sensor(es)?|asistente|asistencia|ayuda)( de ayuda)?( de| al| en el)? (estacionamiento|aparcamiento)|parking (aid|assist|sensor)|park assist/, /freno|boca de|frontal|palanca|interruptor|temporizador|cinturon/] },
+  tablero_instrumentos: { fus: [/(tablero|cuadro|panel) de instrumentos|instrument cluster|combination meter|\bcluster\b/, /bomba|iluminac|terminal|union|velocidades|luz de techo|air ?bag|faro|foco|neblinero|sensor de lluvia|resistencia|del panel de|fusible f/] },
+  asiento_electrico: { fus: [/asientos? electric|power seat|ajuste (electrico )?del? asiento/, /traser|\bfilas?\b|plega|calefac|memoria|techo|tablero|ayuda|alerta|amplific|air ?bag|s\/roof/] },
+  espejos_electricos: { fus: [/espejos? (retrovisor(es)? )?(exterior(es)? )?electric|mando de los espejos|ajuste de (los )?espejos?|power mirror/, /calefac|desempan|calentador|descongel|interfaz/] },
   airbag: { fus: [/air ?bag|\bsrs\b|bolsas? de aire/, /testigo|indicador|desactiv|passenger air|pasajero|cluster|tablero|\bind\b/] },
 };
 // Tercer dato de una regla: amperaje que separa la potencia (30 = desde 30 A) del mando (-30 = menos de 30 A).

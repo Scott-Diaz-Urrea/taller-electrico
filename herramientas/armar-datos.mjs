@@ -13,6 +13,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODELOS_TOP } from '../conocimiento/modelos.js';
 import { esquemasDe } from '../conocimiento/circuitos-armados.js';
+import { isDeepStrictEqual } from 'node:util';
+import { empacar, desempacar } from '../conocimiento/empaque.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dirDatos = join(raiz, 'manuales', 'datos');
@@ -436,7 +438,9 @@ for (const t of salida) if (esquemasDe(t).length) t.arma = 1; // para saber qué
 if (faltan.length) throw new Error('Tablas sin asociar a un modelo (agregarlas a TABLAS): ' + faltan.join(', '));
 
 mkdirSync(join(raiz, 'datos'), { recursive: true });
-const doc = { generado: new Date().toISOString().slice(0, 10), tablas: salida };
+const doc = { generado: new Date().toISOString().slice(0, 10), ...empacar(salida) };
+const limpio = x => JSON.parse(JSON.stringify(x));
+if (!isDeepStrictEqual(desempacar(limpio(doc)).map(limpio), limpio(salida))) throw new Error('El empaque de las tablas no devuelve lo mismo');
 writeFileSync(join(raiz, 'datos', 'fusibles.json'), JSON.stringify(doc));
 const n = salida.reduce((s, t) => s + t.cajas.reduce((a, c) => a + c.fusibles.length, 0), 0);
 console.log(`✓ ${salida.length} tablas, ${n} fusibles → datos/fusibles.json`);

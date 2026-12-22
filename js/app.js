@@ -18,6 +18,7 @@ import { textoExtremo, colorCable } from './conexiones-vista.js';
 import { carpeta, iniciarCarpeta, elegirCarpeta, permitirCarpeta, completarDiagrama, abrirEnMemoria } from './carpeta.js';
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { esquemasDe, seArma } from '../conocimiento/circuitos-armados.js';
+import { desempacar } from '../conocimiento/empaque.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { crearVivo } from './vivo.js';
 import { dondeEsta } from './piezas.js';
@@ -216,7 +217,7 @@ async function cargarTablas() {
   try {
     const r = await fetch('datos/fusibles.json');
     if (!r.ok) throw new Error(r.status);
-    TABLAS = (await r.json()).tablas || [];
+    TABLAS = desempacar(await r.json());
   } catch { TABLAS = []; tablasError = true; }
   return TABLAS;
 }
@@ -822,7 +823,7 @@ function vistaTabla(id) {
       </div>` : ''}
     </div>
     <div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
-    <p class="aviso"><b>Ante cualquier diferencia, vale la tapa de la caja.</b> Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' Este manual no da los amperajes: se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? ' Los nombres de circuito están en inglés, como en el manual.' : ''}</p>
+    <p class="aviso"><b>Ante cualquier diferencia, vale la tapa de la caja.</b> Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' Este manual no da los amperajes: se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? (tercero(t) ? ' Algunos nombres de circuito están en inglés, como en la página.' : ' Los nombres de circuito están en inglés, como en el manual.') : ''}</p>
     <p class="fuente">Fuente: ${tercero(t) ? esc(tercero(t)) : 'manual del propietario oficial'}${t.fuente.edicion ? ' — ' + esc(t.fuente.edicion) : ''}${t.fuente.mercado ? ' (' + esc(t.fuente.mercado) + ')' : ''}.
       ${t.fuente.url ? `<a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">${tercero(t) ? 'Ver la página' : 'Ver el manual'} ↗</a>` : ''}</p>
     ${t.nota ? `<p class="fuente">${esc(t.nota)}</p>` : ''}`;
@@ -1043,7 +1044,7 @@ function montarFicha(caja, m) {
     ${f ? SECCIONES_FICHA.filter(([k]) => f[k]).map(([k, t]) => `<section class="tarjeta"><h3>${t}</h3><dl class="datos">${f[k].slice(1).map(par).join('')}</dl>${f[k][0] ? `<p class="fuente">Página ${f[k][0]} del PDF</p>` : ''}</section>`).join('') : ''}
     </div>
     ${f ? `${f.nota ? `<p class="aviso">${esc(f.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(f.fuente)}.${url ? ` <a href="${esc(url)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''} Puede incluir motores o versiones que no se vendieron en Chile: compara con la pieza que trae el auto.${f.bateria ? '' : ' El manual no indica la medida de la batería: usa la que trae el auto.'}</p>`
-      : `<p class="aviso">${m.propio ? 'Vehículo agregado en el taller: anota aquí lo que vayas midiendo.' : 'Todavía no hay datos técnicos con fuente oficial para este modelo. Anota aquí lo que compruebes en el taller.'}</p>`}
+      : `<p class="aviso">${m.propio ? 'Vehículo agregado en el taller: anota aquí lo que vayas midiendo.' : 'Todavía no hay datos técnicos para este modelo. Anota aquí lo que compruebes en el taller.'}</p>`}
     <div id="valores-auto"></div>
     <section class="tarjeta"><label class="campo sin-margen">Apuntes del taller<textarea id="nota-auto" rows="4" maxlength="2000" placeholder="Medida de batería, ampolletas, ubicación de relés…">${esc(notaDe(id))}</textarea></label><p class="fuente" id="nota-estado" role="status">Se guardan solos en este equipo. Lo de un auto en particular va en la ficha de su cliente.</p></section>
     ${m.propio ? '' : `<details class="tarjeta"><summary>Manual del propietario</summary><p>${esc(ESTADOS_MANUAL[man.estado])}</p>${man.nota ? `<p class="fuente">${esc(man.nota)}</p>` : ''}${man.url ? `<div class="botones"><a class="boton" href="${esc(man.url)}" target="_blank" rel="noopener">Abrir manual oficial ↗</a></div>` : ''}</details>`}

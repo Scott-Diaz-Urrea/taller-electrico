@@ -94,6 +94,14 @@ MODELOS_TOP.push(...[
   M('Hyundai', 'i30', 'pasajeros', [], { estado: 'oficial', url: 'https://ownersmanual.hyundai.com/full_pdf/PDE/2018/es_ES', nota: 'Portal global de Hyundai (código PDE), en español.' }),
   M('Suzuki', 'Dzire', 'pasajeros', [], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/Dzire-99011M55U06-74Wpdf', nota: 'Oficial de Maruti Suzuki (India), en inglés.' }),
   M('Suzuki', 'Ertiga', 'suv', [], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/ERTIGA_99011M75UD1-74Epdf', nota: 'Oficial de Maruti Suzuki (India), en inglés.' }),
+  M('Mitsubishi', 'ASX', 'suv', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/20MY-ASX-Owners-Manual.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés.' }),
+  M('Mitsubishi', 'Colt', 'pasajeros', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/11MY-Colt-Owners-Manual.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés. Colt europeo: compara la caja, el hecho en Japón puede cambiar.' }),
+  M('Mitsubishi', 'Grandis', 'suv', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/08MY-Grandis-Owners-Manual.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés.' }),
+  M('Mitsubishi', 'Montero', 'suv', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/17MY-Shogun-Owners-Manual.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés. Allá se llama Shogun.' }),
+  M('Mitsubishi', 'Outlander', 'suv', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/20MY-Outlander-Petrol-Owners-Manual_compressed.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés.' }),
+  M('Mitsubishi', 'Lancer', 'pasajeros', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/11MY-Lancer-Saloon-Owners-Manual.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés.' }),
+  M('Mitsubishi', 'Mirage', 'pasajeros', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/19MY-Mirage-Owners-Manual.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés.' }),
+  M('Mitsubishi', 'Montero Sport', 'suv', [], { estado: 'otro_idioma', url: 'https://mitsubishi-motors.co.uk/wp-content/uploads/2026/02/18MY-Shogun-Sport-Owners-Manual_compressed.pdf', nota: 'Oficial de Mitsubishi Reino Unido, en inglés. Allá se llama Shogun Sport.' }),
 ].map(m => ({ ...m, nivel: 'referencia', fuente: 'Manual del propietario de la marca', confianza: 'alta' })));
 
 export const ESTADOS_MANUAL = {

@@ -109,7 +109,7 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - **Fiat Chile** (`fiat.cl/servicios/manuales.html`): Pulse y Fastback con tabla. El 500e es un folleto sin tabla. Strada, Fiorino y los demás solo están en servicos.fiat.com.br (403).
 - **Revisados, sin tabla (mandan a la tapa):** Chery (toda la línea Tiggo de Chile salvo el Tiggo 2, y Himla), GWM (H6, H7, Jolion Max, Poer, P500, Tank 500), Changan Chile, Nissan Argentina.
 - **Bloqueados (403, no saltarlo):** peugeot.cl, foton.cl, opel.cl, omodajaecoo.cl, mgmotor.co.nz, fiat.com.co.
-- **Porter / H-100:** sin fuente oficial en línea. Queda pendiente de fotos de la tapa o del manual impreso.
+- **Porter / H-100:** desde te-v63 tiene manual oficial en español, `full_pdf/HR/<año>/es_GN` del portal global (ediciones 2010, 2012, 2017 y 2020 a 2023). De 2013 a 2016 no hay edición.
 - Las celdas de estas tablas salen bien con `find_tables()` de PyMuPDF, pero se pierde a veces la primera columna: cruzar con la posición de las palabras.
 
 ## Circuitos en vivo, códigos con circuito, esperas y velocidad (2026-12-22, te-v61)
@@ -125,6 +125,15 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Tablas nuevas (33):** Toyota Hilux 2011-2015, Aygo, Hiace 2012, Rush, Dyna; Mahindra Scorpio y XUV300; Volkswagen Gol, Voyage, Saveiro, Fox, Crossfox, Up!, Polo, Virtus, T-Cross, Nivus y Tera. Total: 154 tablas.
 - **Fuentes:** VW Brasil (literatura de a bordo, PDF por edición; casi no da amperajes), Toyota Europa (`customerportal.tweddle-aws.eu`, trae tabla solo hasta cerca de 2014), `manual.toyota.jp` y Mahindra India. La Hilux desde 2016 manda a la tapa de la caja: hace falta una foto.
 - **Bloqueados (403, no saltarlo):** toyota.com.au, toyota.com.ar, toyota.com.ph.
-- Los generadores quedan en `manuales/scripts/` (`toyx.py`, `vw6.py` a `vw8.py`, `vwt.py`, `te62.py`), fuera de git. Falta leer el Fox 2020-2022. Si un fusible cambia entre ediciones, lleva una `nota`.
+- Los generadores quedan en `manuales/scripts/` (`toyx.py`, `vw6.py` a `vw8.py`, `vwt.py`, `te62.py`), fuera de git. Si un fusible cambia entre ediciones, lleva una `nota`.
 - **`js/piezas.js`:** dibujo de cada pieza con el punto donde va el tester (`dibujoPieza`) y plano del auto con la ubicación habitual (`dondeEsta`). Es conocimiento general: no lleva colores de cable ni pines que no sean de norma. Un circuito nuevo necesita su fila en `EN` y, si una pieza no es la de su tipo, en `CUAL`.
 - **Dibujo:** el grosor del cable sale de `rol` (potencia o mando); cada fusible real va en su línea (`reales`); la luz tiene el color que tiene en el auto.
+
+## Peugeot, Citroën, DS, Opel, Seat, Porter y Fiat Europa (2026-12-22, te-v63)
+- **Tablas nuevas (135) y 62 modelos.** Total: 289 tablas. Generadores en `manuales/scripts/`: `te63.py` (Porter y Seat), `psafil.py` → `te63c.py` (llama a `te63b.py` y `psagen.py`; Peugeot, Citroën, DS, Opel y Fiat) y `te63d.py`, que escribe los bloques `// --- te-v63` en `armar-datos.mjs`, `circuitos-armados.js` y `modelos.js`. `chileno.py` pasa el español de España a las palabras del taller. `revisa63.py` busca restos y amperajes raros.
+- **Peugeot, Citroën y DS:** portal público `https://public.servicebox-parts.com/<APddb|ACddb|DSddb>/`. Inventario en `interface/hard_divs/carnav_es_es.xml`; edición en `modeles/<vehiculo>/<silueta>/<edicion>/es_es/`. Hasta 2016 son PDF; de 2017 a 2021, guías XML (DITA). Desde fines de 2021 la guía ya no trae la tabla: manda al concesionario.
+- **Opel:** `https://public-servicebox.opel.com/OVddb/OV/es_ES/index.html`. No publica los amperes (`sinAmperajes`).
+- **Seat:** `seat.es/datamanual-manual/<modelo>/<my>/es-es/`. **Fiat Europa:** `aftersales.fiat.com/eLumData/`.
+- **Agrupación:** las ediciones con la misma tabla van juntas; la etiqueta indica los años de esas ediciones y se usa la última. Las posiciones «no utilizado» no se cargan.
+- **Bloqueados (403, no saltarlo):** peugeot-peru.com, peugeot.co, peugeot.com.ar, opel.es, fordservicecontent.com, maxus.cl, honda.com.br.
+- **Sin fuente oficial todavía:** Hilux 2016+, Sail, Groove, Maxus T60, SsangYong, Nissan, Corsa de Chevrolet.

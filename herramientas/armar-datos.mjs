@@ -354,6 +354,31 @@ const TABLAS = {
   'toyota-rav4-2013-jp': ['Toyota', 'RAV4', 'RAV4 tercera generación (edición 2013) · manual de Toyota Japón'],
   'toyota-prado-2012-jp': ['Toyota', 'Land Cruiser Prado', 'Land Cruiser Prado 150 (edición 2012) · manual de Toyota Japón'],
   // --- fin te-v67
+  // --- te-v68
+  'nissan-versa-n17-3o': ['Nissan', 'Versa', 'Versa N17 (2014 a 2019) · Copia no oficial de Opinautos y fuse-box.info'],
+  'nissan-versa-n18-3o': ['Nissan', 'Versa', 'Versa N18 (2021 a 2024) · Copia no oficial de Opinautos y fuse-box.info'],
+  'nissan-versa-c11-3o': ['Nissan', 'Versa', 'Versa C11 (edición 2010) · Copia no oficial de Opinautos'],
+  'nissan-kicks-p15-3o': ['Nissan', 'Kicks', 'Kicks P15 (2017 a 2025) · Copia no oficial de Opinautos y fuseandrelay.com'],
+  'nissan-qashqai-j10-3o': ['Nissan', 'Qashqai', 'Qashqai J10 (edición 2010) · Copia no oficial de Opinautos'],
+  'nissan-qashqai-j11-3o': ['Nissan', 'Qashqai', 'Qashqai J11 (2014 a 2021) · Copia no oficial de fuse-box.info'],
+  'nissan-np300-d22-3o': ['Nissan', 'NP300 / Navara', 'NP300 D22 (edición 2012) · Copia no oficial de Opinautos'],
+  'nissan-np300-d23-3o': ['Nissan', 'NP300 / Navara', 'NP300 / Navara D23 (2017 a 2024) · Copia no oficial de Opinautos y fuse-box.info'],
+  'chevrolet-groove-v1-3o': ['Chevrolet', 'Groove', 'Groove, versión de caja 1 (habitáculo con números) · Copia no oficial de Opinautos'],
+  'chevrolet-groove-v2-3o': ['Chevrolet', 'Groove', 'Groove, versión de caja 2 (habitáculo con F1 a F29) · Copia no oficial de Opinautos'],
+  'gwm-jolion-3o': ['GWM', 'Jolion', 'Jolion (2022 a 2024) · Copia no oficial de Opinautos y fuseandrelay.com'],
+  'gwm-poer-3o': ['GWM', 'Poer', 'Poer (2021 a 2024) · Copia no oficial de Opinautos'],
+  'chery-tiggo3-2014-3o': ['Chery', 'Tiggo 3', 'Tiggo 3 (2015 a 2019) · Copia no oficial de Opinautos y car-box.info'],
+  'chery-tiggo3-2020-3o': ['Chery', 'Tiggo 3', 'Tiggo 3 renovado (edición 2022) · Copia no oficial de Opinautos'],
+  'jac-js2-2015-3o': ['JAC', 'JS2 / S2', 'S2 / JS2 (2017 a 2020) · Copia no oficial de Opinautos'],
+  'jac-js2-2021-3o': ['JAC', 'JS2 / S2', 'S2 / JS2 1.5 (edición 2022) · Copia no oficial de Opinautos'],
+  'toyota-corolla-cross-br-3o': ['Toyota', 'Corolla Cross', 'Corolla Cross bencina (2021 a 2024), caja del motor 1 a 64 · Copia no oficial de Opinautos'],
+  'toyota-corolla-cross-m20a-3o': ['Toyota', 'Corolla Cross', 'Corolla Cross 2.0 M20A-FKS, caja del motor F3 a F62 · Copia no oficial de Opinautos y fuse-box.info'],
+  'toyota-corolla-cross-hev-3o': ['Toyota', 'Corolla Cross', 'Corolla Cross híbrido 1.8 (2ZR-FXE) · Copia no oficial de Opinautos y fuse-box.info'],
+  'ssangyong-musso-2021-3o': ['SsangYong / KGM', 'Musso / Actyon', 'Musso (edición 2021), solo caja del motor · Copia no oficial de Opinautos'],
+  'ssangyong-actyon-2006-3o': ['SsangYong / KGM', 'Musso / Actyon', 'Actyon (edición 2010) · Copia no oficial de Opinautos'],
+  'ssangyong-actyon-2012-3o': ['SsangYong / KGM', 'Musso / Actyon', 'Actyon (2014 a 2018) · Copia no oficial de Opinautos'],
+  'ssangyong-actyon-sports-3o': ['SsangYong / KGM', 'Musso / Actyon', 'Actyon Sports (edición 2016) · Copia no oficial de Opinautos'],
+  // --- fin te-v68
 };
 
 const num = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? undefined : Number(v);
@@ -391,7 +416,7 @@ for (const archivo of readdirSync(dirDatos).filter(a => a.endsWith('.json')).sor
   if (!claves.has(marca + '|' + modelo)) throw new Error(`${d.id}: el modelo ${marca} ${modelo} no está en modelos.js`);
   salida.push({
     id: d.id, marca, modelo, etiqueta,
-    fuente: { url: d.fuente?.url, edicion: d.fuente?.edicion, mercado: d.fuente?.mercado },
+    fuente: { url: d.fuente?.url, edicion: d.fuente?.edicion, mercado: d.fuente?.mercado, tercero: d.fuente?.tercero },
     nota: d.nota,
     sinAmperajes: d.sin_amperaje || undefined,
     cajas: d.cajas.map(c => ({

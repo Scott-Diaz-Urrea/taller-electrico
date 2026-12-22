@@ -91,7 +91,7 @@ function hoja(caja, n, total, titulo, fuente) {
 // tabla: {id, marca, modelo, etiqueta, fuente, cajas:[{nombre, fusibles:[{pos, amp, ampTxt, circ, rotulo, variante, nota, tipo}], reles}]}
 export function crearDistribucion(cont, tabla, { terminos } = {}) {
   const titulo = `${tabla.marca} ${tabla.modelo} · ${tabla.etiqueta.split(' · ')[0]}`;
-  const fuente = 'manual del propietario' + (tabla.fuente?.edicion ? ', ' + tabla.fuente.edicion : '');
+  const fuente = (tabla.fuente?.tercero ? 'copia no oficial de ' + tabla.fuente.tercero : 'manual del propietario') + (tabla.fuente?.edicion ? ', ' + tabla.fuente.edicion : '');
   cont.innerHTML = `<input class="buscador" type="search" placeholder="Buscar: radio, freno, F12, 15A…" aria-label="Buscar en el diagrama" autocomplete="off">
     <div class="dist-hojas"></div>`;
   const cajaHojas = cont.querySelector('.dist-hojas');

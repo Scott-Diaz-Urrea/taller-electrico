@@ -166,6 +166,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
 - Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).
 
+## Tablas de copias de terceros para 11 modelos (2026-12-22, te-v68)
+- **Cambio de regla, pedido por el dueño (uso interno):** para los 11 modelos sin tabla en ningún sitio oficial (Versa, Kicks, Qashqai, NP300/Navara, Groove, Jolion, Poer, Tiggo 3, JS2/S2, Corolla Cross, Musso/Actyon) se aceptan copias de Opinautos, fuse-box.info, fuseandrelay.com y car-box.info. Son 23 tablas con id terminado en `-3o`. El resto sigue solo con fuente oficial, y no se saltan bloqueos 403.
+- **Siempre marcadas:** `fuente.tercero` en `datos/fusibles.json`. La app dice «no oficial» en la lista de versiones, la tabla, el diagrama, el circuito, el código del escáner y la hoja impresa (`tercero`, `segunFuente` y `avisoTercero` en `js/app.js`). `modelos.js` sigue enlazando el manual oficial.
+- **Qashqai J11:** Opinautos numera la caja del tablero al revés (n → 34−n); se usa la numeración de fuse-box.info, igual a la de otras dos páginas.
+- **Límites:** Musso 2021 y Corolla Cross híbrido traen solo la caja del motor. Groove y Poer tienen dos versiones de caja: se elige mirando la tapa. Las traducciones inventadas por esas páginas se corrigieron o quedaron como el código original.
+- Generadores: `manuales/scripts/te68.py` y `te68t.py` (tablas), `te68d.py` (integración, repetible).
+
 ## Toyota Japón, seis circuitos y tester con tres herramientas (2026-12-22, te-v67)
 - **Toyota Japón** (`manual.toyota.jp/<modelo>/` lista los PDF; archivos en `/pdf/<modelo>/<modelo>_<añomes>.pdf`): trae tabla de fusibles hasta 2012-2013. Cargados Yaris hatchback (Vitz 2010 y 2012), Yaris sedán (Belta 2011), RAV4 (2013, tercera generación) y Land Cruiser Prado 150 (2012). El texto sale mal codificado: se transcribió mirando la página. Son autos con volante a la derecha y la nota de cada tabla lo dice. Sin cargar: Vanguard, Corolla Axio, Ractis. Desde 2014 mandan a la tapa.
 - **Revisados, mandan a la tapa (no repetir):** JAC Brasil T40 (es el S2), T50, T60, T80 y Hunter; los cuatro primeros son copias en web.archive.org del archivo oficial. chery.ru, haval.ru y gwm.co.za no enlazan manuales en sus páginas de dueños.

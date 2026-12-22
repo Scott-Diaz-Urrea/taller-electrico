@@ -275,11 +275,15 @@ function conDiagramas(modelos) {
 }
 // Esquemas que dibuja la app con los fusibles del manual oficial (conocimiento/circuitos-armados.js)
 const armadosDe = m => tablasDe(m).filter(t => seArma(t));
+// Tablas copiadas de un sitio que no es de la marca: se dice en cada lugar donde se cita la fuente.
+const tercero = t => t?.fuente?.tercero;
+const segunFuente = ts => ts.some(tercero) ? (ts.every(tercero) ? 'una copia no oficial del manual' : 'el manual oficial o una copia no oficial, como indica cada versión') : 'el manual oficial';
+const avisoTercero = t => tercero(t) ? `<p class="aviso"><b>Fuente no oficial.</b> Tabla copiada de ${esc(tercero(t))}, no del manual de la marca. Compara número y amperaje con la tapa de la caja antes de cambiar un fusible.</p>` : '';
 const versionTabla = t => t.etiqueta.split(' · ')[0];
 function seccionArmados(m) {
   const ts = armadosDe(m); if (!ts.length) return '';
   return `<h2 class="grande-2">Circuitos con sus fusibles</h2>
-    <p class="sub">Recorrido general con el número, el amperaje y la caja de cada fusible según el manual oficial. No indican colores de cables ni pines: confírmalos en el auto.</p>
+    <p class="sub">Recorrido general con el número, el amperaje y la caja de cada fusible según ${segunFuente(ts)}. No indican colores de cables ni pines: confírmalos en el auto.</p>
     ${ts.map(t => { const xs = esquemasDe(t), lista = `<div class="lista dos">${xs.map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · '))).join('')}</div>`;
       return ts.length > 1 ? `<details class="tarjeta"><summary>${esc(versionTabla(t))} · ${xs.length} circuitos</summary>${lista}</details>` : `<h3>${esc(versionTabla(t))}</h3>${lista}`; }).join('')}`;
 }
@@ -683,7 +687,7 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
   const cuerpo = {
     fusibles: () => (tablas.length ? `<h2 class="grande-2">¿De qué año es?</h2>
       ${tablas.every(t => otraGeneracion(t, anios)) ? `<p class="aviso rojo">Ninguna tabla es del año del auto abierto (${anios.join(', ')}): las de abajo son de otra generación y los fusibles pueden ser distintos. Usa la hoja de fusibles de los diagramas y confírmala con la tapa de la caja.</p>` : ''}
-      <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); const otra = otraGeneracion(t, anios); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}${otra ? ' <small class="nivel verificar">otra generación</small>' : ''}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
+      <div class="lista">${tablas.map(t => { const [v, ...resto] = t.etiqueta.split(' · '); const otra = otraGeneracion(t, anios); return `<a class="item" href="#/t/${esc(t.id)}"><div class="txt"><div class="tit">${esc(v)}${otra ? ' <small class="nivel verificar">otra generación</small>' : ''}${tercero(t) ? ' <small class="nivel verificar">no oficial</small>' : ''}</div><div class="det">${fus(t)} fusibles · ${esc(resto.join(' · '))}</div></div></a>`; }).join('')}</div>`
       : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : fusDiag.length ? 'No hay tabla de fusibles del manual del propietario. Usa la hoja del manual de abajo y confírmala con la tapa de la caja.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
       <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`) + fusManual(),
     ficha: () => accesosAuto(m) + '<div id="ficha-auto"></div>',
@@ -811,6 +815,7 @@ function vistaTabla(id) {
   const hayIngles = t.cajas.some(c => c.fusibles.some(f => f.en));
   app.innerHTML = `
     ${cabVersion(m, t, 'lista')}
+    ${avisoTercero(t)}
     <div class="filtros">
       <input class="buscador" id="qf" type="search" placeholder="¿Qué fusible buscas? Ej: radio" value="${esc(estadoTabla.q)}" autocomplete="off" aria-label="Buscar fusible">
       ${amps.length > 1 ? `<div class="amps" role="group" aria-label="Filtrar por amperaje">
@@ -820,8 +825,8 @@ function vistaTabla(id) {
     </div>
     <div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
     <p class="aviso"><b>Ante cualquier diferencia, vale la tapa de la caja.</b> Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' Este manual no da los amperajes: se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? ' Los nombres de circuito están en inglés, como en el manual.' : ''}</p>
-    <p class="fuente">Fuente: manual del propietario oficial${t.fuente.edicion ? ' — ' + esc(t.fuente.edicion) : ''}${t.fuente.mercado ? ' (' + esc(t.fuente.mercado) + ')' : ''}.
-      ${t.fuente.url ? `<a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">Ver el manual ↗</a>` : ''}</p>
+    <p class="fuente">Fuente: ${tercero(t) ? 'copia no oficial publicada por ' + esc(tercero(t)) : 'manual del propietario oficial'}${t.fuente.edicion ? ' — ' + esc(t.fuente.edicion) : ''}${t.fuente.mercado ? ' (' + esc(t.fuente.mercado) + ')' : ''}.
+      ${t.fuente.url ? `<a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">${tercero(t) ? 'Ver la página' : 'Ver el manual'} ↗</a>` : ''}</p>
     ${t.nota ? `<p class="fuente">${esc(t.nota)}</p>` : ''}`;
 
   const qf = document.getElementById('qf');
@@ -958,8 +963,8 @@ function dondeRevisar(c, m, tabla) {
   if (id && tablas.length) {
     const de = i => t && esquemasDe(t).find(e => e.id === i), e = de(id)?.fusibles.length ? de(id) : null, ecu = !e && SENSORES.has(id) ? de('alimentacion_ecu') : null, x = e || ecu;
     fusibles = `${tablas.length > 1 ? `<label class="campo version-c">Versión del auto<select data-version-cod="${esc(c)}"><option value="">Elige la versión</option>${tablas.map(y => `<option value="${esc(y.id)}" ${y === t ? 'selected' : ''}>${esc(versionTabla(y))}</option>`).join('')}</select></label>` : ''}
-      ${x ? `<h3>${ecu ? 'Fusibles que alimentan el computador y sus sensores' : 'Fusibles que revisar primero'}</h3>${filasFusibles(x.fusibles)}${x.nota ? `<p class="fuente">${esc(x.nota)}</p>` : ''}<p class="fuente">Según el manual oficial, ${esc(versionTabla(t))}. Confirma con la tapa de la caja.</p>`
-        : t ? `<p class="sub">El manual de ${esc(versionTabla(t))} no dice qué fusible protege este sistema. <a href="#/t/${esc(t.id)}">Ver la tabla completa ›</a></p>` : ''}`;
+      ${x ? `<h3>${ecu ? 'Fusibles que alimentan el computador y sus sensores' : 'Fusibles que revisar primero'}</h3>${filasFusibles(x.fusibles)}${x.nota ? `<p class="fuente">${esc(x.nota)}</p>` : ''}<p class="fuente">Según ${segunFuente([t])}, ${esc(versionTabla(t))}. Confirma con la tapa de la caja.</p>`
+        : t ? `<p class="sub">La tabla de ${esc(versionTabla(t))} no dice qué fusible protege este sistema. <a href="#/t/${esc(t.id)}">Ver la tabla completa ›</a></p>` : ''}`;
   } else if (id && !tablasDe(m).length) fusibles = '<p class="sub">No hay tabla de fusibles de este modelo. Guíate por la tapa de la caja.</p>';
   if (!id) return `<h2>Dónde revisar en ${nombre}</h2><p class="sub">Este código no apunta a un solo circuito eléctrico: sigue las causas y las pruebas de abajo.</p>`;
   return `<h2>Dónde revisar en ${nombre}</h2>${fusibles}${abrir}`;
@@ -1169,7 +1174,7 @@ function vistaCircuito(id, q) {
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
     <div id="vivo"></div>
     ${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
-    ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
+    ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. ${tercero(arm.t) ? 'No es el manual de la marca. ' : ''}Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
     <h2>Paso a paso con el tester</h2>
     <div id="diag"></div>
     <div class="grandes">${accionImprimir}</div>
@@ -1180,7 +1185,7 @@ function vistaCircuito(id, q) {
     <details class="tarjeta"><summary>Lista de conexiones</summary>
       ${c.conexiones.map(x => `<div class="cx"><span class="linea rol-${esc(x.rol)}" title="${esc(rolNombre[x.rol] || x.rol)}"></span>${nombreDe(x.desde)} → ${nombreDe(x.hasta)}</div>`).join('')}
     </details>
-    <p class="fuente">${arm ? 'Dibujo general con los fusibles de esta versión según su manual.' : 'Dibujo general, sin datos de un auto en particular.'} Los colores de cable, los pines y los relés cambian en cada modelo: confírmalos en el auto. Los voltajes son los de un circuito en buen estado con 12,6 V de batería.</p>
+    <p class="fuente">${arm ? 'Dibujo general con los fusibles de esta versión según ' + segunFuente([arm.t]) + '.' : 'Dibujo general, sin datos de un auto en particular.'} Los colores de cable, los pines y los relés cambian en cada modelo: confírmalos en el auto. Los voltajes son los de un circuito en buen estado con 12,6 V de batería.</p>
     <div class="grandes">${grande(`#/mis/nuevo?desde=${esc(c.id)}${m ? '&modelo=' + slug(m) : ''}`, 'lapiz', 'Dibujar este circuito para un vehículo', 'Parte de este esquema y se corrige con lo medido')}</div>`;
   document.getElementById('version-c')?.addEventListener('change', ev => { if (ev.target.value) location.replace(`#/c/${id}?auto=${slug(m)}&t=${ev.target.value}${cod ? '&cod=' + cod : ''}`); });
   document.getElementById('cods-c').addEventListener('toggle', async ev => {
@@ -1240,9 +1245,10 @@ function vistaDistribucion(id) {
   app.innerHTML = `
     ${cabVersion(m, t, 'diagrama')}
     <div id="dist"></div>
-    <div class="aviso">Armado con la tabla del manual del propietario: dice qué protege cada fusible, no los colores de cable ni de qué alimentación viene cada uno. Ante cualquier diferencia, vale lo que indica la tapa de la caja.</div>
+    ${avisoTercero(t)}
+    <div class="aviso">Armado con la tabla ${tercero(t) ? 'de esa copia' : 'del manual del propietario'}: dice qué protege cada fusible, no los colores de cable ni de qué alimentación viene cada uno. Ante cualquier diferencia, vale lo que indica la tapa de la caja.</div>
     ${t.nota ? `<p class="fuente">${esc(t.nota)}</p>` : ''}
-    ${t.fuente.url ? `<p class="fuente"><a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">Ver el manual ↗</a></p>` : ''}`;
+    ${t.fuente.url ? `<p class="fuente"><a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">${tercero(t) ? 'Ver la página' : 'Ver el manual'} ↗</a></p>` : ''}`;
   crearDistribucion(document.getElementById('dist'), t, { terminos: terminosBusqueda });
 }
 

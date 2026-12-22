@@ -12,7 +12,7 @@ import { CIRCUITOS } from '../conocimiento/circuitos.js';
 
 const CLAVE = 'taller_circuitos_v1';
 const PINES = Object.fromEntries(COMPONENTES.map(c => [c.id, c.pines]));
-export const TIPOS_EDITOR = COMPONENTES.filter(c => c.id !== 'conector');
+export const TIPOS_EDITOR = COMPONENTES.filter(c => !['conector', 'computador', 'terminador', 'nodo_can', 'obd', 'modulo_abs'].includes(c.id));
 
 function leer() {
   try { const d = JSON.parse(localStorage.getItem(CLAVE) || '{}'); return Array.isArray(d.circuitos) ? d.circuitos : []; }

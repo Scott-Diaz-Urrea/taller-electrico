@@ -1,5 +1,6 @@
 // Pantallas de clientes: buscador, ficha con sus vehículos y servicios, y formularios.
 // Nunca se ponen nombres, teléfonos ni patentes en la dirección: solo ids.
+import { aviso, esperar } from './avisos.js';
 import { leerVin, limpiarPatente, formatoPatente, mostrarPatente } from '../conocimiento/vin.js';
 import { hayClave, consultarPatente, modeloDePatente } from './patentes.js';
 import * as B from './clientes.js';
@@ -205,7 +206,7 @@ function porPatente(f, ctx) {
     const p = limpiarPatente(e.patente.value);
     if (!formatoPatente(p)) { decir('Escribe primero la patente completa.', true); e.patente.focus(); return; }
     b.disabled = true; decir('Buscando…');
-    const r = await consultarPatente(p);
+    const r = await esperar(consultarPatente(p), 'Buscando la patente');
     if (!f.isConnected) return;
     b.disabled = false;
     if (limpiarPatente(e.patente.value) !== p) { caja.hidden = true; return; }
@@ -273,7 +274,7 @@ function formulario(ctx, { nuevo, c, a, conAuto }) {
   app.querySelector('[data-borrar]')?.addEventListener('click', async () => {
     const que = a ? `el ${nombreAuto(a)}${n ? ` y ${cuenta(n, 'servicio', 'servicios')}` : ''}` : `a ${c.nombre}${n ? `, ${cuenta(n, 'vehículo', 'vehículos')} y todo su historial` : ''}`;
     if (!confirm(`¿Borrar ${que}? No se puede deshacer.`)) return;
-    try { await (a ? B.borrarAuto(a.id) : B.borrarCliente(c.id)); location.replace(a ? volver[0] : '#/clientes'); } catch (e) { alert('No se pudo borrar: ' + e.message); }
+    try { await (a ? B.borrarAuto(a.id) : B.borrarCliente(c.id)); location.replace(a ? volver[0] : '#/clientes'); } catch (e) { aviso('No se pudo borrar: ' + e.message); }
   });
 }
 
@@ -311,6 +312,6 @@ function formServicio(ctx, c, a, s) {
   });
   app.querySelector('[data-borrar]')?.addEventListener('click', async () => {
     if (!confirm(`¿Borrar el servicio del ${fechaCL(s.fecha)}? No se puede deshacer.`)) return;
-    try { await B.borrarServicio(s.id); location.replace(volver[0]); } catch (e) { alert('No se pudo borrar: ' + e.message); }
+    try { await B.borrarServicio(s.id); location.replace(volver[0]); } catch (e) { aviso('No se pudo borrar: ' + e.message); }
   });
 }

@@ -1,6 +1,6 @@
 // Valida la base de conocimiento y genera CONOCIMIENTO.md para revisarla.
 // Uso: node taller-electrico/conocimiento/verificar.mjs
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { NIVELES, CONFIANZAS } from './formato.js';
 import * as N from './normas.js';
 import { COMPONENTES, CATEGORIAS } from './componentes.js';
@@ -23,6 +23,21 @@ function idsUnicos(lista, campo, donde) {
     if (vistos.has(x[campo])) err(`${donde}: ${campo} repetido (${x[campo]})`);
     vistos.add(x[campo]);
   }
+}
+
+// Lo que app.js importa al abrir debe estar en la precarga de index.html, y todo módulo usado, en la copia sin señal de sw.js.
+{
+  const raiz = new URL('../', import.meta.url), leer = p => readFileSync(new URL(p, raiz), 'utf8');
+  const html = leer('index.html'), sw = leer('sw.js'), vistos = new Set(['js/app.js']), alAbrir = new Set(['js/app.js']);
+  const seguir = (p, directo) => { for (const [, dinamico, q] of leer(p).matchAll(/(?:^import [^;]*?from |^import |(import\())'(\.[^']+\.js)'/gm)) {
+    const r = new URL(q, new URL(p, raiz)).href.slice(raiz.href.length), abre = directo && !dinamico;
+    if (vistos.has(r) && (!abre || alAbrir.has(r))) continue;
+    vistos.add(r); if (abre) alAbrir.add(r); seguir(r, abre);
+  } };
+  seguir('js/app.js', true);
+  for (const p of alAbrir) if (p !== 'js/app.js' && !html.includes(`modulepreload" href="${p}"`)) err(`index.html: falta la precarga de ${p}`);
+  for (const [, p] of html.matchAll(/modulepreload" href="([^"]+)"/g)) if (!alAbrir.has(p)) err(`index.html: sobra la precarga de ${p}`);
+  for (const p of vistos) if (!sw.includes(`'${p}'`)) err(`sw.js: falta ${p} en CORE`);
 }
 
 const listas = {

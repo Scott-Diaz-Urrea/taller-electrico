@@ -329,7 +329,7 @@ const POR_LADO = {
   alzavidrios: 'Este auto reparte los alzavidrios en dos fusibles. En el dibujo aparecen juntos: revisa los dos.',
 };
 export const ID_ARMADOS = Object.keys(A);
-export const seArma = idTabla => !!A[idTabla];
+export const seArma = tabla => !!A[tabla.id] || esquemasDe(tabla).length > 0;
 export function fusiblesDe(tabla, ref) {
   return [ref].flat().map(r => {
     const [, caja, pos, texto] = /^(\d+):(.*?)(?:~(.*))?$/.exec(r), c = tabla.cajas[+caja];
@@ -337,18 +337,54 @@ export function fusiblesDe(tabla, ref) {
     return xs.length ? { ...xs[0], caja: c.nombre, repetido: xs.length > 1 } : null;
   });
 }
+// Circuitos cuyo fusible se reconoce por el nombre literal que le da el manual (los demás se asignan a mano en A).
+// Solo cuenta el fusible que nombra el sistema: se descartan los que alimentan un relé, otra caja o un botón,
+// y si el manual nombra más de cuatro no se arma. La app muestra siempre el texto del manual junto al número.
+const sinTilde = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const OTRA_COSA = /\brele|relay|\brly\b|relevador|bloque de|caja de|fusible|\bfuse|\bram\(|\bicu|interruptor d|boton|conector de|no usado|reservad|sin uso|repuesto|\btierra de/;
+const POR_NOMBRE = {
+  luces_posicion: { fus: [/(luz|luces)( \w+){0,2} de posicion|tail ?(light|lamp)|parking lamp|luces? de cola|luces? de estacionamiento/, /automaticas:|faro alto|remolque|trailer/] },
+  neblineros: { fus: [/antiniebla|neblin|fog (light|lamp)|\bfr(t|ont)? fog/, /traser|rear|\brr\b|posicion/] },
+  limpiaparabrisas: { fus: [/limpiaparabrisas|front wiper|^wiper|windshield wiper|limpia y lava/, /traser|rear|descongel|luneta|deicer|sensor de lluvia|posicion|lavafaro/] },
+  desempanador: { fus: [/desempana\w* (de la |de )?(luneta|traser|ventana traser|vidrio traser)|luneta (trasera )?termica|rear (window )?defog|desempanador$|calefa\w+ de (la )?luneta/, /limpialuneta|regulador|espejo exterior|luz tecla|boca de/] },
+  cierre_central: { fus: [/cierre (centraliz|central|de (las )?puertas)|door lock|bloqueo (central )?de (las )?puertas/, /levantavidrio|emergencia|porton/] },
+  toma_12v: { fus: [/encendedor|toma de (accesorios|corriente|12)|power outlet|cigar|accessory socket/, /alterna|220|usb/] },
+  alimentacion_ecu: { fus: [/\b(ecm|pcm|ecu)\b|(modulo|unidad) de control (electronico )?del? motor|^control del motor$|calculador motor|engine control (module|unit)/, /tcu|traccion|4 ruedas|airbag|techo|asiento|\babs\b|a2|seat|diagnos|segur|srs|4wd|desempan|limpiaparabrisas|etanol/] },
+  encendido: { fus: [/bobinas? (de|del) (encendido|ignicion)|ign(ition)? coil|spark plug/, null] },
+  sonda_oxigeno: { fus: [/sensor(es)?( de)? ox[iy]geno|(sonda|sensor) lambda|oxygen sensor/, null] },
+  abs: { fusb: [/((bomba|motor)( \w+){0,2} (del? )?abs)|abs (motor|pump|mot\b|bomba)|\(bomba\) abs/, null], fusv: [/(valvulas?|solenoides?)( \w+){0,2} (del? )?abs|abs (valve|sol|valvula)|\(valvula\) abs/, null], fusc: [/\babs\b|antibloqueo/, /bomba|motor\b|pump|\bmot\b|valvula|valve|\bsol\b|solenoid|aire acond/] },
+  airbag: { fus: [/air ?bag|\bsrs\b|bolsas? de aire/, /testigo|indicador|desactiv|passenger air|pasajero|cluster|tablero|\bind\b/] },
+};
+function porNombre(tabla) {
+  const todos = tabla.cajas.flatMap(c => c.fusibles.filter(f => f.circ).map(f => ({ ...f, caja: c.nombre, t: sinTilde(f.circ) }))).filter(f => f.t.length <= 130 && !OTRA_COSA.test(f.t));
+  const r = {};
+  for (const [id, comps] of Object.entries(POR_NOMBRE)) {
+    const x = {};
+    for (const [k, [si, no]] of Object.entries(comps)) { const fs = todos.filter(f => si.test(f.t) && !no?.test(f.t)); if (fs.length && fs.length <= 4) x[k] = fs.map(({ t, ...f }) => f); }
+    if (Object.keys(x).length) r[id] = x;
+  }
+  return r;
+}
 // Lista de esquemas de una tabla: [{ circuito, fusibles: [{ comp, nombre, pos, amp, caja, circ }] }]
+const ORDEN = new Map(CIRCUITOS.map((c, i) => [c.id, i]));
+const hechos = new Map(); // por tabla: se piden muchas veces al pintar listas
 export function esquemasDe(tabla) {
-  return Object.entries(A[tabla.id] || {}).map(([id, comps]) => {
+  if (!hechos.has(tabla)) hechos.set(tabla, armarTodos(tabla));
+  return hechos.get(tabla);
+}
+function armarTodos(tabla) {
+  return Object.entries({ ...porNombre(tabla), ...A[tabla.id] }).sort((a, b) => ORDEN.get(a[0]) - ORDEN.get(b[0])).map(([id, comps]) => {
+    const literal = !!POR_NOMBRE[id];
     const tipo = CIRCUITOS.find(c => c.id === id), fusibles = [];
     const componentes = tipo.componentes.map(k => {
       if (k.tipo !== 'fusible') return k;
-      const fs = comps[k.id] ? fusiblesDe(tabla, comps[k.id]).filter(Boolean) : [];
+      const fs = !comps[k.id] ? [] : literal ? comps[k.id] : fusiblesDe(tabla, comps[k.id]).filter(Boolean);
       if (!fs.length) return { ...k, codigo: 'F ?', ubicacion: 'El manual no lo identifica: ver la tapa de la caja' };
       fs.forEach(f => fusibles.push({ comp: k.id, nombre: k.nombre, ...f }));
       const amps = [...new Set(fs.map(f => f.amp ?? f.ampTxt).filter(x => x !== undefined))];
       return { ...k, codigo: [...new Set(fs.map(f => /^\d+$/.test(f.pos) ? `N.º ${f.pos}` : f.pos))].join(' / ').slice(0, 34), amperes: amps.length ? amps.join(' / ') : undefined, ubicacion: fs[0].caja };
     });
-    return { id, tipo, fusibles, nota: NOTAS[tabla.id + '/' + id] || [Object.values(comps).some(Array.isArray) ? POR_LADO[id] : '', NOTAS[tabla.id]].filter(Boolean).join(' '), circuito: { ...tipo, componentes } };
+    const varios = literal && Object.values(comps).some(x => x.length > 1) ? 'El manual nombra varios fusibles para este sistema. En el dibujo aparecen juntos: revisa los que correspondan a la versión y al motor del auto.' : '';
+    return { id, tipo, fusibles, literal, nota: varios || NOTAS[tabla.id + '/' + id] || [Object.values(comps).some(Array.isArray) ? POR_LADO[id] : '', NOTAS[tabla.id]].filter(Boolean).join(' '), circuito: { ...tipo, componentes } };
   });
 }

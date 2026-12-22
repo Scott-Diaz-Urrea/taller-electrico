@@ -1,4 +1,5 @@
 // Ingreso a los clientes compartidos, cuenta de este equipo y personas con acceso.
+import { aviso, esperar } from './avisos.js';
 import { nube, entrar, olvide, salir, verEquipo, agregarPersona, cambiarAcceso, enviar, guardarClavePatentes } from './nube.js';
 import { hayClave, claveValida, consultarPatente } from './patentes.js';
 import { cuantosPendientes } from './clientes.js';
@@ -36,7 +37,7 @@ export function vistaIngreso({ app, banda }) {
   const f = app.querySelector('form');
   const decir = enlazar(f, async v => {
     if (!v.correo || !v.clave) throw new Error('Escribe el correo y la clave.');
-    await entrar(v.correo, v.clave); // al entrar, el aviso de cambio de estado vuelve a pintar la pantalla
+    await esperar(entrar(v.correo, v.clave), 'Entrando a tu cuenta'); // al entrar, el aviso de cambio de estado vuelve a pintar la pantalla
   });
   f.querySelector('[data-olvide]').addEventListener('click', async () => {
     const c = f.elements.correo.value.trim();
@@ -57,7 +58,7 @@ export async function vistaCuenta({ app, banda }) {
   document.getElementById('salir').addEventListener('click', async () => {
     const n = await cuantosPendientes();
     if (!confirm(n ? `Hay ${n} ${n === 1 ? 'cambio' : 'cambios'} sin enviar que se perderán. ¿Cerrar sesión igual?` : '¿Cerrar sesión en este equipo?')) return;
-    try { await salir(); location.hash = '#/clientes'; } catch (e) { alert(e.message); }
+    try { await salir(); location.hash = '#/clientes'; } catch (e) { aviso(e.message); }
   });
   if (nube.dueno) { pintarPatentes(document.getElementById('patentes')); pintarEquipo(document.getElementById('equipo')); }
 }
@@ -74,14 +75,14 @@ function pintarPatentes(caja, aviso = '') {
   enlazar(caja.querySelector('form'), async v => {
     const c = v.clave.trim();
     if (!claveValida(c)) throw new Error('La clave empieza con pch_. Cópiala completa desde tu panel.');
-    const r = await consultarPatente('ZZZZ00', c);
+    const r = await esperar(consultarPatente('ZZZZ00', c), 'Probando la clave');
     if (!r.ok) throw new Error(r.error);
-    await guardarClavePatentes(c);
+    await esperar(guardarClavePatentes(c), 'Guardando la clave');
     pintarPatentes(caja, 'Clave guardada. La búsqueda por patente ya funciona.');
   });
   caja.querySelector('[data-quitar]')?.addEventListener('click', async () => {
     if (!confirm('¿Quitar la clave? El equipo dejará de buscar por patente.')) return;
-    try { await guardarClavePatentes(''); pintarPatentes(caja); } catch (e) { alert(e.message); }
+    try { await guardarClavePatentes(''); pintarPatentes(caja); } catch (e) { aviso(e.message); }
   });
 }
 
@@ -102,14 +103,14 @@ async function pintarEquipo(caja) {
     const p = l[+b.dataset.i];
     if (p.activo && !confirm(`¿Quitar el acceso a ${p.nombre}?`)) return;
     b.disabled = true;
-    try { await cambiarAcceso(p, !p.activo); pintarEquipo(caja); } catch (e) { alert(e.message); b.disabled = false; }
+    try { await cambiarAcceso(p, !p.activo); pintarEquipo(caja); } catch (e) { aviso(e.message); b.disabled = false; }
   }));
   enlazar(caja.querySelector('form'), async v => {
     if (!v.nombre || !v.correo) throw new Error('Escribe el nombre y el correo.');
     if (v.clave.length < 8) throw new Error('La clave debe tener 8 caracteres o más.');
     if (l.some(p => p.correo === v.correo.toLowerCase())) throw new Error('Esa persona ya está en la lista.');
     if (v.correo.toLowerCase() === nube.correo) throw new Error('Esa es la cuenta del taller: ya tiene acceso.');
-    await agregarPersona(v.nombre, v.correo, v.clave);
+    await esperar(agregarPersona(v.nombre, v.correo, v.clave), 'Agregando a la persona');
     pintarEquipo(caja);
   });
 }

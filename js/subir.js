@@ -1,5 +1,6 @@
 // Pantallas para subir un diagrama (PDF o fotos) de un vehículo de la lista o nuevo,
 // y para verlo. Los archivos quedan en el equipo (js/diagramas.js).
+import { aviso, esperar } from './avisos.js';
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { leerVin } from '../conocimiento/vin.js';
 import { crearHoja } from './hoja.js';
@@ -185,12 +186,12 @@ export async function montarDiagrama(cont, d, ctx) {
   montarMediciones(cont.querySelector('[data-mediciones]'), d, { esc, mismoAuto: x => ctx.slug(x) === ctx.slug(d) });
   cont.querySelector('[data-exp]').addEventListener('click', async ev => {
     const b = ev.currentTarget; b.disabled = true;
-    try { ctx.descargar(`diagrama-${ctx.slug(d)}-${d.id}.json`, await exportarDiagramas([d.id])); } catch (e) { alert('No se pudo crear el archivo: ' + e.message); }
+    try { ctx.descargar(`diagrama-${ctx.slug(d)}-${d.id}.json`, await exportarDiagramas([d.id])); } catch (e) { aviso('No se pudo crear el archivo: ' + e.message); }
     b.disabled = false;
   });
   cont.querySelector('[data-borrar]').addEventListener('click', async () => {
     if (!confirm(`¿Borrar "${d.titulo}" de ${auto} de este equipo? No se puede deshacer.`)) return;
-    try { await borrarDiagrama(d.id); location.hash = '#/mis'; } catch (e) { alert('No se pudo borrar: ' + e.message); }
+    try { await borrarDiagrama(d.id); location.hash = '#/mis'; } catch (e) { aviso('No se pudo borrar: ' + e.message); }
   });
   const hojas = await montarArchivos(raiz, d);
   const files = hojas.filter(h => h.blob).map(h => new File([h.blob], h.nombre, { type: h.tipo }));

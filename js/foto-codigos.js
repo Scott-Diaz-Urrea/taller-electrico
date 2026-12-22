@@ -2,6 +2,7 @@
 import { leerFotoCodigos } from './leer-foto.js';
 import { leerCodigos } from '../conocimiento/codigos.js';
 import { crearHoja } from './hoja.js';
+import { cargando } from './avisos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const botonFoto = (icono, clase) => `<label class="boton ${clase}">${icono} Fotografiar el escáner<input type="file" data-foto-codigos accept="image/*"></label>`;
@@ -15,11 +16,12 @@ export function activarFotoCodigos(raiz, caja, alConfirmar, alEmpezar = () => {}
     ev.stopPropagation();
     const archivo = ev.target.files[0]; ev.target.value = ''; if (!archivo) return;
     cerrar(); const mio = turno; alEmpezar();
-    caja.innerHTML = '<p class="cargando" role="status">Abriendo la foto…</p>';
+    const espera = cargando('Leyendo la foto del escáner', 'Abriendo la foto…');
     const vigente = () => mio === turno && caja.isConnected;
     let r;
-    try { r = await leerFotoCodigos(archivo, t => { if (vigente()) caja.firstElementChild.textContent = t; }); }
+    try { r = await leerFotoCodigos(archivo, t => { if (vigente()) espera.texto('Leyendo la foto del escáner', t); }); }
     catch (e) { if (vigente()) caja.innerHTML = `<p class="aviso rojo" role="alert">${esc(e.message)}</p>`; return; }
+    finally { espera.fin(); }
     if (!vigente()) return;
     url = URL.createObjectURL(archivo);
     const dudas = r.filter(x => x.duda).map(x => x.codigo);

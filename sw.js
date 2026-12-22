@@ -1,16 +1,18 @@
-// Service worker de Taller Eléctrico: red primero con copia de respaldo, así las
-// actualizaciones llegan solas y sin señal (el taller no siempre tiene) se usa lo último guardado.
-const VERSION = 'te-v60';
+// Service worker de Taller Eléctrico: la app abre siempre desde la copia guardada en el equipo, completa y
+// de una sola versión, sin esperar a la red. Una versión nueva se baja entera aparte y espera a que
+// js/app.js la active (al abrir, o cuando el mecánico toca "Actualizar"): nunca se mezclan dos versiones.
+const VERSION = 'te-v61';
 const LETRAS = 'te-letras'; // aparte, para no perderlas en cada versión
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js',
-  'conocimiento/formato.js', 'conocimiento/modelos.js', 'conocimiento/circuitos.js', 'conocimiento/circuitos-armados.js',
+  'conocimiento/formato.js', 'conocimiento/modelos.js', 'conocimiento/circuitos.js', 'conocimiento/circuitos-armados.js', 'conocimiento/circuitos-mas.js', 'conocimiento/simular.js', 'js/vivo.js', 'js/avisos.js',
   'conocimiento/componentes.js', 'conocimiento/mediciones.js', 'conocimiento/normas.js', 'js/diagrama.js', 'js/escaner.js', 'conocimiento/vin.js', 'js/nhtsa.js', 'conocimiento/vin-confirmados.js', 'js/levantados.js', 'js/editor.js', 'js/electrico.js', 'js/asistente.js', 'js/distribucion.js', 'js/diagramas.js', 'js/subir.js', 'js/hoja.js', 'js/leer-foto.js', 'conocimiento/ficha.js', 'conocimiento/vin-modelos.js',
   'icons/icon-192.png', 'icons/logo.png', 'datos/fusibles.json', 'datos/obd2.json', 'datos/catalogo.json', 'datos/modelos-chile.json', 'conocimiento/codigos.js', 'conocimiento/fichas.js', 'js/clientes.js', 'js/clientes-vista.js', 'js/nube.js', 'js/foto-codigos.js', 'js/nube-config.js', 'js/cuenta-vista.js', 'js/patentes.js', 'vendor/firebase/firebase.js', 'conocimiento/alias-modelos.js', 'js/colores.js', 'js/visor-pdf.js', 'js/pdf-geometria.js', 'js/pdf-interactivo.js', 'js/revision-cables.js', 'js/mediciones-taller.js', 'js/conexiones-vista.js', 'js/ingles-taller.js', 'js/carpeta.js',
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))));
 });
+self.addEventListener('message', e => { if (e.data === 'activar') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== LETRAS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -23,10 +25,14 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (origen !== location.origin) return;
-  e.respondWith(
-    fetch(req, { cache: 'no-cache' }).then(r => { // se pregunta siempre si cambió: no mezclar archivos de dos versiones
-      if (r.ok) { const copia = r.clone(); caches.open(VERSION).then(c => c.put(req, copia)); }
+  e.respondWith((async () => {
+    const c = await caches.open(VERSION);
+    const guardado = req.mode === 'navigate' ? await c.match('index.html') : await c.match(req, { ignoreSearch: true });
+    if (guardado) return guardado;
+    try { // lo que no viene en la lista (logos, lector de PDF…) se guarda la primera vez que se usa
+      const r = await fetch(req);
+      if (r.ok && r.status === 200) c.put(req, r.clone());
       return r;
-    }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
-  );
+    } catch { return Response.error(); }
+  })());
 });

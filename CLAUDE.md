@@ -111,3 +111,12 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - **Bloqueados (403, no saltarlo):** peugeot.cl, foton.cl, opel.cl, omodajaecoo.cl, mgmotor.co.nz, fiat.com.co.
 - **Porter / H-100:** sin fuente oficial en línea. Queda pendiente de fotos de la tapa o del manual impreso.
 - Las celdas de estas tablas salen bien con `find_tables()` de PyMuPDF, pero se pierde a veces la primera columna: cruzar con la posición de las palabras.
+
+## Circuitos en vivo, códigos con circuito, esperas y velocidad (2026-12-22, te-v61)
+Pedido del usuario: que el código del escáner diga qué revisar y dónde, interfaz más ágil, mensajes de espera y dibujos propios mucho mejores.
+- **Circuitos**: 26 tipos (`conocimiento/circuitos.js` + `circuitos-mas.js`). `conocimiento/simular.js` calcula voltajes por nodos, sin DOM; nunca muestra amperes calculados. `js/vivo.js` dibuja y maneja mandos, tester, "Buscar la falla" (elige la medición que más descarta) y "Simular falla". Usa `armar(..., { vivo: true })` de `js/diagrama.js`; el visor antiguo sigue en el editor y en `#/esquema`. Una pieza quemada no se ve por voltaje: la guía dice "revisa la pieza".
+- **Fusibles por auto**: `circuitos-armados.js` calza los circuitos nuevos por el nombre literal del manual (`POR_NOMBRE`, exclusiones en `OTRA_COSA`). 1.545 circuitos en 121 tablas. Si el manual no nombra el fusible, se dice; no se deduce.
+- **Códigos**: `circuitoDe(codigo)` da el circuito; `dondeRevisar` en app.js arma fusibles + circuito + búsqueda guiada (`#/c/<id>?cod=&auto=&t=&buscar=1`). Sensores y red CAN muestran los fusibles de `alimentacion_ecu`. Varios códigos se agrupan por circuito, primero voltaje y comunicación. Con varias versiones del auto hay que elegir una: no se supone.
+- **Esperas**: `js/avisos.js` (`cargando`, `esperar`, `aviso`). No usar `alert`. La espera aparece solo si demora más de 180 ms.
+- **Service worker**: ahora abre desde la copia guardada (antes, red primero). La versión nueva se baja entera y se activa al abrir o con el botón "Actualizar". Por eso **subir `VERSION` en cada publicación es obligatorio** o nadie recibe el cambio.
+- **Carga**: editor, asistente, distribución y subir se importan al entrar a su pantalla (`PARTES`/`NECESITA`). `verificar.mjs` falla si falta un `modulepreload` en index.html o un módulo en `CORE`. `canon`/`slug`/`compacto` guardan sus resultados: `todos()` costaba 625 ms por pantalla en un teléfono lento.

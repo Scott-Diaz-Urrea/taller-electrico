@@ -19,8 +19,10 @@ const ALIAS = {
   Suzuki: { sx4scross: 'SX4 / S-Cross' },
 };
 
-const compacto = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-const partes = s => String(s ?? '').split(/\s*(?:\/|\s-\s)\s*/).map(compacto).filter(Boolean);
+// Se piden miles de veces con los mismos nombres: cada resultado se guarda.
+const recordar = f => { const M = new Map(); return s => { let v = M.get(s); if (v === undefined) M.set(s, v = f(s)); return v; }; };
+const compacto = recordar(s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''));
+const partes = recordar(s => String(s ?? '').split(/\s*(?:\/|\s-\s)\s*/).map(compacto).filter(Boolean));
 
 // Nombre en mayúsculas de LEMON ("AVEO", "SILVERADO") a la forma de siempre ("Aveo");
 // las siglas cortas ("XV", "MPV", "CR-V") quedan como están.

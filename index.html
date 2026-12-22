@@ -13,14 +13,54 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Taller Eléctrico">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Work+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Work+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="app.css">
+  <!-- lo que app.js necesita al abrir, para pedirlo todo de una vez (lo revisa conocimiento/verificar.mjs) -->
+  <link rel="modulepreload" href="conocimiento/alias-modelos.js">
+  <link rel="modulepreload" href="conocimiento/circuitos-armados.js">
+  <link rel="modulepreload" href="conocimiento/circuitos-mas.js">
+  <link rel="modulepreload" href="conocimiento/circuitos.js">
+  <link rel="modulepreload" href="conocimiento/codigos.js">
+  <link rel="modulepreload" href="conocimiento/componentes.js">
+  <link rel="modulepreload" href="conocimiento/ficha.js">
+  <link rel="modulepreload" href="conocimiento/fichas.js">
+  <link rel="modulepreload" href="conocimiento/formato.js">
+  <link rel="modulepreload" href="conocimiento/mediciones.js">
+  <link rel="modulepreload" href="conocimiento/modelos.js">
+  <link rel="modulepreload" href="conocimiento/normas.js">
+  <link rel="modulepreload" href="conocimiento/simular.js">
+  <link rel="modulepreload" href="conocimiento/vin-confirmados.js">
+  <link rel="modulepreload" href="conocimiento/vin-modelos.js">
+  <link rel="modulepreload" href="conocimiento/vin.js">
+  <link rel="modulepreload" href="js/avisos.js">
+  <link rel="modulepreload" href="js/carpeta.js">
+  <link rel="modulepreload" href="js/clientes-vista.js">
+  <link rel="modulepreload" href="js/clientes.js">
+  <link rel="modulepreload" href="js/colores.js">
+  <link rel="modulepreload" href="js/conexiones-vista.js">
+  <link rel="modulepreload" href="js/cuenta-vista.js">
+  <link rel="modulepreload" href="js/diagrama.js">
+  <link rel="modulepreload" href="js/diagramas.js">
+  <link rel="modulepreload" href="js/escaner.js">
+  <link rel="modulepreload" href="js/foto-codigos.js">
+  <link rel="modulepreload" href="js/hoja.js">
+  <link rel="modulepreload" href="js/ingles-taller.js">
+  <link rel="modulepreload" href="js/leer-foto.js">
+  <link rel="modulepreload" href="js/levantados.js">
+  <link rel="modulepreload" href="js/mediciones-taller.js">
+  <link rel="modulepreload" href="js/nhtsa.js">
+  <link rel="modulepreload" href="js/nube-config.js">
+  <link rel="modulepreload" href="js/nube.js">
+  <link rel="modulepreload" href="js/patentes.js">
+  <link rel="modulepreload" href="js/revision-cables.js">
+  <link rel="modulepreload" href="js/vivo.js">
+  <link rel="preload" href="datos/fusibles.json" as="fetch" crossorigin>
 </head>
 <body>
   <header class="top">
     <a href="#/" class="marca" aria-label="Inicio"><img src="icons/logo.png" alt="" width="84" height="84"><span>Baterías Lo Ovalle<small>Taller Eléctrico</small></span></a>
   </header>
-  <main id="app" tabindex="-1"><p class="cargando">Cargando…</p></main>
+  <main id="app" tabindex="-1"><div class="arranque" role="status"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="4" y="8" width="56" height="30" rx="3"/><path d="M12 8V3h10v5M42 8V3h10v5"/><g class="celdas"><rect x="10" y="14" width="9" height="18"/><rect x="22" y="14" width="9" height="18"/><rect x="34" y="14" width="9" height="18"/><rect x="46" y="14" width="9" height="18"/></g></svg><p><b>Abriendo la app</b>Espera un momento…</p></div></main>
   <p class="reportar"><button type="button" class="enlace" data-reportar>Reportar un problema</button></p>
   <nav class="abajo" aria-label="Secciones">
     <a href="#/" data-sec="vehiculos"><span><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3h-3v-1H6v1H3zM5 11h14"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></g></svg></span>Vehículos</a>

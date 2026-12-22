@@ -271,6 +271,125 @@ Computador que lee sensores e interruptores y controla actuadores. Puede comunic
 
 **Fallas típicas:** Falta de alimentación o masa del módulo; Agua o corrosión; Falla interna (menos frecuente de lo que se cree).
 
+### Computador del motor (con pines separados)
+
+Computador que recibe positivo permanente y de contacto, da masa a los actuadores (S1 a S4) y alimenta con 5 V a los sensores.
+
+**Cómo probar:**
+- Medir todas sus alimentaciones y masas antes de culparlo.
+- Con el escáner, comprobar si da la orden y si ve la señal del sensor.
+- Comprobar que entregue 5 V a los sensores.
+
+**Fallas típicas:** Falta de alimentación o masa; Un sensor en corto que baja los 5 V; Agua o corrosión en el conector.
+
+### Bobina de encendido
+
+Transformador que eleva los 12 V a miles de volts para la chispa.
+
+**Cómo probar:**
+- Alimentación: 12 V en el positivo con contacto.
+- Cambiarla con la de otro cilindro: si la falla se mueve, es la bobina.
+- No acercar las manos ni el tester a la salida de alta tensión.
+
+**Fallas típicas:** Bobinado cortado o en corto; Fuga de chispa por la goma; Conector suelto.
+
+### Resistencia calefactora
+
+Convierte la corriente en calor, como en la luneta trasera.
+
+**Cómo probar:**
+- Medir 12 V en su positivo y masa buena en el otro extremo, funcionando.
+
+**Fallas típicas:** Línea o terminal cortado.
+
+### Resistencia de terminación CAN
+
+Resistencia de 120 ohms en cada punta de la red CAN. Suele venir dentro de un módulo.
+
+**Cómo probar:**
+- Con la batería desconectada, medir entre CAN alto y CAN bajo: cerca de 60 ohms con las dos puntas.
+
+**Fallas típicas:** Módulo de la punta desconectado.
+
+### Motor del limpiaparabrisas
+
+Motor de dos velocidades con un cable para cada una.
+
+**Cómo probar:**
+- Medir 12 V en el cable de cada velocidad con la palanca en esa posición.
+- Si hay 12 V y masa buena y no gira, revisar el varillaje antes de cambiarlo.
+
+**Fallas típicas:** Escobillas gastadas; Varillaje trabado; Masa deficiente.
+
+### Toma de 12 V
+
+Contacto central positivo y costado metálico a masa.
+
+**Cómo probar:**
+- 12 V entre el centro y el costado.
+
+**Fallas típicas:** Moneda o clip adentro; Contacto central hundido.
+
+### Sensor de oxígeno con calefactor
+
+Mide el oxígeno del escape. Lleva un calefactor para trabajar luego de partir.
+
+**Cómo probar:**
+- Calefactor: unos pocos ohms entre sus dos cables.
+- Señal: ver el dato en vivo con motor caliente.
+
+**Fallas típicas:** Calefactor quemado; Cable rozado con el escape; Sensor contaminado.
+
+### Sensor de tres cables
+
+Recibe 5 V y masa del computador y devuelve una señal variable.
+
+**Cómo probar:**
+- Medir 5 V y masa en el conector.
+- Mover lo que mide y ver que la señal cambie pareja.
+
+**Fallas típicas:** Conector sulfatado; Pista gastada; Cable de señal cortado.
+
+### Sensor de velocidad de rueda
+
+Lee el giro de la rueda en una pista magnética o corona dentada.
+
+**Cómo probar:**
+- Comparar las cuatro ruedas en el dato en vivo.
+- Revisar el cable donde se dobla y la limpieza de la pista.
+
+**Fallas típicas:** Cable cortado; Pista sucia o golpeada; Rodamiento con juego.
+
+### Módulo del ABS
+
+Unidad hidráulica con su módulo: maneja bomba, válvulas y lee los sensores de rueda.
+
+**Cómo probar:**
+- Medir sus tres alimentaciones y la masa.
+- Leer códigos y datos en vivo.
+
+**Fallas típicas:** Fusible de bomba cortado; Masa sulfatada; Falla interna de la bomba.
+
+### Módulo en la red CAN
+
+Módulo que conversa con los demás por la red CAN.
+
+**Cómo probar:**
+- Medir su alimentación y su masa.
+- Ver si el escáner puede entrar a ese módulo.
+
+**Fallas típicas:** Sin alimentación o masa; Conector con agua.
+
+### Conector de diagnóstico OBD2
+
+Conector del escáner: 16 positivo, 4 y 5 masa, 6 CAN alto, 14 CAN bajo.
+
+**Cómo probar:**
+- 12 V entre 16 y 4.
+- Con la batería desconectada, cerca de 60 ohms entre 6 y 14.
+
+**Fallas típicas:** Fusible cortado; Pines hundidos.
+
 ### Diodo
 
 Deja pasar la corriente en un solo sentido. Se usa para aislar circuitos o absorber el pico de una bobina.
@@ -590,7 +709,7 @@ Con el contacto dado, el interruptor de la caja de cambios se cierra al poner la
 
 El relé principal da 12 V a los inyectores; el computador del motor abre cada inyector uniendo su otro borne a masa por instantes (pulsos).
 
-**Componentes:** Batería, Contacto (15), Fusible del relé principal, Fusible de inyectores, Relé principal, Inyector (uno por cilindro), Computador del motor, Masa del motor.
+**Componentes:** Batería, Contacto (15), Fusible del relé principal, Fusible de inyectores, Relé principal, Inyector 1, Inyector 2, Inyector 3, Inyector 4, Computador del motor, Masa del motor.
 
 **Diagnóstico:**
 1. Alimentación de los inyectores. Medir *voltaje (respecto a masa)* en positivo del conector del inyector (contacto dado). Esperado: 12 V. Si no: Revisar el fusible de inyectores y el relé principal (12 V en 87 con contacto).
@@ -601,7 +720,231 @@ El relé principal da 12 V a los inyectores; el computador del motor abre cada i
 **Variantes:**
 - Aplica a inyección en el múltiple. La inyección directa a gasolina y el diésel common rail mandan los inyectores con voltajes altos: no se prueban así.
 - En muchos autos el computador activa el relé principal en vez del contacto, y lo mantiene unos segundos después de apagar.
-- Cada inyector tiene su propio cable hacia el computador; aquí se dibuja uno solo para que se entienda.
+- Dibujado para cuatro cilindros. Cada inyector tiene su propio cable hacia el computador.
+
+### Luces de posición
+
+El interruptor de luces alimenta juntas las luces de posición delanteras, las traseras, la patente y la iluminación del tablero.
+
+**Componentes:** Batería, Fusible de luces de posición, Interruptor de luces, Delantera izquierda, Delantera derecha, Trasera izquierda, Trasera derecha, Luz de patente, Masa.
+
+**Diagnóstico:**
+1. ¿Fallan todas o solo una? Esperado: Si falla una sola, ir directo a su ampolleta, portalámparas y masa. Si no: Si fallan todas o las de un lado, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (luces de posición encendidas). Esperado: 12 V en ambos lados. Si no: Fusible cortado: busca el corto antes de poner otro, sobre todo en el portalámparas de la patente y en el arnés del portalón.
+3. Salida del interruptor. Medir *voltaje (respecto a masa)* en cable de salida del interruptor (luces de posición encendidas). Esperado: 12 V. Si no: Interruptor dañado o conector recalentado.
+4. Masa de la luz. Medir *caída de voltaje* en masa del portalámparas a negativo de batería (luces encendidas). Esperado: 0,1 V o menos. Si no: Masa sulfatada: al pisar el freno pueden encenderse luces que no corresponden.
+
+**Variantes:**
+- Muchos autos usan un fusible por lado, izquierdo y derecho.
+- En los autos con módulo de carrocería, el módulo alimenta cada luz y corta la salida si detecta un corto.
+
+### Luces neblineras
+
+El interruptor activa el relé, y el relé alimenta los dos neblineros desde su propio fusible.
+
+**Componentes:** Batería, Fusible de mando, Interruptor de neblineros, Fusible de neblineros, Relé de neblineros, Neblinero izquierdo, Neblinero derecho, Masa.
+
+**Diagnóstico:**
+1. ¿Falla uno o los dos? Esperado: Si falla uno solo, ir a su ampolleta, conector y masa. Si no: Si fallan los dos, seguir con el fusible y el relé.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: busca agua o un corto en los focos.
+3. Mando del relé. Medir *voltaje (respecto a masa)* en borne 86 del relé (neblineros encendidos). Esperado: 12 V. Si no: Interruptor, su fusible o el cable de mando.
+4. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (neblineros encendidos). Esperado: 12 V. Si no: Relé dañado o sin masa en 85.
+5. Conector del neblinero. Medir *voltaje (respecto a masa)* en positivo del conector (neblineros encendidos). Esperado: 12 V. Si no: Cable cortado o conector sulfatado: están expuestos al agua.
+
+**Variantes:**
+- Suelen funcionar solo con las luces de posición o bajas encendidas.
+- La luz antiniebla trasera tiene su propio fusible.
+
+### Limpiaparabrisas y lavador
+
+La palanca alimenta el motor en velocidad baja o alta, y por separado la bomba que lanza el agua.
+
+**Componentes:** Batería, Fusible del limpiaparabrisas, Palanca: baja / alta, Palanca: lavador, Motor del limpiaparabrisas, Bomba del lavador, Masa.
+
+**Diagnóstico:**
+1. ¿No funciona nada o solo una velocidad? Esperado: Si funciona en una velocidad, el fusible y la masa están bien: revisar la palanca y el cable de la otra. Si no: Si no funciona en ninguna, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: revisa que el varillaje no esté trabado y que las plumillas no estén pegadas.
+3. Alimentación en el motor. Medir *voltaje (respecto a masa)* en conector del motor, cable de velocidad baja (palanca en baja). Esperado: 12 V. Si no: Palanca, relé o cable.
+4. Masa del motor. Medir *caída de voltaje* en masa del motor a negativo de batería (palanca en baja). Esperado: Casi 0 V. Si no: Masa deficiente: el motor gira lento o se detiene.
+5. Bomba del lavador. Medir *voltaje (respecto a masa)* en conector de la bomba (accionando el lavador). Esperado: 12 V. Si no: Palanca o cable. Si hay 12 V y no lanza agua: bomba, manguera o boquillas tapadas.
+
+**Variantes:**
+- El motor tiene además un contacto de estacionamiento que lo sigue alimentando hasta dejar las plumillas abajo.
+- En muchos autos un relé o el módulo de carrocería maneja la velocidad y la intermitencia.
+
+### Desempañador trasero
+
+El botón activa el relé, y el relé alimenta la resistencia de la luneta. Suele apagarse solo después de unos minutos.
+
+**Componentes:** Batería, Fusible de mando (contacto), Botón del desempañador, Fusible del desempañador, Relé del desempañador, Resistencia de la luneta, Masa.
+
+**Diagnóstico:**
+1. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado o base recalentada: es un consumo alto.
+2. Mando del relé. Medir *voltaje (respecto a masa)* en borne 86 del relé (contacto dado y botón apretado). Esperado: 12 V. Si no: Botón, fusible de mando o módulo que lo controla.
+3. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (desempañador encendido). Esperado: 12 V. Si no: Relé dañado o sin masa en 85.
+4. Luneta. Medir *voltaje (respecto a masa)* en terminal positivo de la luneta (desempañador encendido). Esperado: 12 V. Si no: Cable cortado, muchas veces en el fuelle del portalón, o terminal despegado del vidrio.
+5. Líneas de la luneta. Esperado: Recorriendo una línea con el tester, el voltaje baja de a poco desde 12 V hasta 0 V. Si no: Donde salta de golpe, la línea está cortada: se repara con pintura conductora.
+
+**Variantes:**
+- Suele alimentar también los espejos calefaccionados.
+- Puede funcionar solo con el motor en marcha.
+
+### Cierre centralizado
+
+El mando invierte la polaridad de los actuadores: en un sentido cierran y en el otro abren.
+
+**Componentes:** Batería, Fusible del cierre centralizado, Relé o salida de cerrar, Relé o salida de abrir, Actuador del conductor, Actuador del acompañante, Actuadores traseros, Masa.
+
+**Diagnóstico:**
+1. ¿Falla una puerta o todas? Esperado: Si falla una sola, ir a su actuador y al cable que pasa por el fuelle de esa puerta. Si no: Si fallan todas, seguir con el fusible y el mando.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: actuador trabado o cable pelado en un fuelle.
+3. Pulso al cerrar. Medir *voltaje (respecto a masa)* en entre los dos cables del actuador (al cerrar). Esperado: Pulso de 12 V. Si no: Mando, relé o módulo.
+4. Pulso al abrir. Medir *voltaje (respecto a masa)* en entre los dos cables del actuador (al abrir). Esperado: Pulso de 12 V con el signo contrario. Si no: Mando, relé o módulo.
+
+**Variantes:**
+- Los pulsos duran menos de un segundo: con una ampolleta de prueba se ven mejor que con el tester.
+- En los autos recientes el módulo de carrocería o el de cada puerta da los pulsos.
+
+### Toma de 12 V y encendedor
+
+La toma recibe positivo por su fusible, en muchos autos solo con el contacto en accesorios, y masa por su carcasa.
+
+**Componentes:** Batería, Fusible de la toma, Toma de 12 V, Masa.
+
+**Diagnóstico:**
+1. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto en accesorios). Esperado: 12 V en ambos lados. Si no: Fusible cortado: es lo más común. Busca una moneda o un clip dentro de la toma antes de reponerlo.
+2. Centro de la toma. Medir *voltaje (respecto a masa)* en contacto central de la toma (contacto en accesorios). Esperado: 12 V. Si no: Cable o terminal suelto detrás de la toma.
+3. Masa de la toma. Medir *caída de voltaje* en costado metálico de la toma a negativo de batería (con un consumo conectado). Esperado: Casi 0 V. Si no: Masa suelta detrás de la toma.
+
+**Variantes:**
+- Algunas tomas tienen un relé que las apaga al sacar la llave.
+
+### Alimentación del computador del motor
+
+El computador tiene un positivo permanente y otro de contacto. Al recibir contacto activa el relé principal, y el relé lo alimenta a él y a los sensores y actuadores.
+
+**Componentes:** Batería, Fusible del computador, Contacto (15), Fusible de contacto del computador, Relé principal, Computador del motor, Masa.
+
+**Diagnóstico:**
+1. Fusibles del computador. Medir *voltaje (respecto a masa)* en ambos lados de cada fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: busca un sensor o cable en corto antes de reponerlo.
+2. Señal de contacto. Medir *voltaje (respecto a masa)* en pin de contacto del computador (contacto dado). Esperado: 12 V. Si no: Chapa de contacto, su fusible o el cable.
+3. Orden del relé principal. Medir *voltaje (respecto a masa)* en borne 85 del relé principal (contacto dado). Esperado: Baja a casi 0 V. Si no: El computador no ordena: revisar su positivo permanente, contacto y masas antes de culparlo.
+4. Salida del relé principal. Medir *voltaje (respecto a masa)* en borne 87 del relé principal (contacto dado). Esperado: 12 V. Si no: Relé principal con el contacto quemado.
+5. Masas del computador. Medir *caída de voltaje* en masa del computador a negativo de batería (contacto dado). Esperado: 0,1 V o menos. Si no: Masa sulfatada o suelta: causa códigos falsos en muchos sensores.
+
+**Variantes:**
+- En algunos autos el relé principal lo activa directo la llave.
+- El computador puede tener varios positivos y varias masas: hay que medirlos todos.
+
+### Bobinas de encendido
+
+Cada bobina recibe 12 V por el fusible. El computador conecta y corta su masa, y al cortar salta la chispa en la bujía.
+
+**Componentes:** Batería, Contacto (15) o relé principal, Fusible de bobinas, Bobina cilindro 1, Bobina cilindro 2, Bobina cilindro 3, Bobina cilindro 4, Computador del motor, Masa.
+
+**Diagnóstico:**
+1. ¿Falla un cilindro o todos? Esperado: Si falla uno, cambia su bobina con la de otro cilindro: si el código se mueve, es la bobina. Si no: Si fallan todos, seguir con el fusible y la alimentación.
+2. Fusible de bobinas. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: una bobina en corto. Desconéctalas de a una.
+3. Alimentación de la bobina. Medir *voltaje (respecto a masa)* en positivo del conector de la bobina (contacto dado). Esperado: 12 V. Si no: Cable o conector entre el fusible y la bobina.
+4. Mando de la bobina. Esperado: Con lámpara de prueba o osciloscopio, se ven pulsos al dar partida. Si no: Sin pulsos en ninguna: revisar el sensor de cigüeñal y el computador. Sin pulsos en una: su cable de mando.
+5. Bujía. Esperado: Electrodo parejo y separación según el fabricante. Si no: Bujía gastada, engrasada o rota: cámbiala antes que la bobina.
+
+**Variantes:**
+- Dibujado para cuatro cilindros con una bobina por cilindro. Hay autos con bobina doble, que atiende dos cilindros.
+- Las bobinas de tres o cuatro cables traen el transistor adentro: el computador les manda un pulso de 5 V y tienen masa propia.
+
+### Sensor de oxígeno
+
+El calefactor recibe 12 V por el fusible y el computador le da masa. Ya caliente, el sensor entrega una señal que cambia con la mezcla.
+
+**Componentes:** Batería, Fusible del calefactor, Sensor de oxígeno, Computador del motor, Masa.
+
+**Diagnóstico:**
+1. Fusible del calefactor. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: revisa el cable rozado cerca del escape.
+2. Alimentación en el conector. Medir *voltaje (respecto a masa)* en positivo del calefactor en el conector (contacto dado o motor en marcha). Esperado: 12 V. Si no: Cable cortado o relé.
+3. Resistencia del calefactor. Medir *continuidad / resistencia* en entre los dos cables del calefactor, normalmente del mismo color (sensor frío y desconectado). Esperado: Unos pocos ohms. Si no: Infinito: calefactor quemado, se cambia el sensor.
+4. Señal. Medir *voltaje (respecto a masa)* en cable de señal (motor caliente en ralentí). Esperado: El delantero cambia seguido entre 0,1 y 0,9 V; el trasero se mantiene casi quieto. Si no: Pegado abajo: aire falso o fuga de escape. Pegado arriba: mezcla rica. Descarta esas causas antes de cambiar el sensor.
+
+**Variantes:**
+- Los sensores de banda ancha (A/F) tienen más cables y no se miden como estos: usa los datos del escáner.
+
+### Sensor de tres cables (5 V)
+
+El computador entrega 5 V y masa al sensor, y recibe por el tercer cable una señal que cambia con lo que mide. Así trabajan los de acelerador, mariposa, presión del múltiple y nivel.
+
+**Componentes:** Batería, Fusible del computador, Computador del motor, Sensor, Masa.
+
+**Diagnóstico:**
+1. Referencia de 5 V. Medir *voltaje (respecto a masa)* en cable de 5 V, con el conector desconectado (contacto dado). Esperado: 5 V. Si no: Si falta en varios sensores a la vez, uno está en corto: desconéctalos de a uno hasta que vuelva.
+2. Masa del sensor. Medir *caída de voltaje* en cable de masa del sensor a negativo de batería (contacto dado y sensor conectado). Esperado: Casi 0 V. Si no: Cable de masa cortado: la señal se va hacia arriba.
+3. Señal. Medir *voltaje (respecto a masa)* en cable de señal, con el sensor conectado (contacto dado, moviendo lo que mide el sensor). Esperado: Cambia de forma pareja, sin saltos, entre 0,5 y 4,5 V aproximadamente. Si no: Con 5 V y masa buenos y señal mala: sensor. Si la señal es buena en el sensor y el escáner no la ve: cable de señal.
+
+**Variantes:**
+- El acelerador y la mariposa electrónica llevan dos sensores en la misma pieza, para comparar.
+- Los sensores de cigüeñal y de levas de tres cables pueden usar 5 V o 12 V, y su señal es de pulsos: se ve con osciloscopio.
+
+### Sensor de temperatura
+
+El computador envía 5 V a través de una resistencia interna. El sensor baja ese voltaje a medida que se calienta. Así trabajan los de refrigerante y de aire.
+
+**Componentes:** Batería, Fusible del computador, Computador del motor, Sensor de temperatura, Masa.
+
+**Diagnóstico:**
+1. Conector del sensor. Esperado: Pines limpios y firmes. Si no: Es la falla más común: límpialo o cámbialo.
+2. Voltaje que envía el computador. Medir *voltaje (respecto a masa)* en cable de señal, con el conector desconectado (contacto dado). Esperado: 5 V. Si no: Cable cortado o en corto a masa.
+3. Señal con el sensor conectado. Medir *voltaje (respecto a masa)* en cable de señal (motor frío y luego caliente). Esperado: Alto en frío y baja de a poco al calentar. Si no: Quieto en 5 V: sensor o masa cortados. Quieto en 0 V: cable en corto a masa.
+4. Prueba rápida con el escáner. Esperado: Desconectado marca muy frío; al unir los dos cables marca muy caliente. Si no: Si el escáner responde a las dos pruebas, el cableado está bien: cambia el sensor.
+
+**Variantes:**
+- El sensor del tablero puede ser otro distinto al del computador.
+
+### Red CAN y conector de diagnóstico
+
+Los módulos conversan por dos cables trenzados, CAN alto y CAN bajo, con una resistencia de 120 ohms en cada punta. El conector OBD2 está unido a la misma red.
+
+**Componentes:** Batería, Fusible del conector OBD2, Computador del motor, Terminación 120 Ω (en un módulo), Conector OBD2, Otro módulo (ABS, tablero…), Terminación 120 Ω (en otro módulo), Masa.
+
+**Diagnóstico:**
+1. Alimentación del conector. Medir *voltaje (respecto a masa)* en pin 16 del conector OBD2 (cualquiera). Esperado: 12 V. Si no: Fusible del conector, muchas veces compartido con la toma de 12 V. Sin él el escáner ni enciende.
+2. Masa del conector. Medir *caída de voltaje* en pines 4 y 5 a negativo de batería (escáner conectado). Esperado: Casi 0 V. Si no: Masa cortada.
+3. Resistencia de la red. Medir *continuidad / resistencia* en entre los pines 6 y 14 (contacto cortado y batería desconectada). Esperado: Cerca de 60 ohms. Si no: 120 ohms: falta una punta de la red o hay un cable cortado. Casi 0: los dos cables se tocan.
+4. Voltaje de la red. Medir *voltaje (respecto a masa)* en pin 6 y luego pin 14, contra masa (contacto dado). Esperado: Cerca de 2,5 V en ambos: el 6 un poco más alto y el 14 un poco más bajo. Si no: Con 0 V o 12 V hay un corto a masa o a positivo: desconecta módulos de a uno hasta que vuelva.
+5. Módulo que no responde. Medir *voltaje (respecto a masa)* en alimentación y masa de ese módulo (contacto dado). Esperado: 12 V y masa buena. Si no: Un módulo sin alimentación da códigos U en todos los demás.
+
+**Variantes:**
+- Puede haber más de una red, y un módulo de enlace (gateway) entre el conector y las demás: en ese caso la medición en 6 y 14 cambia.
+
+### Frenos ABS
+
+El módulo del ABS tiene un fusible para la bomba, otro para las válvulas y un positivo de contacto. Recibe la velocidad de un sensor en cada rueda.
+
+**Componentes:** Batería, Fusible de la bomba del ABS, Fusible de las válvulas del ABS, Fusible del módulo (contacto), Módulo del ABS, Sensor de rueda (hay uno por rueda), Testigo ABS, Masa.
+
+**Diagnóstico:**
+1. Leer qué rueda acusa el escáner. Esperado: El dato en vivo de las cuatro ruedas sube parejo al avanzar. Si no: La que marca 0 o salta es la que hay que revisar.
+2. Fusibles del ABS. Medir *voltaje (respecto a masa)* en ambos lados de cada fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado o base recalentada. Los de la bomba son de alto amperaje.
+3. Masa del módulo. Medir *caída de voltaje* en masa del módulo a negativo de batería (contacto dado). Esperado: Casi 0 V. Si no: Masa sulfatada, normalmente cerca del módulo.
+4. Conector del sensor. Medir *voltaje (respecto a masa)* en conector del sensor de rueda desconectado (contacto dado). Esperado: Con sensor activo (los más usados hoy), entre 5 y 12 V. Si no: Cable cortado entre el módulo y la rueda, típico donde se dobla con la dirección.
+5. Pista y rodamiento. Esperado: Pista magnética o corona limpia y sin golpes, sin juego en el rodamiento. Si no: Limpieza, corona partida o rodamiento montado al revés: la pista magnética queda del otro lado.
+
+**Variantes:**
+- El módulo del ABS suele manejar también el control de estabilidad y el de tracción.
+- Los sensores inductivos antiguos no llevan alimentación: se miden por resistencia y por el voltaje alterno que generan al girar la rueda.
+
+### Airbag: alimentación y testigo
+
+El módulo del airbag recibe positivo de contacto por su fusible. Al dar contacto enciende el testigo unos segundos y lo apaga si no encuentra fallas.
+
+**Componentes:** Batería, Contacto (15), Fusible del airbag, Módulo del airbag, Testigo del airbag, Masa.
+
+**Diagnóstico:**
+1. Leer códigos con el escáner. Esperado: Indica qué circuito falla. Si no: Nunca midas con el tester los conectores de las bolsas ni de los pretensores: se pueden activar.
+2. Testigo al dar contacto. Esperado: Enciende unos segundos y se apaga. Si no: Si nunca enciende: fusible, tablero o testigo. Si queda encendido: hay una falla guardada.
+3. Fusible del airbag. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado. Antes de tocar el sistema corta el contacto, desconecta la batería y espera lo que indique el fabricante.
+4. Conectores bajo los asientos. Esperado: Firmes y limpios. Si no: Causa muy común del testigo encendido: se sueltan al mover el asiento. Reconéctalos con la batería desconectada.
+
+**Variantes:**
+- Aquí se dibuja solo la alimentación y el testigo. Los circuitos de las bolsas no se miden con tester.
 
 ## Qué publica cada marca
 

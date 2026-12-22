@@ -10,6 +10,7 @@
 // diagnostico: pasos en orden. Cada paso dice qué medir y qué esperar; si el
 //              resultado no es el esperado, `siNo` dice dónde está la falla.
 import { FUENTES } from './formato.js';
+import { CIRCUITOS_MAS } from './circuitos-mas.js';
 
 export const CIRCUITOS = [
   {
@@ -468,16 +469,25 @@ export const CIRCUITOS = [
       { id: 'fusm', tipo: 'fusible', nombre: 'Fusible del relé principal' },
       { id: 'fus', tipo: 'fusible', nombre: 'Fusible de inyectores' },
       { id: 'rel', tipo: 'rele', nombre: 'Relé principal' },
-      { id: 'iny', tipo: 'solenoide', nombre: 'Inyector (uno por cilindro)' },
-      { id: 'ecu', tipo: 'modulo', nombre: 'Computador del motor' },
+      { id: 'iny1', tipo: 'solenoide', nombre: 'Inyector 1' },
+      { id: 'iny2', tipo: 'solenoide', nombre: 'Inyector 2' },
+      { id: 'iny3', tipo: 'solenoide', nombre: 'Inyector 3' },
+      { id: 'iny4', tipo: 'solenoide', nombre: 'Inyector 4' },
+      { id: 'ecu', tipo: 'computador', nombre: 'Computador del motor' },
       { id: 'masa', tipo: 'masa', nombre: 'Masa del motor' },
     ],
     conexiones: [
       { desde: 'bat.+', hasta: 'fus.entrada', rol: 'potencia' },
       { desde: 'fus.salida', hasta: 'rel.30', rol: 'potencia' },
-      { desde: 'rel.87', hasta: 'iny.+', rol: 'potencia' },
+      { desde: 'rel.87', hasta: 'iny1.+', rol: 'potencia' },
+      { desde: 'rel.87', hasta: 'iny2.+', rol: 'potencia' },
+      { desde: 'rel.87', hasta: 'iny3.+', rol: 'potencia' },
+      { desde: 'rel.87', hasta: 'iny4.+', rol: 'potencia' },
       { desde: 'rel.87', hasta: 'ecu.alimentación', rol: 'potencia' },
-      { desde: 'iny.-', hasta: 'ecu.salidas', rol: 'potencia' },
+      { desde: 'iny1.-', hasta: 'ecu.S1', rol: 'potencia' },
+      { desde: 'iny2.-', hasta: 'ecu.S2', rol: 'potencia' },
+      { desde: 'iny3.-', hasta: 'ecu.S3', rol: 'potencia' },
+      { desde: 'iny4.-', hasta: 'ecu.S4', rol: 'potencia' },
       { desde: 'bat.+', hasta: 'llave.entrada', rol: 'mando' },
       { desde: 'llave.salida', hasta: 'fusm.entrada', rol: 'mando' },
       { desde: 'fusm.salida', hasta: 'rel.86', rol: 'mando' },
@@ -494,8 +504,9 @@ export const CIRCUITOS = [
     variantes: [
       'Aplica a inyección en el múltiple. La inyección directa a gasolina y el diésel common rail mandan los inyectores con voltajes altos: no se prueban así.',
       'En muchos autos el computador activa el relé principal en vez del contacto, y lo mantiene unos segundos después de apagar.',
-      'Cada inyector tiene su propio cable hacia el computador; aquí se dibuja uno solo para que se entienda.',
+      'Dibujado para cuatro cilindros. Cada inyector tiene su propio cable hacia el computador.',
     ],
     confianza: 'alta',
   },
+  ...CIRCUITOS_MAS,
 ].map(c => ({ ...c, nivel: 'referencia', fuente: FUENTES.general }));

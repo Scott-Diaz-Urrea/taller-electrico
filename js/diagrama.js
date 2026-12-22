@@ -37,14 +37,20 @@ const COL = 56;          // separación de pines en relés y componentes de caja
 const PIST = 11;         // separación entre pistas de cables
 const M = 46;            // margen interior del marco
 
-const LETRA = { fusible: 'F', interruptor: 'S', conmutador: 'S', empalme: 'X', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V' };
-const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo', 'conmutador']);
+const MEDIDAS = { H, SLOT, COL, PIST, M, TEXTO: 118 };
+const DEVUELVE = new Set(['sensor_5v', 'sensor_temperatura', 'sensor_rueda']); // su señal vuelve al módulo que los alimenta
+
+const LETRA = { fusible: 'F', interruptor: 'S', conmutador: 'S', empalme: 'X', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V', computador: 'A', bobina: 'T', resistencia: 'R', terminador: 'R', motor_limpia: 'M', toma: 'X', sonda_o2: 'B', sensor_5v: 'B', sensor_temperatura: 'B', sensor_rueda: 'B', modulo_abs: 'A', nodo_can: 'A', obd: 'X' };
+const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo', 'conmutador', 'computador', 'motor_limpia', 'sonda_o2', 'sensor_5v', 'modulo_abs', 'nodo_can', 'obd']);
 const INTERNO = {
   fusible: [['entrada', 'salida']], interruptor: [['entrada', 'salida']], conmutador: [['C', '1'], ['C', '2']], empalme: [['entradas', 'salidas']], diodo: [['ánodo', 'cátodo']],
   ampolleta: [['+', '-']], led: [['+', '-']], motor: [['+', '-']], bocina: [['+', '-']], solenoide: [['+', '-']],
   rele: [['30', '87'], ['86', '85']],
   motor_partida: [['30', 'masa'], ['50', 'masa']],
   alternador: [['D+', 'masa']],
+  computador: [['alimentación', 'masa'], ['contacto', 'masa'], ['S1', 'masa'], ['S2', 'masa'], ['S3', 'masa'], ['S4', 'masa'], ['alimentación', '5V'], ['masa sensor', 'masa']],
+  bobina: [['+', '-']], resistencia: [['+', '-']], toma: [['+', '-']], terminador: [['a', 'b']], motor_limpia: [['baja', 'masa'], ['alta', 'masa']], sonda_o2: [['calef +', 'calef -']], sensor_5v: [['5V', 'señal'], ['5V', 'masa']], sensor_temperatura: [['señal', 'masa']],
+  modulo_abs: [['bomba', 'masa'], ['válvulas', 'masa'], ['contacto', 'masa'], ['testigo', 'masa']], nodo_can: [['alimentación', 'masa']], obd: [['16', '4']],
   modulo: [['alimentación', 'masa'], ['entradas', 'masa'], ['salidas', 'masa']],
 };
 const PIN_RELE = { '86': ['arriba', 0], '30': ['arriba', 1], '85': ['abajo', 0], '87': ['abajo', 1], '87a': ['abajo', 2] };
@@ -57,7 +63,10 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 // ===================================================================
 // 1. Modelo y disposición
 // ===================================================================
-function armar(circuitos, pinesDe) {
+// op.vivo: disposición del dibujo en vivo (js/vivo.js): cada masa se dibuja en su lugar en vez de bajar
+// a una barra común, y lo que cuelga directo de la batería se acerca a lo que alimenta.
+export function armar(circuitos, pinesDe, op = {}) {
+  const { H, SLOT, COL, PIST, M, TEXTO } = { ...MEDIDAS, ...op.medidas };
   const comps = [];            // {gid, ci, id, tipo, nombre, codigo, rango, x, y, pines:{pin:{lado,col}} }
   const porGid = {};
   const cables = [];           // {n, a, pa, b, pb, rol, refs:[{ci,k}], pts}
@@ -91,7 +100,7 @@ function armar(circuitos, pinesDe) {
 
   // ---- filas: camino más largo desde la batería (sin la rama que carga hacia ella) ----
   const rango = { [BAT]: 0 };
-  const dir = cables.filter(w => w.a !== MASA && w.b !== MASA);
+  const dir = cables.filter(w => w.a !== MASA && w.b !== MASA && !(w.a !== BAT && DEVUELVE.has(porGid[w.a].tipo)));
   const haciaBat = new Set();
   for (let it = 0, cambio = true; cambio && it <= comps.length; it++) {
     cambio = false;
@@ -120,6 +129,10 @@ function armar(circuitos, pinesDe) {
       cambio = false;
       for (const w of ds) if (rango[w.a] + 1 > rango[w.b] && rango[w.a] < comps.length) { rango[w.b] = rango[w.a] + 1; cambio = true; }
     }
+  }
+  if (op.vivo) for (let it = 0; it < 4; it++) for (const c of comps) {
+    const antes = dir.filter(w => w.b === c.gid), despues = dir.filter(w => w.a === c.gid && w.b !== BAT);
+    if (antes.length && antes.every(w => w.a === BAT) && despues.length) rango[c.gid] = Math.max(1, Math.min(...despues.map(w => rango[w.b])) - 1);
   }
   comps.forEach(c => { c.rango = Math.max(1, rango[c.gid] ?? 1); });
   const maxR = Math.max(1, ...comps.map(c => c.rango));
@@ -178,28 +191,30 @@ function armar(circuitos, pinesDe) {
     const arr = pistasCirc[c.ci] || (pistasCirc[c.ci] = []);
     pistaDe.set(k, arr[c.rango] = (arr[c.rango] || 0) + 1);
   }
+  const base = op.vivo ? 38 : 16; // aire bajo cada componente: en vivo cabe ahí su símbolo de masa
   const pistas = r => Math.max(0, ...Object.values(pistasCirc).map(a => a[r] || 0));
 
   // ---- alturas de fila (compartidas por todos los circuitos) ----
   const yBus = M + 34;
   const yFila = [];
   let y = yBus + 46;
-  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + 34 + pistas(r) * PIST + 16; }
+  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + (op.vivo ? base + 8 : 34) + pistas(r) * PIST + 16; }
   const yMasa = y + 6;
   comps.forEach(c => { c.y = yFila[c.rango]; });
 
   // ---- columnas: cada circuito en su bloque; cada componente bajo su "padre" ----
   const xBat = M + 34;
-  const yBat = (yBus + yMasa) / 2;
+  const yBat = op.vivo ? yFila[1] + H / 2 : (yBus + yMasa) / 2;
   let cursor = xBat + 140;
-  const pinX = (c, p) => c.x + (c.caja ? 28 + (c.pines[p]?.col ?? 0) * COL : 22);
+  const EJE = op.vivo ? 28 : 22; // eje de una pieza en línea: en vivo queda a plomo con el primer pin de las cajas
+  const pinX = (c, p) => c.x + (c.caja ? 28 + (c.pines[p]?.col ?? 0) * COL : EJE);
   const pinPos = (g, p) => {
     if (g === BAT) return { x: xBat, y: p === '-' ? yBat + 26 : yBat - 26, lado: p === '-' ? 'abajo' : 'arriba' };
     const c = porGid[g];
     const l = c.pines[p]?.lado || 'abajo';
     return { x: pinX(c, p), y: l === 'arriba' ? c.y : c.y + H, lado: l };
   };
-  const ancho = c => c.caja ? 28 + (c.cols - 1) * COL + 28 + 118 : SLOT;
+  const ancho = c => c.caja ? 28 + (c.cols - 1) * COL + 28 + TEXTO - (op.vivo && c.tipo === 'conmutador' ? 34 : 0) : SLOT;
 
   circuitos.forEach((circ, ci) => {
     const delC = comps.filter(c => c.ci === ci);
@@ -237,10 +252,24 @@ function armar(circuitos, pinesDe) {
     };
     const claves = new Map(delC.map(c => [c.gid, clave(c)]));
     colocar(c => claves.get(c.gid));
+    // el conector OBD2 queda bajo los módulos: corrido, sus cables no bajan por la misma línea que los de ellos
+    if (op.vivo) for (const c of delC) if (c.tipo === 'obd') c.x += 24;
+    // pistas en vivo: si un cable baja justo donde otro sale, el que sale dobla antes, para que no se pisen
+    if (op.vivo) for (let f = 1; f <= maxR; f++) {
+      const ks = [...redes.keys()].filter(k => !k.startsWith('BAT.') && porGid[k.split('.')[0]].ci === ci && porGid[k.split('.')[0]].rango === f && redes.get(k).some(w => !w.f.masa));
+      const sale = Object.fromEntries(ks.map(k => { const i = k.indexOf('.'); return [k, pinX(porGid[k.slice(0, i)], k.slice(i + 1))]; }));
+      const llega = Object.fromEntries(ks.map(k => [k, redes.get(k).filter(w => !w.f.masa).map(w => pinPos(...w.f.a).x)]));
+      const falta = [...ks], orden = [];
+      while (falta.length) {
+        const i = falta.findIndex(k => !falta.some(o => o !== k && llega[k].some(x => Math.abs(x - sale[o]) < 12 && Math.abs(x - sale[k]) > 1)));
+        orden.push(...falta.splice(Math.max(0, i), 1));
+      }
+      orden.forEach((k, i) => pistaDe.set(k, i + 1));
+    }
     // rectángulos para detectar choques
     const rects = delC.map(c => c.caja
-      ? { x1: c.x + 6, x2: c.x + 28 + (c.cols - 1) * COL + 22, y1: c.y + 4, y2: c.y + H - 4 }
-      : { x1: c.x + 22 - 16, x2: c.x + 22 + 16, y1: c.y + 4, y2: c.y + H - 4 });
+      ? { x1: c.x + 6, x2: c.x + 28 + (c.cols - 1) * COL + 22 + (op.vivo ? TEXTO - 24 : 0), y1: c.y + 4, y2: c.y + H - 4 }
+      : { x1: c.x + EJE - 16, x2: c.x + (op.vivo ? SLOT - 14 : EJE + 16), y1: c.y + 4, y2: c.y + H - 4 });
     const derecha = Math.max(inicio, ...delC.map(c => c.x + ancho(c)));
     let nCarril = 0;
     const xCarril = () => derecha + 4 + (nCarril++) * PIST;
@@ -252,9 +281,10 @@ function armar(circuitos, pinesDe) {
       const delCirc = g === BAT ? ws.filter(w => w.refs[0].ci === ci) : (porGid[g].ci === ci ? ws : []);
       if (!delCirc.length) continue;
       const s = pinPos(g, p);
-      const yP = g === BAT ? yBus : porGid[g].y + H + 16 + (pistaDe.get(k) - 1) * PIST;
+      const yP = g === BAT ? yBus : porGid[g].y + H + base + (pistaDe.get(k) - 1) * PIST;
       for (const w of delCirc) {
         const [tg, tp] = w.f.a;
+        if (w.f.masa && op.vivo) { w.pts = [[s.x, s.y], [s.x, s.y + 12]]; w.tierra = true; continue; }
         if (w.f.masa) {
           w.pts = !choca(s.x, s.y + 1, yMasa) ? [[s.x, s.y], [s.x, yMasa]]
             : (xl => [[s.x, s.y], [s.x, yP], [xl, yP], [xl, yMasa]])(xCarril());
@@ -268,7 +298,7 @@ function armar(circuitos, pinesDe) {
           w.pts = [...pre, [x0, yP], [t.x, yP], [t.x, t.y]];
         } else {
           const xl = xCarril();
-          const yL = t.y - 14 - (llegadas[rT] = (llegadas[rT] || 0) + 1) * 4;
+          const yL = t.y - 14 - (llegadas[rT] = (llegadas[rT] || 0) + 1) * (op.vivo ? 11 : 4);
           w.pts = [...pre, [x0, yP], [xl, yP], [xl, yL], [t.x, yL], [t.x, t.y]];
         }
         // quitar puntos repetidos

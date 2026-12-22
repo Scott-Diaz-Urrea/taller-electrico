@@ -87,9 +87,10 @@ for (const m of MODELOS_TOP) {
   if (vistos.has(k)) err(`modelo repetido: ${k}`); vistos.add(k);
   if (!ESTADOS_MANUAL[m.manual.estado]) err(`${k}: estado de manual ${m.manual.estado}`);
   if (m.manual.estado !== 'no_hallado' && !/^https:\/\//.test(m.manual.url || '')) err(`${k}: falta url del manual`);
-  if (!m.anios.length || m.anios.some(a => ![2019, 2021, 2024, 2025].includes(a))) err(`${k}: años de ranking`);
+  if (m.anios.some(a => ![2019, 2021, 2024, 2025].includes(a))) err(`${k}: años de ranking`);
 }
-if (MODELOS_TOP.length !== 50) err(`se esperaban 50 modelos y hay ${MODELOS_TOP.length}`);
+const TOP50 = MODELOS_TOP.filter(m => m.anios.length); // los demás se agregaron por tener manual con tabla
+if (TOP50.length !== 50) err(`se esperaban 50 modelos del ranking y hay ${TOP50.length}`);
 
 if (errores.length) {
   console.error(`✗ ${errores.length} error(es):\n` + errores.join('\n'));
@@ -148,11 +149,11 @@ for (const m of MARCAS) {
 }
 L.push('', MARCAS_NOTA.texto, '');
 L.push('## Los 50 modelos para un taller fuera del sector oriente', '', 'Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que se repiten y los de trabajo. No hay datos públicos de parque por comuna y modelo.', '', '| Marca | Modelo | Segmento | Años en ranking | Manual del propietario |', '|---|---|---|---|---|');
-for (const m of MODELOS_TOP) {
+for (const m of TOP50) {
   const man = m.manual.url ? `[${ESTADOS_MANUAL[m.manual.estado]}](${m.manual.url})` : ESTADOS_MANUAL[m.manual.estado];
   L.push(`| ${m.marca} | ${m.modelo} | ${m.segmento} | ${m.anios.join(', ')} | ${man}. ${m.manual.nota} |`);
 }
-const cuenta = {}; for (const m of MODELOS_TOP) cuenta[m.manual.estado] = (cuenta[m.manual.estado] || 0) + 1;
+const cuenta = {}; for (const m of TOP50) cuenta[m.manual.estado] = (cuenta[m.manual.estado] || 0) + 1;
 L.push('', 'Resumen: ' + Object.entries(ESTADOS_MANUAL).map(([k, v]) => `${v}: ${cuenta[k] || 0}`).join(' · ') + '.', '', MODELOS_NOTA.texto, '');
 writeFileSync(new URL('./CONOCIMIENTO.md', import.meta.url), L.join('\n'));
 

@@ -76,3 +76,13 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - conocimiento/circuitos-armados.js: circuito tipo + fusibles REALES del manual oficial (asignación a mano, tabla → circuito → fusible). No llevan colores ni pines; si el manual no deja claro el fusible, el circuito no se arma. Una tabla nueva en fusibles.json se agrega ahí para que su modelo aparezca.
 - datos/modelos-chile.json: los modelos que circulan en Chile y no tienen diagramas (la base es de autos de EE. UU.), más las equivalencias "mismo auto, otro nombre" (Axela = Mazda3). Lo arma `herramientas/modelos-chile.py [--lista archivo.xlsx]` desde DatosManuales/ y clasifica cada nombre del registro. Al conseguir diagramas de un modelo y regenerar catalogo.json, volver a correrlo: avisa los que ya tienen y los saca.
 - El buscador compara también sin espacios ni guiones ("mazda 3", "cx5", "bt50"). Un modelo con forma de patente (BT50, CS15) gana a la patente.
+
+## Portales oficiales con PDF directo y consulta por patente (2026-12-22)
+
+- **Carpeta:** el proyecto se movió a `C:\Development\aplicaciones web\Negocio y gestion\taller-electrico`.
+- **Kia y Hyundai:** `https://ownersmanual.kia.com/full_pdf/<código>/<año>/es_ES` y el mismo camino en `ownersmanual.hyundai.com` entregan el PDF completo, con tabla de amperajes. Si no existe responden 500. Kia con PDF en español: PU (Frontier 2014-2017, 2020, 2022, 2026), AB (Soluto 2020, 2026), YBC (Stonic 2018-2021, 2026), BL7M (K3 2025), HM (Mohave 2015-2017). Hyundai: US4 (Staria), BC3 (i20), AC3 (i10 europeo, sin usar), PDE (i30), SX2, OS, TM. No hay Porter (HR) ni H-1 (TQ).
+- **Mitsubishi:** mitsubishi-motors.co.uk (owners manuals) y mitsubishi-motors.mx. **Suzuki:** marutisuzuki.com/arena/car-manuals (también Eeco y Super Carry, sin agregar: falta confirmar que sean los de Chile).
+- **Bloqueados para descarga automática (no insistir, los baja el usuario):** servicos.fiat.com.br, Toyota Brasil y Argentina, portaltransparencia.cl.
+- **Extracción:** `pymupdf` con `find_tables()`; en los PDF en español de Kia las tildes salen como caracteres coreanos y hay que mapearlas. Siempre comparar con la imagen de la página. En la Mohave 2016 el propio manual trae corrida la caja auxiliar: no se incluyó.
+- **Modelos fuera de los 50 del ranking:** se agregan al final de `conocimiento/modelos.js` con `anios: []`.
+- **Patente:** sola no identifica el auto. patenteschile.cl (gratis, clave propia, 1.000/día): marca, modelo y año; no entrega VIN por API. getapi.cl (plan pagado): VIN, motor y versión. La lista oficial es del Registro Civil (transparencia proactiva, sin dueño); no se ubicó el archivo. Las claves no van en el código publicado. No usar servicios para traer nombre o RUT del dueño.

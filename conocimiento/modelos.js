@@ -89,7 +89,12 @@ MODELOS_TOP.push(...[
   M('Kia', 'K3', 'pasajeros', [], { estado: 'oficial', url: 'https://ownersmanual.kia.com/full_pdf/BL7M/2025/es_ES', nota: 'Portal global de Kia (código BL7M), en español.' }),
   M('Kia', 'Stonic', 'suv', [], { estado: 'oficial', url: 'https://ownersmanual.kia.com/full_pdf/YBC/2021/es_ES', nota: 'Portal global de Kia (código YBC), en español.' }),
   M('Kia', 'Mohave', 'suv', [], { estado: 'oficial', url: 'https://ownersmanual.kia.com/full_pdf/HM/2017/es_ES', nota: 'Portal global de Kia (código HM), en español.' }),
-].map(m => ({ ...m, nivel: 'referencia', fuente: 'Manual del propietario de Kia', confianza: 'alta' })));
+  M('Hyundai', 'Staria', 'comercial', [], { estado: 'oficial', url: 'https://ownersmanual.hyundai.com/full_pdf/US4/2023/es_ES', nota: 'Portal global de Hyundai (código US4), en español.' }),
+  M('Hyundai', 'i20', 'pasajeros', [], { estado: 'oficial', url: 'https://ownersmanual.hyundai.com/full_pdf/BC3/2021/es_ES', nota: 'Portal global de Hyundai (código BC3, hecho en Europa), en español. Compara la caja: el i20 hecho en India puede cambiar.' }),
+  M('Hyundai', 'i30', 'pasajeros', [], { estado: 'oficial', url: 'https://ownersmanual.hyundai.com/full_pdf/PDE/2018/es_ES', nota: 'Portal global de Hyundai (código PDE), en español.' }),
+  M('Suzuki', 'Dzire', 'pasajeros', [], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/Dzire-99011M55U06-74Wpdf', nota: 'Oficial de Maruti Suzuki (India), en inglés.' }),
+  M('Suzuki', 'Ertiga', 'suv', [], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/ERTIGA_99011M75UD1-74Epdf', nota: 'Oficial de Maruti Suzuki (India), en inglés.' }),
+].map(m => ({ ...m, nivel: 'referencia', fuente: 'Manual del propietario de la marca', confianza: 'alta' })));
 
 export const ESTADOS_MANUAL = {
   chile: 'Oficial, publicado para Chile',

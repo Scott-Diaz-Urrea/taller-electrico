@@ -6,6 +6,7 @@
 import { armar } from './diagrama.js';
 import { COMPONENTES } from '../conocimiento/componentes.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
+import { dibujoPieza } from './piezas.js';
 import { VIVO, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala } from '../conocimiento/simular.js';
 
 const MED = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 };
@@ -42,9 +43,11 @@ function camino(pts, r = 9) {
 
 // ---------- símbolos ----------
 const L = (g, x1, y1, x2, y2, cls = '') => el('line', { x1, y1, x2, y2, class: cls }, g);
+// color de la luz encendida, el que tiene en el auto
+const tonoLuz = (cid, k) => cid === 'luces_freno' || /^t[id]$/.test(k.id) ? 'roja' : cid === 'intermitentes' || k.id === 'tes' ? 'ambar' : cid === 'retroceso' ? 'blanca' : '';
 // pata: tramo de cable dentro de la pieza; toma el color de su pin
 const pata = (g, k, p, x1, y1, x2, y2) => { (k.patas ||= []).push([p, L(g, x1, y1, x2, y2, 'v-pata')]); };
-function simbolo(g, k) {
+function simbolo(g, k, cid) {
   const h = H / 2, pin = lado => Object.keys(k.pines).find(p => k.pines[p].lado === lado);
   const patas = r => { if (k.caja) return; pata(g, k, pin('arriba'), 0, -h, 0, -r); pata(g, k, pin('abajo'), 0, r, 0, h); };
   switch (k.tipo) {
@@ -61,11 +64,22 @@ function simbolo(g, k) {
       patas(14); el('circle', { cx: 0, cy: -14, r: 3.4, class: 'lleno' }, g); el('circle', { cx: 0, cy: 14, r: 3.4, class: 'lleno' }, g);
       L(g, 0, 14, 0, -13, 'v-palanca'); break;
     case 'ampolleta': case 'led':
-      patas(16); el('circle', { cx: 0, cy: 0, r: 30, class: 'v-brillo' }, g); el('circle', { cx: 0, cy: 0, r: 16, class: 'v-cuerpo' }, g); L(g, -11, -11, 11, 11); L(g, -11, 11, 11, -11); break;
+      patas(16);
+      if (k.tipo === 'ampolleta' && (cid === 'faros' || cid === 'neblineros')) { // haz de luz: bajo o recto
+        const alta = /^a/.test(k.id);
+        el('path', { d: alta ? 'M-15,-13 L-58,-20 V20 L-15,13 Z' : 'M-15,-13 L-56,-4 V34 L-15,13 Z', class: 'v-brillo haz' }, g);
+      } else el('circle', { cx: 0, cy: 0, r: 25, class: 'v-brillo ' + tonoLuz(cid, k) }, g);
+      el('circle', { cx: 0, cy: 0, r: 16, class: 'v-cuerpo ' + tonoLuz(cid, k) }, g); L(g, -11, -11, 11, 11); L(g, -11, 11, 11, -11); break;
     case 'motor': case 'motor_partida': case 'motor_limpia':
       if (k.tipo === 'motor') patas(18);
       el('circle', { cx: 0, cy: 0, r: 18, class: 'v-cuerpo' }, g);
-      { const a = el('g', { class: 'v-gira' }, g); for (let i = 0; i < 4; i++) el('path', { d: 'M0,0 C3,-7 10,-12 4,-15 C-3,-16 -4,-8 0,0', class: 'v-aspa', transform: `rotate(${i * 90})` }, a); el('circle', { cx: 0, cy: 0, r: 2.6, class: 'lleno' }, a); }
+      if (cid === 'electroventilador') { const a = el('g', { class: 'v-gira' }, g); for (let i = 0; i < 4; i++) el('path', { d: 'M0,0 C3,-7 10,-12 4,-15 C-3,-16 -4,-8 0,0', class: 'v-aspa', transform: `rotate(${i * 90})` }, a); el('circle', { cx: 0, cy: 0, r: 2.6, class: 'lleno' }, a); }
+      else {
+        txt(g, 'M', 0, 5.500, 'v-letra');
+        const a = el('g', { class: 'v-gira' }, g); el('path', { d: 'M-12.500,-6 A14,14 0 0 1 6,-12.500 M12.500,6 A14,14 0 0 1 -6,12.500', class: 'v-giro' }, a);
+        if (/^bom/.test(k.id)) el('path', { d: 'M-20,-9 l-12,9 12,9 z', class: 'v-flujo-b' }, g); // bomba: sentido del líquido
+        if (k.tipo === 'motor_partida') { el('rect', { x: -47, y: -8, width: 20, height: 26, rx: 2, class: 'v-cuerpo' }, g); el('path', { d: 'M-37,-8 q7,3 0,6.500 q7,3 0,6.500 q7,3 0,6.500 q7,3 0,6.500', class: 'v-fina' }, g); }
+      }
       break;
     case 'bocina':
       patas(15); el('rect', { x: -15, y: -15, width: 30, height: 30, rx: 4, class: 'v-cuerpo' }, g); el('path', { d: 'M-9,-4 h5 l7,-6 v20 l-7,-6 h-5 z', class: 'lleno' }, g);
@@ -83,7 +97,7 @@ function simbolo(g, k) {
   }
 }
 const px = col => 28 + col * MED.COL;
-function caja(g, k) {
+function caja(g, k, cid) {
   const w = 56 + (k.cols - 1) * MED.COL, mod = ['modulo', 'computador', 'modulo_abs', 'nodo_can', 'obd'].includes(k.tipo);
   el('rect', { x: 0, y: 8, width: w, height: H - 16, rx: 6, class: mod ? 'v-modulo' : 'v-caja' }, g);
   for (const [p, v] of Object.entries(k.pines)) {
@@ -106,7 +120,7 @@ function caja(g, k) {
   } else if (mod) {
     const cx = w / 2; el('path', { d: k.tipo === 'obd' ? `M${cx - 20},${H / 2 - 9} h40 l-4,18 h-32 z` : `M${cx - 10},${H / 2 - 10} h20 v20 h-20 z M${cx - 5},${H / 2 - 10} v-4 M${cx + 5},${H / 2 - 10} v-4 M${cx - 5},${H / 2 + 10} v4 M${cx + 5},${H / 2 + 10} v4`, class: 'v-chip' }, g);
   } else if (['sonda_o2', 'sensor_5v'].includes(k.tipo)) el('path', { d: `M${w / 2 - 16},${H / 2 + 5} q8,-18 16,-4 t16,-4`, class: 'v-fina' }, g);
-  else simbolo(el('g', { transform: `translate(${w / 2},${H / 2})` }, g), k);
+  else simbolo(el('g', { transform: `translate(${w / 2},${H / 2})` }, g), k, cid);
   return w;
 }
 
@@ -134,7 +148,7 @@ export function crearVivo(cont, c, op = {}) {
 
   const hilos = cables.map(w => {
     if (!w.pts.length || w.neg) return null;
-    const g = el('g', { class: 'v-hilo', 'data-ref': w.f.masa ? refDe(...w.f.de) : refDe(w.a, w.pa), 'data-i': w.refs[0].k }, capaC);
+    const g = el('g', { class: 'v-hilo', 'data-rol': w.rol, 'data-ref': w.f.masa ? refDe(...w.f.de) : refDe(w.a, w.pa), 'data-i': w.refs[0].k }, capaC);
     // desde la batería: el tramo común ya lo dibuja la barra
     const pts = w.f.de[0] === 'BAT' && w.pts.length > 2 ? w.pts.slice(2) : w.pts, d = camino(pts);
     el('path', { d, class: 'v-borde' }, g); el('path', { d, class: 'v-linea' }, g);
@@ -168,12 +182,16 @@ export function crearVivo(cont, c, op = {}) {
     const g = el('g', { class: `v-comp t-${k.tipo}${PULSO.has(k.id) ? ' pulsa' : ''}`, 'data-comp': k.id, transform: `translate(${k.x},${k.y})`, tabindex: 0, role: 'button', 'aria-label': k.nombre }, capaK);
     let xr;
     const s = el('g', { class: 'v-simb' }, g);
-    if (k.caja) { const w = caja(s, k); xr = w + 10; el('rect', { x: 0, y: 0, width: w + 8, height: H, class: 'v-hit' }, g); }
-    else { s.setAttribute('transform', `translate(28,${H / 2})`); simbolo(s, k); xr = 54; el('rect', { x: -2, y: 6, width: MED.SLOT - 14, height: H - 12, class: 'v-hit' }, g); }
-    const real = k.tipo === 'fusible' && k.codigo && !/^F\d+$/.test(k.codigo), max = k.caja ? 19 : 17;
-    const ls = renglones(k.nombre, max, real ? 2 : 3), ub = real && k.ubicacion ? renglones(k.ubicacion, max + 4, 2) : [];
-    let y = H / 2 - ((1 + ls.length) * 14 + ub.length * 12) / 2 + 11;
-    txt(g, String(k.codigo).slice(0, 18) + (k.amperes ? ` · ${String(k.amperes).replace('.', ',')} A` : ''), xr, y, real ? 'v-cod real' : 'v-cod');
+    if (k.caja) { const w = caja(s, k, c.id); xr = w + 10; el('rect', { x: 0, y: 0, width: w + 8, height: H, class: 'v-hit' }, g); }
+    else { s.setAttribute('transform', `translate(28,${H / 2})`); simbolo(s, k, c.id); xr = k.tipo === 'bocina' || k.tipo === 'solenoide' ? 64 : 54; el('rect', { x: -2, y: 6, width: MED.SLOT - 14, height: H - 12, class: 'v-hit' }, g); }
+    const real = k.tipo === 'fusible' && k.codigo && (k.reales?.length || !/^F\d+$/.test(k.codigo)), sinDato = /no lo identifica/.test(k.ubicacion || ''), max = k.caja ? 19 : 17;
+    const ls = renglones(k.nombre, max, real && !sinDato ? 2 : 3), ub = sinDato ? ['Ver la tapa de la caja'] : real && k.ubicacion ? renglones(k.ubicacion, max + 4, 2) : [];
+    // el manual puede dar un fusible por lado o por versión: se escribe cada uno en su línea
+    const rs = k.reales?.length > 1 ? k.reales.slice(0, 4) : null, cod = f => `${/^\d+$/.test(f.pos) ? 'N.º ' : ''}${f.pos}`.slice(0, 13) + (f.amp ? ` · ${String(f.amp).replace('.', ',')} A` : '');
+    if (rs) ub.length = 0;
+    let y = H / 2 - ((rs?.length || 1) * 14.500 + ls.length * 14 + ub.length * 12) / 2 + 11;
+    if (rs) { rs.forEach((f, i) => txt(g, cod(f), xr, y += i ? 14.500 : 0, 'v-cod real')); if (k.tipo === 'fusible') el('path', { d: 'M46,31 h4 v34 h-4', class: 'v-llaveta' }, g); }
+    else txt(g, String(k.codigo).slice(0, 18) + (k.amperes ? ` · ${String(k.amperes).replace('.', ',')} A` : ''), xr, y, real ? 'v-cod real' : 'v-cod');
     ls.forEach(t => txt(g, t, xr, y += 14, 'v-nom')); ub.forEach((t, i) => txt(g, t, xr, y += i ? 12 : 13.500, 'v-ub'));
     nodos[k.id] = { g, k };
     for (const [p, v] of Object.entries(k.pines)) puntos[k.id + '.' + p] = [k.x + (k.caja ? px(v.col ?? 0) : 28), v.lado === 'arriba' ? k.y : k.y + H];
@@ -201,7 +219,7 @@ export function crearVivo(cont, c, op = {}) {
       const i = h.w.refs[0].k, x = c.conexiones[i], corta = st.falla?.cable === i && st.falla.tipo === 'abierta';
       const v = corta ? V[x.desde] : Math.max(V[x.desde], V[x.hasta]), fluye = Math.abs(I[i]) > 0.02;
       const t = color(x.desde, v, V, h.w.f.masa || fluye || /masa/.test(x.desde + x.hasta));
-      if (!corta) tono[x.desde] = tono[x.hasta] = t;
+      if (!corta) tono[x.desde] = tono[x.hasta] = t + (h.w.rol === 'mando' ? (fluye ? '' : ' fina') : fluye ? (h.w.rol === 'potencia' ? ' gruesa' : ' media') : '');
       h.g.setAttribute('class', `v-hilo ${t}${fluye ? ' fluye' : ''}${corta ? ' cortado' : ''}${st.falla?.cable === i && st.falla.tipo === 'mala' ? ' malo' : ''}`);
       h.fl.classList.toggle('inv', (I[i] < 0) !== h.inverso);
     }
@@ -239,6 +257,7 @@ export function crearVivo(cont, c, op = {}) {
       cuerpo.innerHTML = (st.falla ? `<p class="v-paso">Falla simulada: ${esc(st.falla.txt)} <button type="button" class="enlace" data-quitar>Quitar</button></p>` : '') + (r ? `${pantalla(num(sol.V[r]), st.falla ? 'Con la falla simulada' : 'Lo que debería marcar')}
           <p class="v-donde"><b>${esc(nombrePunto(c, r))}</b>Punta roja en ese punto y negra en el negativo de la batería.${con() ? ` <span>${esc(con())}</span>` : ''}</p>
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
+          ${dibujoPieza(c.id, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
           ${t ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">Mueve los mandos de arriba y mira por dónde pasa la corriente. El tester marca lo que debería haber en cada punto.</p>`);
     } else if (st.modo === 'fallas') {
@@ -309,6 +328,9 @@ export function crearVivo(cont, c, op = {}) {
   if (op.modo) { st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }
   resolverYPintar();
   return {
+    pieza(id) { const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
+      const k = c.componentes.find(k => k.id === id); if (!k) return; // la masa no es un punto del dibujo: cada pieza lleva la suya
+      st.punto = null; st.modo = 'medir'; resolverYPintar(); cuerpo.innerHTML = `<h3>${esc(k.nombre)}</h3>${dibujoPieza(c.id, k, '')}`; cont.querySelector('.v-panel').scrollIntoView({ block: 'center', behavior: 'smooth' }); },
     ir(ref) { if (!puntos[ref]) return; poner(ref, 'medir'); centrar(ref); hoja(); },
     buscar() { st.modo = 'guia'; st.guia = { m: [] }; st.falla = null; resolverYPintar(); hoja(); },
   };

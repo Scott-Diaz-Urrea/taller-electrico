@@ -80,7 +80,7 @@ export function armar(circuitos, pinesDe, op = {}) {
       if (k.tipo === 'bateria' || k.tipo === 'masa') continue;
       const L = LETRA[k.tipo] || 'X';
       contador[L] = (contador[L] || 0) + 1;
-      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || L + contador[L], amperes: k.amperes, ubicacion: k.ubicacion, pines: {} };
+      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || L + contador[L], amperes: k.amperes, ubicacion: k.ubicacion, reales: k.reales, pines: {} };
       comps.push(o); porGid[o.gid] = o;
     }
     c.conexiones.forEach((x, k) => {
@@ -191,14 +191,16 @@ export function armar(circuitos, pinesDe, op = {}) {
     const arr = pistasCirc[c.ci] || (pistasCirc[c.ci] = []);
     pistaDe.set(k, arr[c.rango] = (arr[c.rango] || 0) + 1);
   }
-  const base = op.vivo ? 38 : 16; // aire bajo cada componente: en vivo cabe ahí su símbolo de masa
+  // aire bajo cada fila: en vivo cabe ahí el símbolo de masa, y solo donde hay uno
+  const conMasa = new Set(cables.filter(w => w.f.masa && !w.neg).map(w => porGid[w.f.de[0]]?.rango));
+  const baseDe = r => op.vivo ? (conMasa.has(r) ? 38 : 14) : 16;
   const pistas = r => Math.max(0, ...Object.values(pistasCirc).map(a => a[r] || 0));
 
   // ---- alturas de fila (compartidas por todos los circuitos) ----
   const yBus = M + 34;
   const yFila = [];
   let y = yBus + 46;
-  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + (op.vivo ? base + 8 : 34) + pistas(r) * PIST + 16; }
+  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + (op.vivo ? baseDe(r) + 4 : 34) + pistas(r) * PIST + 16; }
   const yMasa = y + 6;
   comps.forEach(c => { c.y = yFila[c.rango]; });
 
@@ -281,7 +283,7 @@ export function armar(circuitos, pinesDe, op = {}) {
       const delCirc = g === BAT ? ws.filter(w => w.refs[0].ci === ci) : (porGid[g].ci === ci ? ws : []);
       if (!delCirc.length) continue;
       const s = pinPos(g, p);
-      const yP = g === BAT ? yBus : porGid[g].y + H + base + (pistaDe.get(k) - 1) * PIST;
+      const yP = g === BAT ? yBus : porGid[g].y + H + baseDe(porGid[g].rango) + (pistaDe.get(k) - 1) * PIST;
       for (const w of delCirc) {
         const [tg, tp] = w.f.a;
         if (w.f.masa && op.vivo) { w.pts = [[s.x, s.y], [s.x, s.y + 12]]; w.tierra = true; continue; }

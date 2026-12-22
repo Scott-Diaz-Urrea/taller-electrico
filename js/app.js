@@ -20,6 +20,7 @@ import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { esquemasDe, seArma } from '../conocimiento/circuitos-armados.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { crearVivo } from './vivo.js';
+import { dondeEsta } from './piezas.js';
 import { pasoEnDibujo } from '../conocimiento/simular.js';
 import { esperar, aviso, cargando } from './avisos.js';
 import { listar, obtener, crear, borrar, duplicar, exportar, importar } from './levantados.js';
@@ -1134,7 +1135,7 @@ document.addEventListener('toggle', async ev => {
   const c = det.querySelector('[data-cx-cuerpo]'); if (c) c.innerHTML = pintarGrupoCables(ds);
 }, true);
 // Fusibles de un sistema, con el mismo aspecto de la tabla: amperaje en su color, número, caja y texto del manual.
-const filasFusibles = fs => `<div class="filas">${fs.map(f => filaFusible({ ...f, nota: [f.caja, f.nota].filter(Boolean).join('. ') }, '')).join('')}</div>`;
+const filasFusibles = fs => `<div class="filas">${fs.filter((f, i) => fs.findIndex(x => x.caja === f.caja && x.pos === f.pos && x.circ === f.circ && x.variante === f.variante) === i).map(f => filaFusible({ ...f, nota: [f.caja, f.nota].filter(Boolean).join('. ') }, '')).join('')}</div>`;
 let visor = null;
 function vistaCircuito(id, q) {
   const c = CIRCUITOS.find(x => x.id === id);
@@ -1159,6 +1160,7 @@ function vistaCircuito(id, q) {
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
     <h2>Paso a paso con el tester</h2>
     <div id="diag"></div>
+    ${dondeEsta(arm ? arm.e.circuito : c)}
     ${m ? enEsteAuto(c, m) : ''}
     <details class="tarjeta"><summary>Cómo funciona y variantes</summary><p>${esc(c.desc)}</p>${(c.variantes || []).length ? `<ul class="limpia">${c.variantes.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}</details>
     <details class="tarjeta" id="cods-c"><summary>Códigos del escáner de este circuito</summary><div></div></details>
@@ -1174,6 +1176,7 @@ function vistaCircuito(id, q) {
     const l = codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
   visor = crearVivo(document.getElementById('vivo'), arm ? { ...arm.e.circuito } : c, { modo: q.get('buscar') ? 'guia' : '' });
+  app.querySelectorAll('[data-pieza], [data-pl]').forEach(b => b.addEventListener('click', () => visor.pieza(b.dataset.pieza || b.dataset.pl)));
   pintarDiagnostico(c);
 }
 

@@ -120,3 +120,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Esperas**: `js/avisos.js` (`cargando`, `esperar`, `aviso`). No usar `alert`. La espera aparece solo si demora más de 180 ms.
 - **Service worker**: ahora abre desde la copia guardada (antes, red primero). La versión nueva se baja entera y se activa al abrir o con el botón "Actualizar". Por eso **subir `VERSION` en cada publicación es obligatorio** o nadie recibe el cambio.
 - **Carga**: editor, asistente, distribución y subir se importan al entrar a su pantalla (`PARTES`/`NECESITA`). `verificar.mjs` falla si falta un `modulepreload` en index.html o un módulo en `CORE`. `canon`/`slug`/`compacto` guardan sus resultados: `todos()` costaba 625 ms por pantalla en un teléfono lento.
+
+## Hilux, VW Brasil, Mahindra y piezas dibujadas (2026-12-22, te-v62)
+- **Tablas nuevas (33):** Toyota Hilux 2011-2015, Aygo, Hiace 2012, Rush, Dyna; Mahindra Scorpio y XUV300; Volkswagen Gol, Voyage, Saveiro, Fox, Crossfox, Up!, Polo, Virtus, T-Cross, Nivus y Tera. Total: 154 tablas.
+- **Fuentes:** VW Brasil (literatura de a bordo, PDF por edición; casi no da amperajes), Toyota Europa (`customerportal.tweddle-aws.eu`, trae tabla solo hasta cerca de 2014), `manual.toyota.jp` y Mahindra India. La Hilux desde 2016 manda a la tapa de la caja: hace falta una foto.
+- **Bloqueados (403, no saltarlo):** toyota.com.au, toyota.com.ar, toyota.com.ph.
+- Los generadores quedan en `manuales/scripts/` (`toyx.py`, `vw6.py` a `vw8.py`, `vwt.py`, `te62.py`), fuera de git. Falta leer el Fox 2020-2022. Si un fusible cambia entre ediciones, lleva una `nota`.
+- **`js/piezas.js`:** dibujo de cada pieza con el punto donde va el tester (`dibujoPieza`) y plano del auto con la ubicación habitual (`dondeEsta`). Es conocimiento general: no lleva colores de cable ni pines que no sean de norma. Un circuito nuevo necesita su fila en `EN` y, si una pieza no es la de su tipo, en `CUAL`.
+- **Dibujo:** el grosor del cable sale de `rol` (potencia o mando); cada fusible real va en su línea (`reales`); la luz tiene el color que tiene en el auto.

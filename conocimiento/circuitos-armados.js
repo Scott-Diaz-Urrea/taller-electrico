@@ -39,6 +39,11 @@ const A = {
   'peugeot-2008-ar': { luces_freno: { fus: '0:F23' }, partida: { fus: '1:F21' }, electroventilador: { fusp: '1:F6', fusm: '1:F12' }, bocina: { fus: '0:F4' }, faros: { fusa: ['1:F19', '1:F18'] }, alzavidrios: { fus: ['1:F24', '1:F25'] }, bomba_combustible: { fusp: '1:F10' } },
   'peugeot-partner-ar': { luces_freno: { fus: ['0:F36', '0:F31'] }, partida: { fus: '1:F14' }, electroventilador: { fusp: '2:MF24', fusm: '1:F4' }, bocina: { fus: '0:F8' }, faros: { fusb: ['0:F34', '0:F35'], fusa: ['0:F32', '0:F33'] }, alzavidrios: { fus: '0:F28' },
     bomba_combustible: { fusp: '1:F5' }, intermitentes: { fus: '0:F12' }, retroceso: { fus: '0:F6' }, inyectores: { fus: '1:F6' } },
+  'mitsubishi-l200-2004-uk': { luces_freno: { fus: '0:12' }, carga: { fp: '1:12' }, bocina: { fus: '0:13' }, faros: { fusa: '1:2' }, alzavidrios: { fus: '1:9' }, intermitentes: { fus: '0:3' }, aire_acondicionado: { fusp: '1:6' }, retroceso: { fus: '0:10' } },
+  'mitsubishi-l200-2014-uk': { luces_freno: { fus: '1:12' }, partida: { fus: '0:4' }, bocina: { fus: '1:13' }, faros: { fusb: ['1:8', '1:9'], fusa: ['1:6', '1:7'] }, alzavidrios: { fus: '1:2' }, bomba_combustible: { fusp: '1:16' }, intermitentes: { fus: '1:15' }, aire_acondicionado: { fusp: '1:4' }, retroceso: { fus: '0:21' } },
+  'mitsubishi-l200-2019-uk': { luces_freno: { fus: '1:F12' }, partida: { fus: '1:F20' }, electroventilador: { fusp: '1:F8' }, bocina: { fus: '1:F5' }, faros: { fusb: ['1:F1', '1:F2'], fusa: ['1:F3', '1:F4'] }, alzavidrios: { fus: '1:SBF4' }, bomba_combustible: { fusp: '1:F22' }, intermitentes: { fus: '1:F16' }, aire_acondicionado: { fusp: '1:F18' }, retroceso: { fus: '0:21' } },
+  'mitsubishi-l200-2020-uk': { luces_freno: { fus: '1:F22' }, partida: { fus: '1:F5' }, electroventilador: { fusp: '1:F21' }, bocina: { fus: '1:F27' }, faros: { fusb: ['1:F16', '1:F17'], fusa: ['1:F14', '1:F15'] }, alzavidrios: { fus: '1:SBF2' }, bomba_combustible: { fusp: '1:F3' }, intermitentes: { fus: '1:F19' }, aire_acondicionado: { fusp: '1:F7' }, retroceso: { fus: '0:21' } },
+  'mitsubishi-l200-2025-mx': { luces_freno: { fus: '0:20' }, partida: { fus: '1:SBF2' }, electroventilador: { fusp: '1:F8' }, bocina: { fus: '1:F9' }, faros: { fusb: ['1:F23', '1:F24'] }, alzavidrios: { fus: ['0:46', '0:45', '0:57'] }, intermitentes: { fus: '0:56' } },
 };
 const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
 A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
@@ -54,6 +59,9 @@ const NOTAS = {
   'peugeot-partner-ar/luces_freno': 'Los focos tienen además el F4, de 15 A (derecho y tercera luz), y el F13, de 10 A (izquierdo), en la misma caja.',
   'peugeot-partner-ar/bomba_combustible': 'Fusible de la bomba en los motores a bencina. En el diésel es el de la válvula de volumen.',
   'peugeot-partner-ar/inyectores': 'Alimenta inyectores y bobina en los motores a bencina. En el diésel es el del calentador.',
+  'mitsubishi-l200-2025-mx/luces_freno': 'El manual solo identifica el fusible de la luz de freno derecha.',
+  'mitsubishi-l200-2025-mx/faros': 'Un fusible por cada faro LED, sin separar bajas y altas.',
+  'mitsubishi-l200-2025-mx/alzavidrios': 'Tres fusibles: conductor, acompañante y vidrios traseros. En el dibujo aparecen juntos.',
   'suzuki-celerio-in': 'Números de la caja bajo el tablero tipo A. Si la tuya es tipo B, usa la tabla de fusibles.',
   'kia-picanto-JA-2027-cl': 'En la versión EURO 7 estos fusibles tienen el mismo rótulo y amperaje.',
   'mg3-2015-cl/luces_freno': 'El F13 alimenta el pedal. Los focos de freno tienen además el F19 (izquierdo y tercera luz) y el F21 (derecho), de 5 A, en la misma caja.',

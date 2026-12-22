@@ -331,6 +331,22 @@ const TABLAS = {
   'maxus-deliver7-2024': ['Maxus', 'Deliver 7', 'Deliver 7 (edición 2024) · manual de Maxus Suiza'],
   'maxus-deliver9-2024': ['Maxus', 'Deliver 9', 'Deliver 9 (edición 2024) · manual de Maxus Suiza'],
   // --- fin te-v65
+  // --- te-v66
+  'mazda3-8fj8': ['Mazda', 'Mazda3', 'Mazda3 tercera generación (edición 2016) · manual global de Mazda'],
+  'mazda3-8hd1': ['Mazda', 'Mazda3', 'Mazda3 cuarta generación (edición 2019) · manual global de Mazda'],
+  'mazda3-2022-ca': ['Mazda', 'Mazda3', 'Mazda3 2022 · manual de Mazda Canadá'],
+  'mazda2-8hv1': ['Mazda', 'Mazda2', 'Mazda2 (edición 2019) · manual global de Mazda'],
+  'mazda6-2016-ca': ['Mazda', 'Mazda6', 'Mazda6 2016 · manual de Mazda Canadá'],
+  'mazda6-8gk5': ['Mazda', 'Mazda6', 'Mazda6 (edición 2018) · manual global de Mazda'],
+  'mazda-cx3-8gt6': ['Mazda', 'CX-3', 'CX-3 (edición 2018) · manual global de Mazda'],
+  'mazda-cx30-8hq3': ['Mazda', 'CX-30', 'CX-30 (edición 2019) · manual global de Mazda'],
+  'mazda-cx30-2022-ca': ['Mazda', 'CX-30', 'CX-30 2022 · manual de Mazda Canadá'],
+  'mazda-cx5-8dw2': ['Mazda', 'CX-5', 'CX-5 primera generación (edición 2014) · manual global de Mazda'],
+  'mazda-cx5-2024-ca': ['Mazda', 'CX-5', 'CX-5 2024 · manual de Mazda Canadá'],
+  'mazda-cx9-8hw8': ['Mazda', 'CX-9', 'CX-9 segunda generación (edición 2019) · manual global de Mazda'],
+  'mazda-mx5-8jb1': ['Mazda', 'MX-5', 'MX-5 (edición 2019) · manual global de Mazda'],
+  'changan-alsvin-mx': ['Changan', 'Alsvin', 'Alsvin · manual de Changan México'],
+  // --- fin te-v66
 };
 
 const num = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? undefined : Number(v);

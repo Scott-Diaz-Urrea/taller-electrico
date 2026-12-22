@@ -86,6 +86,8 @@ const ICONO = {
   toma_12v: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/>', encendido: '<path d="M10 3h4v5h-4zM9 8h6v5H9zM10.500 13h3v4h-3zM12 17v2M9.500 21h5"/>', sonda_oxigeno: '<path d="M12 3v5M8.500 8h7v4h-7zM10 12h4v7a2 2 0 0 1-4 0zM12 15v2"/>',
   precalentamiento: '<path d="M10 3h4v5h-4zM11 8h2v7h-2zM12 15v5M6 17c-1.500-2 1.500-3 0-5M18 17c1.500-2-1.500-3 0-5"/>', ventilador_interior: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-6s1 5-2.500 6.500M13.700 13c3.500 2 5.500 4.500 3 6.500s-4.700-2-4.700-5.500M10.300 13c-3.500 2-6.500 2.300-7-.800s4.500-3.200 7.300-1.200"/>', direccion_electrica: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M3.500 10.500 9.500 12M20.500 10.500 14.500 12M12 14.500V21"/>',
   asiento_calefaccionado: '<path d="M6 4c2 0 3 1 3 3l1 7h6a2 2 0 0 1 2 2v2H9c-1.500 0-2.500-1-2.700-2.500L5 6zM13 11c-1.200-1.500 1.200-2.500 0-4M17 11c-1.200-1.500 1.200-2.500 0-4"/>', luz_interior: '<path d="M4 6h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM8 16l-1.500 4M12 16v4M16 16l1.500 4"/>',
+  radio: '<rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="8" cy="13" r="2.500"/><path d="M13 11h5M13 15h5M7 7l9-4"/>', limpialuneta: '<path d="M4 5h16l1 11H3zM12 16 7 8M9 20h6M12 16v4"/>', espejos_calefaccionados: '<path d="M4 6h13a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4zM9 9c1.500 1.500-1.500 3 0 5M13 9c1.500 1.500-1.500 3 0 5"/>',
+  techo_corredizo: '<path d="M2 17c2-6 5-9 10-9s8 3 10 9M8 8.800 9 5h7M13 5l3-2M13 5l3 2"/>', bomba_agua: '<circle cx="12" cy="13" r="6"/><path d="M12 7V3M18 13h4M12 10c-1.500 2-2 2.800-2 3.800a2 2 0 0 0 4 0c0-1-.5-1.800-2-3.800z"/>', luces_diurnas: '<path d="M3 8c6-2 12-1 18 3v3c-6 2-12 2-18 0zM6 12c4 1 8 1 11 .500M7 18v2M12 18v2M17 18v2"/>', freno_mano_electrico: '<circle cx="12" cy="12" r="6"/><path d="M4.500 6a10 10 0 0 0 0 12M19.500 6a10 10 0 0 1 0 12M10.500 15V9h2a1.700 1.700 0 0 1 0 3.500h-2"/>',
   sensor_5v: '<path d="M4 16a8 8 0 0 1 16 0M12 16l4-5M4 19h16"/>', sensor_temperatura: '<path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v7M17 6h3M17 10h2"/>',
   luces_freno: '<circle cx="12" cy="12" r="5"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13M12 9.5v3M12 14.8h.01"/>',
   partida: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3M13.5 9.5l2 2"/>',
@@ -1061,6 +1063,7 @@ const CIRCUITO_EN_AUTO = {
   cierre_central: [/cierre|puerta/i, /DOOR LOCK|LOCK ACT/], toma_12v: [/toma|encendedor|accesorio/i, /POWER OUTLET|CIGAR|LIGHTER/], alimentacion_ecu: [/motor|inyecci|ecm|pcm|computador/i, /\bECM\b|\bPCM\b|ENGINE CONTROL|MAIN RELAY|POWERTRAIN RELAY/],
   encendido: [/motor|encendido/i, /COIL|SPARK/], sonda_oxigeno: [/motor|inyecci/i, /O2|OXYGEN|HO2S|AIR ?FUEL/], sensor_5v: [/motor|inyecci/i, /THROTTLE|TPS|APP\b|ACCEL|MAP\b|MANIFOLD ABS/], sensor_temperatura: [/motor|inyecci/i, /COOLANT|ECT|IAT|INTAKE AIR TEMP/],
   precalentamiento: [/motor|inyecci|diesel|diésel|precalent/i, /GLOW/], ventilador_interior: [/aire|climatizador|calefac/i, /BLOWER/], direccion_electrica: [/direcci/i, /STEERING|EPS\b|MDPS/], asiento_calefaccionado: [/asiento/i, /SEAT HEAT|HEATED SEAT/], luz_interior: [/luces interiores|interior/i, /DOME|COURTESY|MAP LAMP|ROOM LAMP|INTERIOR LAMP/],
+  radio: [/radio|audio|sonido|entreten/i, /RADIO|AMPLIFIER|AUDIO/], limpialuneta: [/limpia|lava/i, /REAR WIPER|REAR WASHER/], espejos_calefaccionados: [/espejo|desempa/i, /MIRROR/], techo_corredizo: [/techo|sunroof/i, /SUNROOF|SUN ROOF|MOONROOF|SLIDING ROOF/], bomba_agua: [/motor|enfriamiento|refriger/i, /COOLANT PUMP|WATER PUMP/], luces_diurnas: [/luces exteriores|faros|diurna/i, /DAYTIME|DRL/], freno_mano_electrico: [/freno|abs/i, /PARK(ING)? BRAKE|EPB/],
   red_can: [/redes|datos|comunicaci|can\b/i, /CAN|DATA LINK|DLC|DIAGNOSTIC/], abs: [/abs|freno|estabilidad/i, /ABS|WHEEL SPEED|EBCM/], inyectores: [/motor|inyecci/i, /INJ/],
 };
 // Cables reales del auto para este circuito, sacados de los diagramas importados (campo `conexiones`).
@@ -1142,6 +1145,7 @@ document.addEventListener('toggle', async ev => {
 // Fusibles de un sistema, con el mismo aspecto de la tabla: amperaje en su color, número, caja y texto del manual.
 const filasFusibles = fs => `<div class="filas">${fs.filter((f, i) => fs.findIndex(x => x.caja === f.caja && x.pos === f.pos && x.circ === f.circ && x.variante === f.variante) === i).map(f => filaFusible({ ...f, nota: [f.caja, f.nota].filter(Boolean).join('. ') }, '')).join('')}</div>`;
 let visor = null;
+const accionImprimir = `<button type="button" class="boton" id="imprimir-c">Imprimir hoja de trabajo</button>`;
 function vistaCircuito(id, q) {
   const c = CIRCUITOS.find(x => x.id === id);
   if (!c) return noEncontrado();
@@ -1165,6 +1169,7 @@ function vistaCircuito(id, q) {
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
     <h2>Paso a paso con el tester</h2>
     <div id="diag"></div>
+    <div class="grandes">${accionImprimir}</div>
     ${dondeEsta(arm ? arm.e.circuito : c)}
     ${m ? enEsteAuto(c, m) : ''}
     <details class="tarjeta"><summary>Cómo funciona y variantes</summary><p>${esc(c.desc)}</p>${(c.variantes || []).length ? `<ul class="limpia">${c.variantes.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}</details>
@@ -1181,6 +1186,7 @@ function vistaCircuito(id, q) {
     const l = codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
   visor = crearVivo(document.getElementById('vivo'), arm ? { ...arm.e.circuito } : c, { modo: q.get('buscar') ? 'guia' : '' });
+  document.getElementById('imprimir-c').addEventListener('click', () => esperar(import('./imprimir.js').then(x => x.imprimirCircuito(c, { arm, auto: m, version: arm ? versionTabla(arm.t) : '' })), 'Preparando la hoja'));
   app.querySelectorAll('[data-pieza], [data-pl]').forEach(b => b.addEventListener('click', () => visor.pieza(b.dataset.pieza || b.dataset.pl)));
   pintarDiagnostico(c);
 }

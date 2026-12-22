@@ -643,3 +643,21 @@ main > * { animation: entrar .16s ease-out; } @keyframes entrar { from { opacity
 @media (prefers-reduced-motion: reduce) { main > *, .cargando::before { animation-duration: 0s; animation: none; } }
 .arranque { display: flex; align-items: center; gap: 16px; } .arranque b { display: block; } .arranque svg > rect, .arranque svg > path { stroke: var(--negro); } .arranque .celdas rect { fill: var(--marca); }
 .fuente + .grandes, .sub + .grandes { margin-top: 14px; }
+
+/* ----- hoja de trabajo impresa (js/imprimir.js) ----- */
+.im-oculto { position: absolute; left: -9999px; top: 0; width: 900px; }
+#impreso { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  body:has(#impreso) > :not(#impreso) { display: none !important; }
+  body:has(#impreso) { background: #fff; padding: 0; margin: 0; }
+  #impreso { display: block; color: #000; font-size: 10pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #impreso header { border-bottom: 3px solid var(--marca); padding-bottom: 6px; }
+  #impreso h1 { font-size: 18pt; margin: 0; } #impreso header p { margin: 2px 0 0; }
+  #impreso h2 { font-size: 12pt; margin: 12px 0 4px; break-after: avoid; }
+  .im-datos { display: flex; gap: 14px; margin: 12px 0; } .im-dato { flex: 1; display: flex; gap: 6px; align-items: end; } .im-dato i { flex: 1; border-bottom: 1px solid #555; height: 14px; }
+  .im-dibujo svg { display: block; width: 100%; height: auto; max-height: 88mm; } .im-dibujo { break-inside: avoid; }
+  #impreso table { width: 100%; border-collapse: collapse; } #impreso th, #impreso td { border: 1px solid #888; padding: 4px 6px; text-align: left; vertical-align: top; font-size: 9pt; } #impreso th { background: #eee; } #impreso tr { break-inside: avoid; }
+  .im-pasos td:last-child { width: 22mm; } .im-pasos td:first-child { width: 6mm; } .im-pasos td:nth-child(2) { width: 38mm; }
+  .im-notas { border: 1px solid #888; min-height: 18mm; padding: 4px 6px; margin-top: 10px; break-inside: avoid; } .im-pie { font-size: 8pt; margin-top: 8px; }
+}

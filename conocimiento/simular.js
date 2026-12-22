@@ -39,6 +39,13 @@ export const VIVO = {
   ventilador_interior: { contacto: ['fusm'], controles: [si('contacto', 'Contacto'), { id: 'vel', comp: 'vel', pos: [[0, 'Apagado'], [1, 'Baja'], [2, 'Alta']], ini: 1 }] },
   direccion_electrica: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('orden', 'Motor en marcha y volante girando')], orden: { mod: { S1: ['+', 'pin:contacto&orden'], S2: ['masa', 'pin:contacto&orden'] } } },
   asiento_calefaccionado: { contacto: ['fus'], controles: [si('contacto', 'Contacto'), si('int', 'Botón encendido', 'int')], orden: { mod: { salidas: ['+', 'pin:entradas'] } } },
+  radio: { contacto: ['fusc'], controles: [si('contacto', 'Contacto en accesorios')], orden: { rad: { S1: ['+', 'pin:contacto'] } } },
+  limpialuneta: { contacto: ['fus'], controles: [si('contacto', 'Contacto'), si('int', 'Limpialuneta', 'int'), si('agua', 'Lavador', 'agua')] },
+  espejos_calefaccionados: { contacto: ['fusm'], controles: [si('contacto', 'Contacto'), si('int', 'Desempañador encendido', 'int')] },
+  techo_corredizo: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('int', 'Botón apretado', 'int')], orden: { mod: { S1: ['+', 'pin:contacto&pin:señal'], S2: ['masa', 'pin:contacto&pin:señal'] } } },
+  bomba_agua: { contacto: ['fusm'], controles: [si('contacto', 'Contacto'), si('orden', 'Motor caliente: el computador da la orden')], orden: { ecu: { S1: ['masa', 'orden'] } } },
+  luces_diurnas: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('orden', 'Faros apagados')], orden: { mod: { salidas: ['+', 'pin:entradas&orden'] } } },
+  freno_mano_electrico: { contacto: ['fusc'], controles: [si('contacto', 'Contacto'), si('int', 'Botón accionado', 'int')], orden: { mod: { S1: ['+', 'pin:señal'], S2: ['masa', 'pin:señal'], S3: ['+', 'pin:señal'], S4: ['masa', 'pin:señal'] } } },
   luz_interior: { controles: [si('pta', 'Puerta abierta', 'pta'), { ...si('man', 'Interruptor de la luz', 'man'), ini: 0 }] },
   airbag: { controles: [si('llave', 'Contacto', 'llave'), si('orden', 'Primeros segundos: testigo encendido')], orden: { mod: { salidas: ['masa', 'orden'] } } },
 };

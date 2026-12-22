@@ -136,7 +136,7 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Seat:** `seat.es/datamanual-manual/<modelo>/<my>/es-es/`. **Fiat Europa:** `aftersales.fiat.com/eLumData/`.
 - **Agrupación:** las ediciones con la misma tabla van juntas; la etiqueta indica los años de esas ediciones y se usa la última. Las posiciones «no utilizado» no se cargan.
 - **Bloqueados (403, no saltarlo):** peugeot-peru.com, peugeot.co, peugeot.com.ar, opel.es, fordservicecontent.com, maxus.cl, honda.com.br.
-- **Sin fuente oficial todavía:** Hilux 2016+, Groove, SsangYong, Nissan, Corsa de Chevrolet (Sail resuelto en te-v64, Maxus T60 en te-v65).
+- **Sin fuente oficial todavía:** Hilux 2016+, Groove, SsangYong, Nissan, Corsa de Chevrolet (Sail resuelto en te-v64, Maxus T60 en te-v65, Mazda3 y Alsvin en te-v66).
 
 ## Chevrolet Sail y otros, Nissan y SsangYong revisados (2026-12-22, te-v64)
 
@@ -156,3 +156,12 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Tester:** la punta negra se puede mover (`st.negra`) y la lectura va junto a la punta roja. En el teléfono, Recorrido y Buscar falla acortan el dibujo para que los botones queden a la vista.
 - Un circuito nuevo necesita: su definición, su fila en `VIVO` (simular.js), `EN` y `CUAL` (piezas.js), icono y hojas en `app.js`, y si corresponde `POR_NOMBRE` y códigos.
 - Generadores: `manuales/scripts/te65.py` (tablas) y `te65d.py` (integración, repetible).
+
+## Mazda, Alsvin, siete circuitos y hoja impresa (2026-12-22, te-v66)
+- **Mazda:** `owners-manual.mazda.com/gen/es/<modelo>/<modelo>_<edicion>/contents/07031602.html` es la tabla de fusibles en HTML, por edición (el final del código es el año: `sp19b` = 2019). Las ediciones "sp" están en español y las "eo"/"ee" en inglés. Canadá la da por año: `www.mazda.ca/en/digital-owners-manual/<año>/<modelo>/contents/07031602.html` (hasta 2022-2024 según el modelo). El portal raíz responde 403: se entra por la página exacta. Cargados Mazda3 (3), Mazda2, Mazda6 (2), CX-3, CX-30 (2), CX-5 (2 más), CX-9 y MX-5. Falta ver CX-60 y CX-90.
+- La edición en español del Mazda3 traduce mal dos posiciones (marcha atrás y portón): se corrigieron con la edición en inglés y lo dice la nota del fusible.
+- **Changan Alsvin:** el PDF de Changan México trae la tapa dibujada (págs. 154-155). Las posiciones intermedias se contaron entre la primera y la última de cada fila.
+- **Revisados, mandan a la tapa (no repetir):** JAC JS2 Pro, GWM Tailandia (Jolion y H6). Toyota USA (`assets.sia.toyota.com`) responde 403. Tiggo 3, Poer y Musso: solo copias de terceros.
+- **Circuitos nuevos:** radio, limpialuneta, espejos_calefaccionados, techo_corredizo, bomba_agua, luces_diurnas y freno_mano_electrico. `red_can` toma además el fusible real del conector de diagnóstico; el "módulo de detección y diagnóstico" es el del airbag y queda fuera.
+- **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
+- Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).

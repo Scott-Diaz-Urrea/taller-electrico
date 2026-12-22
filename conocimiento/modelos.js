@@ -44,7 +44,7 @@ export const MODELOS_TOP = [
   M('Suzuki', 'Celerio', 'pasajeros', [2024, 2025], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/CELERIO_99011M81R09-74Wpdf', nota: 'Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado.' }),
   M('Suzuki', 'S-Presso', 'pasajeros', [2021, 2024, 2025], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/S-Presso_99011M62S12-74Epdf', nota: 'Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado.' }),
   M('MG', 'MG3', 'pasajeros', [2021, 2024, 2025], { estado: 'chile', url: 'https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-3/PDf/--manual-mg3-2015.pdf.pdf', nota: 'MG Chile (mgmotor.cl/user-manual): MG3 2015 y New MG3 2025 (gasolina e híbrido). Tablas de fusibles de ambos extraídas.' }),
-  M('Mazda', 'Mazda3', 'pasajeros', [2019, 2024, 2025], { estado: 'oficial', url: 'https://owners-manual.mazda.com/', nota: 'Portal global de Mazda en español; Mazda3 no confirmado.' }),
+  M('Mazda', 'Mazda3', 'pasajeros', [2019, 2024, 2025], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/mazda3/mazda3_8hd1sp19b/contents/07031602.html', nota: 'Portal global de Mazda (español) y Mazda Canadá.' }),
   M('Peugeot', '208', 'pasajeros', [2024, 2025], { estado: 'oficial', url: 'https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/nuevo-208/208-manual-my26.pdf', nota: 'Oficial de Peugeot Argentina (español).' }),
   M('Citroën', 'C3', 'pasajeros', [2024, 2025], { estado: 'chile', url: 'https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/C3.CC21.pdf', nota: 'Citroën Chile (citroen.cl/servicios/manuales.html), C3 CC21. Tabla de fusibles extraída, con variantes por motor.' }),
   M('Changan', 'Alsvin', 'pasajeros', [2024, 2025], { estado: 'oficial', url: 'https://www.motornation.com.mx/static/agency-go-virtual/Motornation/Manuales_de_Propietario/Manuales_de_Propietario_CHANGAN/Manual_del_propietario__CHANGAN_Alsvin.pdf', nota: 'Publicado por un distribuidor Changan de México (2018). Confirmar versión chilena.' }),
@@ -94,6 +94,14 @@ export const MODELOS_TOP = [
   M('Maxus', 'Deliver 7', 'comercial', [], { estado: 'oficial', url: 'https://www.maxusmotors.ch/images/bedienungsanleitungen/DE/D7-user%20manua-MT-20240426-EN-compressed.pdf', nota: 'Oficial del importador de Maxus en Suiza, en inglés, traducido.' }),
   M('Maxus', 'Deliver 9', 'comercial', [], { estado: 'oficial', url: 'https://www.maxusmotors.ch/images/bedienungsanleitungen/DE/DELIVER9-24MY%20User%20Manual_compressed.pdf', nota: 'Oficial del importador de Maxus en Suiza, en inglés, traducido.' }),
   // --- fin te-v65
+  // --- te-v66
+  M('Mazda', 'Mazda2', 'pasajeros', [], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/mazda2/mazda2_8hv1sp19i/contents/07031602.html', nota: 'Portal global de Mazda (español).' }),
+  M('Mazda', 'Mazda6', 'pasajeros', [], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/mazda6/mazda6_8gk5sp18c/contents/07031602.html', nota: 'Portal global de Mazda (español).' }),
+  M('Mazda', 'CX-3', 'suv', [], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/cx-3/cx-3_8gt6sp18f/contents/07031602.html', nota: 'Portal global de Mazda (español).' }),
+  M('Mazda', 'CX-30', 'suv', [], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/cx-30/cx-30_8hq3sp19i/contents/07031602.html', nota: 'Portal global de Mazda (español).' }),
+  M('Mazda', 'CX-9', 'suv', [], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/cx-9/cx-9_8hw8sp19k/contents/07031602.html', nota: 'Portal global de Mazda (español).' }),
+  M('Mazda', 'MX-5', 'pasajeros', [], { estado: 'oficial', url: 'https://owners-manual.mazda.com/gen/es/mx-5/mx-5_8jb1sp19k/contents/07031602.html', nota: 'Portal global de Mazda (español).' }),
+  // --- fin te-v66
 ].map(m => ({ ...m, nivel: 'referencia', fuente: ANAC, confianza: 'alta' }));
 // Fuera de los 50 del ranking: se agregan porque su manual oficial trae tabla de fusibles (sin años de ranking)
 MODELOS_TOP.push(...[

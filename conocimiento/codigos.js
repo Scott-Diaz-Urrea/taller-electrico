@@ -71,7 +71,7 @@ const CIRC = [
   [/^P(011[0-9]|012[5-8]|009[5-9]|018[0-9]|019[5-9])$/, 'sensor_temperatura'],
   [/^P(010[0-9]|012[0-4]|022[0-9]|019[0-4]|033[5-9]|034[0-9]|036[5-9]|039[0-4]|046[0-4]|050[0-3]|052[0-4]|064[1-4]|065[1-4]|069[7-9]|212[0-9]|213[0-9]|214[01])$/, 'sensor_5v'],
   [/^P(056[01]|060[0-9A-F]|068[5-9]|0690)$/, 'alimentacion_ecu'],
-  [/^C00[0-4]/, 'abs'], [/^B00/, 'airbag'], [/^U0/, 'red_can'],
+  [/^P260[0-3]$/, 'bomba_agua'], [/^C00[0-4]/, 'abs'], [/^B00/, 'airbag'], [/^U0/, 'red_can'],
 ];
 export const circuitoDe = c => (CIRC.find(([r]) => r.test(c)) || [])[1] || '';
 // Códigos que llevan a un circuito, primero los que tienen causas escritas.

@@ -318,6 +318,22 @@ const A = {
   'maxus-deliver7-2024': { luces_freno: { fus: '1:F27' }, partida: { fus: '1:SB17' }, carga: { fp: '1:FL01' }, electroventilador: { fusp: ['1:SB01', '1:SB02'] }, bocina: { fus: '1:F02' }, alzavidrios: { fus: ['1:F31', '1:F32'] }, bomba_combustible: { fusp: '1:F22' }, aire_acondicionado: { fusp: '1:F01' } },
   'maxus-deliver9-2024': { luces_freno: { fus: '1:F27' }, partida: { fus: '1:SB17' }, carga: { fp: '1:FLY01' }, electroventilador: { fusp: ['1:SB01', '1:SB02'] }, bocina: { fus: '1:F02' }, alzavidrios: { fus: ['1:F31', '1:F32'] }, bomba_combustible: { fusp: '1:F22' }, aire_acondicionado: { fusp: '1:F01' }, retroceso: { fus: '1:F10' } },
   // --- fin te-v65
+  // --- te-v66
+  'mazda3-8fj8': { faros: { fusb: ['0:15', '0:33', '0:34'], fusa: '0:2' }, luces_freno: { fus: '0:4' }, intermitentes: { fus: '0:8' }, bomba_combustible: { fusp: ['0:14', '0:38'] }, bocina: { fus: '0:17' }, aire_acondicionado: { fusp: '0:22' }, electroventilador: { fusp: '0:31' }, alzavidrios: { fus: ['0:32', '1:3'] } },
+  'mazda3-8hd1': { bomba_combustible: { fusp: '0:F7' }, aire_acondicionado: { fusp: '0:F11' }, bocina: { fus: '0:F31' }, electroventilador: { fusp: '0:F43' }, alzavidrios: { fus: ['1:F9', '1:F10'] }, luces_freno: { fus: '1:F17' }, retroceso: { fus: '1:F18' }, faros: { fusb: ['0:F20', '0:F21', '0:F24', '0:F25'], fusa: ['0:F20', '0:F21', '0:F24', '0:F25'] } },
+  'mazda3-2022-ca': { bomba_combustible: { fusp: '0:F7' }, aire_acondicionado: { fusp: '0:F11' }, bocina: { fus: '0:F31' }, electroventilador: { fusp: '0:F43' }, partida: { fus: '0:F44' }, alzavidrios: { fus: ['1:F9', '1:F10'] }, luces_freno: { fus: '1:F17' }, retroceso: { fus: '1:F18' }, faros: { fusb: ['0:F20', '0:F21', '0:F24', '0:F25'], fusa: ['0:F20', '0:F21', '0:F24', '0:F25'] } },
+  'mazda2-8hv1': { aire_acondicionado: { fusp: '0:15' }, luces_freno: { fus: '0:26' }, bocina: { fus: '0:27' }, intermitentes: { fus: '0:30' }, bomba_combustible: { fusp: '0:31' }, electroventilador: { fusp: ['0:35', '0:40', '0:41'] }, inyectores: { fus: '0:46' }, alzavidrios: { fus: ['0:48', '1:10'] }, faros: { fusb: ['0:19', '0:28'], fusa: ['0:19', '0:28'] } },
+  'mazda6-2016-ca': { electroventilador: { fusp: ['0:1', '0:11'] }, inyectores: { fus: '0:3' }, faros: { fusb: ['0:23', '0:24'], fusa: '0:34' }, aire_acondicionado: { fusp: '0:30' }, luces_freno: { fus: '0:32' }, bomba_combustible: { fusp: '0:46' }, intermitentes: { fus: '0:50' }, bocina: { fus: '0:53' }, alzavidrios: { fus: ['1:2', '1:4'] } },
+  'mazda6-8gk5': { inyectores: { fus: '0:3' }, alzavidrios: { fus: ['0:5', '1:4'] }, electroventilador: { fusp: ['0:8', '0:14', '0:19', '0:20'] }, aire_acondicionado: { fusp: '0:30' }, bocina: { fus: '0:32' }, faros: { fusa: '0:34', fusb: ['0:38', '0:51'] }, bomba_combustible: { fusp: '0:46' }, intermitentes: { fus: '0:50' }, luces_freno: { fus: '0:53' } },
+  'mazda-cx3-8gt6': { aire_acondicionado: { fusp: '0:15' }, luces_freno: { fus: '0:26' }, bocina: { fus: '0:27' }, intermitentes: { fus: '0:30' }, bomba_combustible: { fusp: ['0:31', '0:36'] }, electroventilador: { fusp: '0:41' }, inyectores: { fus: '0:46' }, alzavidrios: { fus: ['0:48', '1:10'] }, faros: { fusb: ['0:19', '0:28'], fusa: ['0:19', '0:28'] } },
+  'mazda-cx30-8hq3': { bomba_combustible: { fusp: '0:F7' }, aire_acondicionado: { fusp: '0:F11' }, bocina: { fus: '0:F31' }, electroventilador: { fusp: '0:F43' }, partida: { fus: '0:F44' }, alzavidrios: { fus: ['1:F9', '1:F10'] }, luces_freno: { fus: '1:F17' }, retroceso: { fus: '1:F18' }, faros: { fusb: ['0:F20', '0:F21', '0:F24', '0:F25'], fusa: ['0:F20', '0:F21', '0:F24', '0:F25'] } },
+  'mazda-cx30-2022-ca': { bomba_combustible: { fusp: '0:F7' }, aire_acondicionado: { fusp: '0:F11' }, bocina: { fus: '0:F31' }, electroventilador: { fusp: '0:F43' }, partida: { fus: '0:F44' }, alzavidrios: { fus: ['1:F9', '1:F10'] }, luces_freno: { fus: '1:F17' }, retroceso: { fus: '1:F18' }, faros: { fusb: ['0:F20', '0:F21', '0:F24', '0:F25'], fusa: ['0:F20', '0:F21', '0:F24', '0:F25'] } },
+  'mazda-cx5-8dw2': { electroventilador: { fusp: ['0:1', '0:4', '0:7', '0:11'] }, inyectores: { fus: '0:3' }, alzavidrios: { fus: ['0:5', '1:4'] }, faros: { fusb: ['0:23', '0:24'], fusa: '0:34' }, aire_acondicionado: { fusp: '0:30' }, luces_freno: { fus: '0:32' }, bomba_combustible: { fusp: '0:46' }, intermitentes: { fus: '0:50' }, bocina: { fus: '0:53' } },
+  'mazda-cx5-2024-ca': { inyectores: { fus: '0:3' }, alzavidrios: { fus: ['0:5', '1:2', '1:4'] }, electroventilador: { fusp: ['0:7', '0:14', '0:17', '0:20'] }, aire_acondicionado: { fusp: '0:30' }, bocina: { fus: '0:32' }, faros: { fusa: '0:34', fusb: ['0:38', '0:51'] }, bomba_combustible: { fusp: '0:46' }, intermitentes: { fus: '0:50' }, luces_freno: { fus: '0:53' } },
+  'mazda-cx9-8hw8': { inyectores: { fus: '0:3' }, faros: { fusb: ['0:23', '0:24', '0:35'], fusa: '0:34' }, aire_acondicionado: { fusp: '0:30' }, luces_freno: { fus: '0:32' }, bomba_combustible: { fusp: '0:49' }, intermitentes: { fus: '0:50' }, bocina: { fus: '0:53' }, alzavidrios: { fus: ['1:2', '1:4'] } },
+  'mazda-mx5-8jb1': { bocina: { fus: ['0:3', '0:30'] }, aire_acondicionado: { fusp: '0:18' }, luces_freno: { fus: '0:29' }, intermitentes: { fus: '0:33' }, bomba_combustible: { fusp: '0:34' }, electroventilador: { fusp: '0:43' }, alzavidrios: { fus: '1:12' }, faros: { fusb: ['0:22', '0:31'], fusa: ['0:22', '0:31'] } },
+  'changan-alsvin-mx': { luces_freno: { fus: '0:EF13' }, electroventilador: { fusp: '0:SB09' }, bocina: { fus: '0:EF07' }, faros: { fusb: ['0:EF20', '0:EF21'], fusa: '0:EF02' }, alzavidrios: { fus: ['0:SB12', '0:SB11'] }, bomba_combustible: { fusp: '0:EF01' }, intermitentes: { fus: '1:DF38' }, aire_acondicionado: { fusp: '0:EF05' }, retroceso: { fus: '1:DF20' }, inyectores: { fus: '0:EF19' } },
+  // --- fin te-v66
 };
 const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
 A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
@@ -411,6 +427,24 @@ const NOTAS = {
   'maxus-t60-2027/partida': 'SB11: lo comparten el motor de partida y la señal de partida que lee el computador.', // te-v65
   'maxus-deliver7-2024/luces_freno': 'Fusible de alimentación del interruptor del pedal. El manual no nombra aparte el fusible de las luces.', // te-v65
   'maxus-deliver9-2024/luces_freno': 'Fusible de alimentación del interruptor del pedal. El manual no nombra aparte el fusible de las luces.', // te-v65
+  'mazda3-8fj8/faros': 'Con faros LED: 15 (derecho) y 34 (izquierdo). Con faros halógenos: 33 (derecho) y 34 (izquierdo).', // te-v66
+  'mazda3-8hd1/faros': 'El manual numera los fusibles de cada faro, pero no dice cuál es de la luz baja y cuál de la alta. En el dibujo aparecen los mismos en las dos.', // te-v66
+  'mazda3-2022-ca/faros': 'El manual numera los fusibles de cada faro, pero no dice cuál es de la luz baja y cuál de la alta. En el dibujo aparecen los mismos en las dos.', // te-v66
+  'mazda2-8hv1/faros': 'Un solo fusible por faro. El manual no separa la luz baja de la alta, por eso en el dibujo aparecen los mismos en las dos.', // te-v66
+  'mazda2-8hv1/electroventilador': 'Las posiciones del electroventilador cambian con el motor: usa las que tenga puestas el auto.', // te-v66
+  'mazda2-8hv1/inyectores': 'El manual lo describe como «sistema de control del motor»; la etiqueta de la tapa dice INJECTOR.', // te-v66
+  'mazda6-2016-ca/electroventilador': 'Las posiciones del electroventilador cambian con el motor: usa las que tenga puestas el auto.', // te-v66
+  'mazda6-8gk5/electroventilador': 'Las posiciones del electroventilador cambian con el motor: usa las que tenga puestas el auto.', // te-v66
+  'mazda6-8gk5/inyectores': 'El manual lo describe como «sistema de control del motor»; la etiqueta de la tapa dice INJECTOR.', // te-v66
+  'mazda-cx3-8gt6/faros': 'Un solo fusible por faro. El manual no separa la luz baja de la alta, por eso en el dibujo aparecen los mismos en las dos.', // te-v66
+  'mazda-cx3-8gt6/inyectores': 'El manual lo describe como «sistema de control del motor»; la etiqueta de la tapa dice INJECTOR.', // te-v66
+  'mazda-cx30-8hq3/faros': 'El manual numera los fusibles de cada faro, pero no dice cuál es de la luz baja y cuál de la alta. En el dibujo aparecen los mismos en las dos.', // te-v66
+  'mazda-cx30-2022-ca/faros': 'El manual numera los fusibles de cada faro, pero no dice cuál es de la luz baja y cuál de la alta. En el dibujo aparecen los mismos en las dos.', // te-v66
+  'mazda-cx5-8dw2/electroventilador': 'Las posiciones del electroventilador cambian con el motor: usa las que tenga puestas el auto.', // te-v66
+  'mazda-cx5-2024-ca/electroventilador': 'Las posiciones del electroventilador cambian con el motor: usa las que tenga puestas el auto.', // te-v66
+  'mazda-cx5-2024-ca/inyectores': 'El manual lo describe como «sistema de control del motor»; la etiqueta de la tapa dice INJECTOR.', // te-v66
+  'mazda-mx5-8jb1/faros': 'Un solo fusible por faro. El manual no separa la luz baja de la alta, por eso en el dibujo aparecen los mismos en las dos.', // te-v66
+  'changan-alsvin-mx/faros': 'EF20 y EF21 son de la luz baja, uno por lado. EF02 alimenta el relé de la luz alta.', // te-v66
   'chevrolet-onix-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-onix-2026/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-montana-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
@@ -540,6 +574,7 @@ const NOTAS = {
 const POR_LADO = {
   faros: 'Este auto usa un fusible por cada faro. En el dibujo aparecen juntos: si falla un solo lado, revisa el de ese lado.',
   alzavidrios: 'Este auto reparte los alzavidrios en dos fusibles. En el dibujo aparecen juntos: revisa los dos.',
+  radio: 'El manual nombra el fusible de la radio, pero no dice si es el de memoria o el de contacto: mídelo con la llave cortada. Si tiene 12 V, es el de memoria.',
 };
 export const ID_ARMADOS = Object.keys(A);
 export const seArma = tabla => !!A[tabla.id] || esquemasDe(tabla).length > 0;
@@ -558,10 +593,10 @@ const OTRA_COSA = /\brele|relay|\brly\b|relevador|bloque de|caja de|fusible|\bfu
 const POR_NOMBRE = {
   luces_posicion: { fus: [/(luz|luces)( \w+){0,2} de posicion|tail ?(light|lamp)|parking lamp|luces? de cola|luces? de estacionamiento/, /automaticas:|faro alto|remolque|trailer/] },
   neblineros: { fus: [/antiniebla|neblin|fog (light|lamp)|\bfr(t|ont)? fog/, /traser|rear|\brr\b|posicion/] },
-  limpiaparabrisas: { fus: [/limpiaparabrisas|front wiper|^wiper|windshield wiper|limpia y lava/, /traser|rear|descongel|luneta|deicer|sensor de lluvia|posicion|lavafaro/] },
+  limpiaparabrisas: { fus: [/limpiaparabrisas|limpiador (y lavador )?de(l)? parabrisas|front wiper|^wiper|windshield wiper|limpia y lava/, /traser|rear|descongel|luneta|deicer|sensor de lluvia|posicion|lavafaro/] },
   desempanador: { fus: [/desempana\w* (de la |de )?(luneta|traser|ventana traser|vidrio traser)|luneta (trasera )?termica|rear (window )?defog|desempanador$|calefa\w+ de (la )?luneta/, /limpialuneta|regulador|espejo exterior|luz tecla|boca de/] },
-  cierre_central: { fus: [/cierre (centraliz|central|de (las )?puertas)|door lock|bloqueo (central )?de (las )?puertas/, /levantavidrio|emergencia|porton/] },
-  toma_12v: { fus: [/encendedor|toma de (accesorios|corriente|12)|power outlet|cigar|accessory socket/, /alterna|220|usb/] },
+  cierre_central: { fus: [/cierre (centraliz|central|de (las )?puertas)|door lock|bloqueo (central )?de (las )?puertas|cerraduras? (electricas? )?de (las )?puertas/, /levantavidrio|emergencia|porton|batientes/] },
+  toma_12v: { fus: [/encendedor|toma de (accesorios|corriente|12)|conector(es)? de accesorios|power outlet|cigar|accessory socket/, /alterna|220|usb/] },
   alimentacion_ecu: { fus: [/\b(ecm|pcm|ecu)\b|(modulo|unidad) de control (electronico )?del? motor|^control del motor$|calculador motor|engine control (module|unit)/, /tcu|traccion|4 ruedas|airbag|techo|asiento|\babs\b|a2|seat|diagnos|segur|srs|4wd|desempan|limpiaparabrisas|etanol/] },
   encendido: { fus: [/bobinas? (de|del) (encendido|ignicion)|ign(ition)? coil|spark plug/, null] },
   sonda_oxigeno: { fus: [/sensor(es)?( de)? ox[iy]geno|(sonda|sensor) lambda|oxygen sensor/, null] },
@@ -570,13 +605,21 @@ const POR_NOMBRE = {
   ventilador_interior: { fus: [/(electro)?ventilador (del |de )?(habitaculo|interior|cabina|calefac)|^impulsor (de(l)? )?aire|soplador|blower|ventilador del aire acondicionado, ventilacion|ventilacion de la calefaccion delantera/, /traser|adicional|retorno|retroaliment|modulo de control|unidad de control|alternador|a\/c|refriger|señal/, 15] },
   direccion_electrica: { fusp: [/\b(eps|c-?eps|mdps|pscm)\b|direccion (asistida|electr)|servodireccion|power steering|\(p\/s\)/, /embrague|radar|velocidad|\babs\b|aire acond|embr|bomba aditivo|frenos?\b/, 30], fusc: [/\b(eps|c-?eps|mdps|pscm)\b|direccion (asistida|electr)|servodireccion|power steering/, /sensor de angulo|bomba|grupo|lampara/, -30] },
   asiento_calefaccionado: { fus: [/asientos? (delanteros? )?(calefac|termic)|(calefaccion|calefactor)( de)?(l| los)? asientos?|seat heat|asiento calefac/, /traser|rear|alarma|lumbar|volante|radar|luneta|techo|electrico|encendedor|tablero|alzavidrio/, null] },
-  luz_interior: { fus: [/luz (interior|de techo|de cortesia|del habitaculo)|dome ?light|room lamp|iluminacion interior/, /solar|corredizo|puerta|cargador|velocidad|posicion|freno|tablero|focos|luz delantera|caravana|remolque|giro|instrumentos|toma de diagnostico/, null] },
+  luz_interior: { fus: [/luz (interior|de techo|en el techo|de cortesia|del habitaculo)|dome ?light|room lamp|iluminacion interior/, /solar|corredizo|puerta|cargador|velocidad|posicion|freno|tablero|focos|luz delantera|caravana|remolque|giro|instrumentos|toma de diagnostico/, null] },
+  red_can: { fus: [/diagnost|\bobd|\bdlc\b|data link/, /motor|lluvia|freno|sonda|inyec|testigo|bomba|deteccion|percepcion|sensor|air ?bag|carga|techo|camara|\bipm\b/] },
+  radio: { fus: [/\bradio\b|(sistema de )?audio\b|infoentret|multimedia/, /amplific|\bamp\b|antena|volante|camara|retroces|parlante|diagnost|remolque|clima|toma |usb|asiento|espejo|alzavidrio|interruptor|bocina|puerta|reloj|telefon|onstar|frecuencia|frequency|rain|call|techo corredizo/], fusa: [/amplificador/, /antena|asiento|vacio|freno/] },
+  limpialuneta: { fus: [/limpialuneta|limpiador (y lavador )?de luneta|limpia(parabrisas|dor)? (de la luneta |de luneta )?traser|rear (window )?wiper/, /bomba|calefac|termic|posicion|sensor/] },
+  espejos_calefaccionados: { fus: [/(calefa\w*|desempa\w*|descongela\w*)( de)?( l[oa]s?)?( del?)? (espejo|retrovisor)|(espejo|retrovisor)(es|s)?( retrovisor(es)?)?( exterior(es)?)? (calefa|termic)|mirror (heat|defog)|desempanador de espejo/, /asiento|interruptor|alzavidrio|ajuste|plega/] },
+  techo_corredizo: { fusp: [/techo (corredizo|solar|panor)|sun ?roof|moon ?roof/, /luz|iluminac|sensor|consola|puerta|cortina|persiana|parasol|sombrilla|radio|audio|espejo|alzavidrio|elevalunas|asiento|lluvia|mapa|luces/] },
+  bomba_agua: { fusp: [/bomba (electrica )?(de |del )?(agua|refrigerante)|bomba de recirculacion del refrigerante|water pump|coolant pump/, /lava|limpia|parabris|valvula|luneta|combustible|bateria|\bess\b|\bpeu\b|drivetrain|columna|transmision/] },
+  luces_diurnas: { fus: [/luz diurna|luces diurnas|marcha diurna|\bdrl\b|daytime|circulacion diurna/, /interruptor|freno|inyec|head lp|aire acond|levantavidrio/] },
+  freno_mano_electrico: { fusp: [/freno de (mano|estacionamiento) electr|\bepb\b|electric parking brake/, /\besc\b|interruptor|embrague|\babs\b|volante|sensor|kl15|radar|testigo|\besp\b|estabilidad|valvula/, 15] },
   airbag: { fus: [/air ?bag|\bsrs\b|bolsas? de aire/, /testigo|indicador|desactiv|passenger air|pasajero|cluster|tablero|\bind\b/] },
 };
 // Tercer dato de una regla: amperaje que separa la potencia (30 = desde 30 A) del mando (-30 = menos de 30 A).
 const calza = (f, amp) => { if (!amp) return true; const a = parseFloat(String(f.amp ?? '').replace(',', '.')); return amp > 0 ? a >= amp : a < -amp; };
 function porNombre(tabla) {
-  const todos = tabla.cajas.flatMap(c => c.fusibles.filter(f => f.circ).map(f => ({ ...f, caja: c.nombre, t: sinTilde(f.circ) }))).filter(f => f.t.length <= 130 && !OTRA_COSA.test(f.t));
+  const todos = tabla.cajas.flatMap(c => c.fusibles.filter(f => f.circ).map(f => ({ ...f, caja: c.nombre, t: sinTilde(f.circ).replace(/conector de (enlace de )?diagn/, 'toma de diagn') }))).filter(f => f.t.length <= 130 && !OTRA_COSA.test(f.t));
   const r = {};
   for (const [id, comps] of Object.entries(POR_NOMBRE)) {
     const x = {};
@@ -605,6 +648,6 @@ function armarTodos(tabla) {
       return { ...k, codigo: [...new Set(fs.map(f => /^\d+$/.test(f.pos) ? `N.º ${f.pos}` : f.pos))].join(' / ').slice(0, 34), amperes: amps.length ? amps.join(' / ') : undefined, ubicacion: [...new Set(fs.map(f => f.caja))].join(' / '), reales: fs.map(f => ({ pos: f.pos, amp: f.amp ?? f.ampTxt, caja: f.caja })) };
     });
     const varios = literal && Object.values(comps).some(x => x.length > 1) ? 'El manual nombra varios fusibles para este sistema. En el dibujo aparecen juntos: revisa los que correspondan a la versión y al motor del auto.' : '';
-    return { id, tipo, fusibles, literal, nota: varios || NOTAS[tabla.id + '/' + id] || [Object.values(comps).some(Array.isArray) ? POR_LADO[id] : '', NOTAS[tabla.id]].filter(Boolean).join(' '), circuito: { ...tipo, componentes } };
+    return { id, tipo, fusibles, literal, nota: (id === 'radio' && comps.fus && POR_LADO.radio) || varios || NOTAS[tabla.id + '/' + id] || [Object.values(comps).some(Array.isArray) ? POR_LADO[id] : '', NOTAS[tabla.id]].filter(Boolean).join(' '), circuito: { ...tipo, componentes } };
   });
 }

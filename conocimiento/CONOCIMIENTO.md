@@ -1034,6 +1034,133 @@ La luz recibe siempre 12 V, y se enciende cuando la puerta abierta o su propio i
 - Si la luz queda encendida, busca el contacto de una puerta pegado: descarga la batería en pocos días.
 - En muchos autos el contacto está dentro de la chapa de la puerta y le avisa al módulo de carrocería, que apaga la luz de a poco.
 
+### Radio y amplificador
+
+La radio recibe un positivo directo, que guarda la hora y las emisoras, y otro de contacto que le permite encender. Al encender manda 12 V por el cable remoto para despertar al amplificador.
+
+**Componentes:** Batería, Fusible de la radio (memoria), Fusible de la radio (contacto), Fusible del amplificador, Radio, Amplificador, Masa.
+
+**Diagnóstico:**
+1. ¿Enciende la radio? Esperado: Si enciende pero no suena, ir al cable remoto (paso 5). Si no: Si no enciende, seguir con los fusibles.
+2. Positivo de memoria. Medir *voltaje (respecto a masa)* en conector trasero de la radio (contacto cortado). Esperado: 12 V. Si no: Fusible de memoria. Señal típica: la radio funciona, pero pierde la hora y las emisoras al cortar el contacto.
+3. Positivo de contacto. Medir *voltaje (respecto a masa)* en conector trasero de la radio (contacto en accesorios). Esperado: 12 V. Si no: Fusible de contacto o chapa de encendido.
+4. Masa de la radio. Medir *caída de voltaje* en masa de la radio a negativo de batería (radio encendida). Esperado: 0,1 V o menos. Si no: Masa floja: ruido, reinicios o apagones al subir el volumen.
+5. Cable remoto. Medir *voltaje (respecto a masa)* en entrada de encendido del amplificador (radio encendida). Esperado: 12 V. Si no: La radio no manda la señal, o el cable está cortado.
+6. Alimentación del amplificador. Medir *voltaje (respecto a masa)* en positivo del amplificador (cualquiera). Esperado: 12 V. Si no: Fusible del amplificador.
+
+**Variantes:**
+- Los autos sin amplificador separado llevan los parlantes directo a la radio.
+- La salida a los parlantes es una señal de audio: no se mide con voltaje continuo ni se prueba con lámpara.
+- En muchos autos recientes el encendido llega por la red del auto y no por un cable de contacto. Algunas radios piden un código después de desconectar la batería: consíguelo antes.
+
+### Limpialuneta y lavador trasero
+
+La palanca alimenta el motor del portón y, por separado, la bomba que lanza agua a la luneta.
+
+**Componentes:** Batería, Fusible del limpialuneta, Palanca: limpialuneta, Palanca: lavador trasero, Motor del limpialuneta, Bomba del lavador, Masa.
+
+**Diagnóstico:**
+1. ¿Sale agua a la luneta? Esperado: Si sale agua, el fusible está bien: ir a la salida de la palanca (paso 3). Si no: Si no sale agua ni se mueve, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: motor trabado o cables pelados en el fuelle del portón.
+3. Salida de la palanca. Medir *voltaje (respecto a masa)* en cable de salida de la palanca (limpialuneta encendido). Esperado: 12 V. Si no: Palanca gastada.
+4. Positivo en el motor. Medir *voltaje (respecto a masa)* en conector del motor, en el portón (limpialuneta encendido). Esperado: 12 V. Si no: Cable cortado en el fuelle entre la carrocería y el portón: es la falla más común.
+5. Masa del motor. Medir *caída de voltaje* en masa del motor a negativo de batería (limpialuneta encendido). Esperado: 0,1 V o menos. Si no: Masa del portón cortada: pueden fallar juntas la patente y la luneta térmica.
+
+**Variantes:**
+- El motor real lleva además un positivo fijo para volver a su posición de descanso.
+- En muchos autos el limpialuneta se activa solo al poner marcha atrás con el limpiaparabrisas andando.
+- Con el eje agarrotado el motor zumba y no gira: suéltalo antes de cambiarlo.
+
+### Espejos calefaccionados
+
+El botón del desempañador activa un relé, y el relé alimenta la resistencia que va pegada detrás de cada espejo.
+
+**Componentes:** Batería, Fusible de mando, Botón del desempañador, Fusible de los espejos, Relé del desempañador, Espejo izquierdo, Espejo derecho, Masa.
+
+**Diagnóstico:**
+1. ¿Calienta la luneta trasera? Esperado: Si la luneta calienta, el botón y el relé suelen estar bien: ir al fusible de los espejos. Si no: Si tampoco calienta, empezar por el botón y el relé.
+2. Fusible de los espejos. Medir *voltaje (respecto a masa)* en ambos lados del fusible (motor en marcha). Esperado: 12 V en ambos lados. Si no: Fusible cortado: vidrio de espejo mal cambiado o cable pelado en la puerta.
+3. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (desempañador encendido). Esperado: 12 V. Si no: Relé, o falta el mando en 86.
+4. Positivo en el espejo. Medir *voltaje (respecto a masa)* en terminal detrás del vidrio (desempañador encendido). Esperado: 12 V. Si no: Cable cortado en el fuelle de la puerta.
+5. Resistencia del espejo. Medir *continuidad / resistencia* en entre los dos terminales del vidrio, desconectados (contacto cortado). Esperado: Unos pocos ohms. Si no: Infinito: se cambia el vidrio, la resistencia viene pegada.
+
+**Variantes:**
+- El sistema se apaga solo a los pocos minutos: mide apenas lo enciendas.
+- Muchos autos lo activan junto con la luneta térmica y con un solo relé. Otros lo manejan desde el módulo de cada puerta.
+- Al cambiar un vidrio por otro sin calefacción quedan los dos terminales sueltos: aíslalos.
+
+### Techo corredizo
+
+El botón le pide movimiento al módulo del techo, y el módulo alimenta el motor. Para cerrar, el módulo invierte la polaridad.
+
+**Componentes:** Batería, Fusible del techo corredizo, Fusible de contacto, Botón del techo, Módulo del techo, Motor del techo, Masa.
+
+**Diagnóstico:**
+1. ¿Se escucha el motor? Esperado: Si suena y el techo no se mueve, la falla es mecánica: guías secas, cable o engranaje. Si no: Si no suena, seguir con el fusible.
+2. Fusible del techo. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: techo trabado o motor con agua.
+3. Contacto en el módulo. Medir *voltaje (respecto a masa)* en pin de contacto del módulo (contacto dado). Esperado: 12 V. Si no: Fusible de contacto o cable.
+4. Pedido del botón. Medir *voltaje (respecto a masa)* en pin del botón en el módulo (botón apretado y suelto). Esperado: La lectura cambia al apretar. Si no: Botón o cable. En este dibujo el botón da 12 V; en otros autos da masa.
+5. Salida al motor. Medir *voltaje (respecto a masa)* en entre los dos cables del motor (botón apretado). Esperado: 12 V. Si no: Con alimentación, masa y pedido correctos, y sin salida: módulo dañado o sin inicializar.
+
+**Variantes:**
+- El motor y el módulo suelen venir en una sola pieza, sobre el plafón: la unión entre ambos no se mide desde afuera.
+- Después de cortar la batería muchos techos pierden la posición. Se recupera manteniendo apretado el botón de cierre, según el manual de cada auto.
+- Si entra agua, revisa primero los desagües de las esquinas: tapados mojan el módulo y el piso.
+
+### Bomba de agua eléctrica
+
+El computador le da masa a la bobina del relé, y el relé alimenta la bomba que mueve el refrigerante. En muchos autos sigue trabajando un rato con el motor apagado.
+
+**Componentes:** Batería, Fusible de mando, Computador del motor, Fusible de la bomba de agua, Relé de la bomba de agua, Bomba de agua eléctrica, Masa.
+
+**Diagnóstico:**
+1. Nivel de refrigerante. Esperado: Entre las marcas y sin aire en el circuito, con el motor frío. Si no: Completa y purga primero: con aire la bomba gira y no mueve líquido.
+2. Leer códigos con el escáner. Esperado: P2600 a P2603 apuntan al mando de esta bomba. Si no: Muchos escáneres permiten activarla para escucharla.
+3. Fusible de la bomba. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: bomba trabada o con agua en el conector.
+4. Positivo en la bomba. Medir *voltaje (respecto a masa)* en conector de la bomba (bomba activada). Esperado: 12 V. Si no: Relé, su mando o el cable.
+5. Masa de la bomba. Medir *caída de voltaje* en masa de la bomba a negativo de batería (bomba activada). Esperado: 0,1 V o menos. Si no: Masa sulfatada: la bomba gira lento y el motor se calienta en ralentí.
+
+**Variantes:**
+- Muchas bombas actuales tienen tres o más cables: positivo fijo, masa y un cable de mando por el que el computador regula la velocidad. En esas no hay relé.
+- Puede haber más de una bomba: la del motor, la del turbo o la de la calefacción.
+- Abre el circuito de refrigerante solo con el motor frío: sale con presión y quema.
+
+### Luces diurnas (DRL)
+
+Con el contacto dado y las luces apagadas, el módulo enciende las luces diurnas. Al prender los faros las apaga o las baja de intensidad.
+
+**Componentes:** Batería, Fusible de las luces diurnas, Fusible de contacto, Módulo de luces, Luz diurna izquierda, Luz diurna derecha, Masa.
+
+**Diagnóstico:**
+1. ¿Falla una o las dos? Esperado: Si falla una, ir a su conector y a su masa. Si no: Si fallan las dos, comprobar que las luces estén apagadas y el freno de mano suelto, y seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: agua en el foco o un corto en el frente.
+3. Señal de contacto. Medir *voltaje (respecto a masa)* en entrada del módulo (contacto dado). Esperado: 12 V. Si no: Fusible de contacto o cable.
+4. Positivo en la luz. Medir *voltaje (respecto a masa)* en conector del foco (contacto dado y luces apagadas). Esperado: 12 V. Si no: Módulo o cable entre el módulo y el foco.
+5. Masa de la luz. Medir *caída de voltaje* en masa del foco a negativo de batería (luz encendida). Esperado: 0,1 V o menos. Si no: Masa sulfatada en el frente.
+
+**Variantes:**
+- Hay autos que usan la luz alta a media intensidad en lugar de un LED propio.
+- Si el módulo regula la intensidad, el tester puede marcar menos de 12 V con la luz funcionando bien.
+- En varias marcas la luz diurna se apaga del lado en que trabaja el intermitente: no es una falla.
+
+### Freno de mano eléctrico (EPB)
+
+El botón le pide al módulo apretar o soltar, y el módulo mueve un motor en cada cáliper trasero.
+
+**Componentes:** Batería, Fusible de potencia del freno, Fusible de contacto, Botón del freno de mano, Módulo del freno, Motor trasero izquierdo, Motor trasero derecho, Masa.
+
+**Diagnóstico:**
+1. Voltaje de la batería. Medir *voltaje (respecto a masa)* en bornes de la batería (contacto dado). Esperado: 12,4 V o más. Si no: Con batería baja el freno no se suelta. Repara eso primero.
+2. Leer códigos con el escáner. Esperado: Indica el lado que falla y si es motor, botón o alimentación. Si no: Usa un escáner que entre en frenos o ABS.
+3. Fusible de potencia. Medir *voltaje (respecto a masa)* en alimentación del módulo (cualquiera). Esperado: 12 V. Si no: Fusible cortado: motor trabado o cable cortado junto a la rueda.
+4. Pedido del botón. Medir *voltaje (respecto a masa)* en pin del botón en el módulo (botón accionado y suelto). Esperado: La lectura cambia al accionar. Si no: Botón o cable. El botón real lleva varios contactos que se vigilan entre sí.
+5. Motor del cáliper. Medir *voltaje (respecto a masa)* en entre los dos cables del motor (mientras aprieta o suelta). Esperado: 12 V por un par de segundos. Si no: Sin voltaje: cable del brazo de suspensión o módulo. Con voltaje y sin giro: motor o cáliper trabado.
+
+**Variantes:**
+- Antes de cambiar pastillas traseras pon el sistema en modo de servicio con el escáner. Empujar el pistón a la fuerza rompe el cáliper.
+- No acerques los dedos al cáliper con la batería conectada: el motor puede moverse solo.
+- En otros autos hay un solo motor que tira de los dos cables. En muchos el mando está dentro del módulo del ABS, con un fusible para cada lado.
+
 ## Qué publica cada marca
 
 Sitios de EE. UU.; en Chile el equipamiento puede cambiar. El manual del propietario trae las cajas de fusibles (circuito y amperaje), no colores de cable ni pines.
@@ -1069,7 +1196,7 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Suzuki | Celerio | pasajeros | 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/CELERIO_99011M81R09-74Wpdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
 | Suzuki | S-Presso | pasajeros | 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/S-Presso_99011M62S12-74Epdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
 | MG | MG3 | pasajeros | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-3/PDf/--manual-mg3-2015.pdf.pdf). MG Chile (mgmotor.cl/user-manual): MG3 2015 y New MG3 2025 (gasolina e híbrido). Tablas de fusibles de ambos extraídas. |
-| Mazda | Mazda3 | pasajeros | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/). Portal global de Mazda en español; Mazda3 no confirmado. |
+| Mazda | Mazda3 | pasajeros | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/mazda3/mazda3_8hd1sp19b/contents/07031602.html). Portal global de Mazda (español) y Mazda Canadá. |
 | Peugeot | 208 | pasajeros | 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/nuevo-208/208-manual-my26.pdf). Oficial de Peugeot Argentina (español). |
 | Citroën | C3 | pasajeros | 2024, 2025 | [Oficial, publicado para Chile](https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/C3.CC21.pdf). Citroën Chile (citroen.cl/servicios/manuales.html), C3 CC21. Tabla de fusibles extraída, con variantes por motor. |
 | Changan | Alsvin | pasajeros | 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.motornation.com.mx/static/agency-go-virtual/Motornation/Manuales_de_Propietario/Manuales_de_Propietario_CHANGAN/Manual_del_propietario__CHANGAN_Alsvin.pdf). Publicado por un distribuidor Changan de México (2018). Confirmar versión chilena. |

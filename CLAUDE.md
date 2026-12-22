@@ -93,3 +93,10 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 - `js/patentes.js` consulta `GET https://patenteschile.cl/api/v1/vehiculo/<patente>` (CORS abierto, sin servidor propio) y entrega marca, modelo y año; `modeloDePatente` lo cruza con la lista de modelos y, si no calza, muestra el texto sin adivinar. Se usa en el buscador de inicio y en "Completar con la patente" del vehículo, donde además se compara con el VIN y se avisa si marca o año no coinciden.
 - La clave (`pch_...`) la crea el usuario en patenteschile.cl y la pega en Clientes → Cuenta y equipo. Se guarda en Firestore `ajustes/patentes`, que solo leen las cuentas activas del taller y solo escribe el dueño. Nunca va en el código. Requiere publicar a mano `nube/firestore.rules` en la consola de Firebase.
 - Probado con la API simulada y las reglas en el emulador; falta la prueba con una clave real.
+
+## Renault y Chevrolet nuevos (2026-12-22, te-v59)
+
+- **Renault** (PDF directo, sin cuenta): Chile `renault.cl/renault-care-services/manuales.html`, Colombia `renault.com.co/servicios/manuales.html` (unas 130 ediciones desde 2012) y México `renault.com.mx/seguridad/manual.html`. Los manuales dan posición y función, **no amperaje**: van con `sin_amperaje` y la app pide mirar la tapa. No detallan la caja del motor. Rangos de años comprobados comparando ediciones: Duster 2015-2020 y 2020-2024, Logan/Sandero 2015-2018 y 2019-2022, Kwid 2018-2021 y 2022-2025, Captur 2016-2020.
+- Sin tabla utilizable: Alaskan (manda a la tapa), Arkana, Master, Kangoo hasta 2016 y Duster hasta 2014 (solo íconos, sin número de posición), Koleos 2016 (otra lista).
+- **Chevrolet:** `chevrolet.cl` publica Onix, Montana y Tracker con tabla y amperajes. Las tablas llevan el tipo de fusible pegado al número ("F02 1"): quitarlo. Spin sale de chevrolet.com.co. Groove y Captiva XL no traen tabla. La D-Max de chevrolet.com.ec es otro auto que la D-Max de Chile: no usarla.
+- MG México y Nissan Chile: en sus páginas solo hay catálogos y hojas de rescate. No responden o bloquean (403, no saltarlo): jac.cl, caoachery.com.br, honda.com.br, peugeot.com.ar, servicos.fiat.com.br.

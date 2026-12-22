@@ -92,7 +92,7 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 
 - `js/patentes.js` consulta `GET https://patenteschile.cl/api/v1/vehiculo/<patente>` (CORS abierto, sin servidor propio) y entrega marca, modelo y año; `modeloDePatente` lo cruza con la lista de modelos y, si no calza, muestra el texto sin adivinar. Se usa en el buscador de inicio y en "Completar con la patente" del vehículo, donde además se compara con el VIN y se avisa si marca o año no coinciden.
 - La clave (`pch_...`) la crea el usuario en patenteschile.cl y la pega en Clientes → Cuenta y equipo. Se guarda en Firestore `ajustes/patentes`, que solo leen las cuentas activas del taller y solo escribe el dueño. Nunca va en el código. Requiere publicar a mano `nube/firestore.rules` en la consola de Firebase.
-- Probado con la API simulada y las reglas en el emulador; falta la prueba con una clave real.
+- Probado con la API simulada, las reglas en el emulador y, el 2026-12-22, con la clave real del taller (guardada en la app; el usuario confirmó que funciona). Las reglas de `nube/firestore.rules` ya están publicadas en Firebase, con copia de las anteriores en `manuales/respaldo-reglas/`.
 
 ## Renault y Chevrolet nuevos (2026-12-22, te-v59)
 

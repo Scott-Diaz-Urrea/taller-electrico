@@ -312,6 +312,12 @@ const A = {
   'chevrolet-tahoe-2022': { partida: { fus: '0:58' }, electroventilador: { fusp: ['0:66', '0:71', '0:72'] }, bocina: { fus: '0:27' }, faros: { fusb: ['0:28', '0:29'], fusa: ['0:28', '0:29'] }, aire_acondicionado: { fusp: '0:50' }, inyectores: { fus: ['0:87', '0:90'] } },
   'chevrolet-silverado-2024': { partida: { fus: '0:58' }, electroventilador: { fusp: ['0:66', '0:71', '0:72'] }, bocina: { fus: '0:27' }, faros: { fusb: ['0:3', '0:4'], fusa: ['0:3', '0:4'] }, aire_acondicionado: { fusp: '0:50' }, inyectores: { fus: ['0:87', '0:90'] } },
   // --- fin te-v64
+  // --- te-v65
+  'maxus-t60-max': { luces_freno: { fus: '1:F20' }, partida: { fus: '1:SB11' }, carga: { fp: '2:5' }, electroventilador: { fusp: ['2:1', '1:SB22'] }, bocina: { fus: '1:F30' }, alzavidrios: { fus: ['1:SB13', '1:F23', '1:F19', '1:F31'] }, aire_acondicionado: { fusp: '1:F18' } },
+  'maxus-t60-2027': { luces_freno: { fus: '1:F20' }, partida: { fus: '1:SB11' }, carga: { fp: '2:4' }, electroventilador: { fusp: ['2:2', '1:SB22'] }, bocina: { fus: '1:F30' }, alzavidrios: { fus: ['1:SB13', '1:F23', '1:F19', '1:F31'] }, aire_acondicionado: { fusp: '1:F18' } },
+  'maxus-deliver7-2024': { luces_freno: { fus: '1:F27' }, partida: { fus: '1:SB17' }, carga: { fp: '1:FL01' }, electroventilador: { fusp: ['1:SB01', '1:SB02'] }, bocina: { fus: '1:F02' }, alzavidrios: { fus: ['1:F31', '1:F32'] }, bomba_combustible: { fusp: '1:F22' }, aire_acondicionado: { fusp: '1:F01' } },
+  'maxus-deliver9-2024': { luces_freno: { fus: '1:F27' }, partida: { fus: '1:SB17' }, carga: { fp: '1:FLY01' }, electroventilador: { fusp: ['1:SB01', '1:SB02'] }, bocina: { fus: '1:F02' }, alzavidrios: { fus: ['1:F31', '1:F32'] }, bomba_combustible: { fusp: '1:F22' }, aire_acondicionado: { fusp: '1:F01' }, retroceso: { fus: '1:F10' } },
+  // --- fin te-v65
 };
 const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
 A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
@@ -397,6 +403,14 @@ const NOTAS = {
   'chevrolet-tahoe-2022/faros': 'Un fusible por faro. El manual no separa luz baja y alta.', // te-v64
   'chevrolet-silverado-2024/faros': 'Un fusible por faro. El manual no separa luz baja y alta.', // te-v64
   'chevrolet-traverse-2022/alzavidrios': 'F9 es de la ventana izquierda y F7 de la derecha, en la caja del compartimiento trasero.', // te-v64
+  'maxus-t60-max/luces_freno': 'Fusible de alimentación del interruptor del pedal. El manual no nombra aparte el fusible de las luces.', // te-v65
+  'maxus-t60-max/electroventilador': 'El 1 de la caja de la batería es del electroventilador principal y SB22 del ventilador chico. En el dibujo aparecen juntos.', // te-v65
+  'maxus-t60-max/partida': 'SB11: lo comparten el motor de partida y la señal de partida que lee el computador.', // te-v65
+  'maxus-t60-2027/luces_freno': 'Fusible de alimentación del interruptor del pedal. El manual no nombra aparte el fusible de las luces.', // te-v65
+  'maxus-t60-2027/electroventilador': 'El 2 de la caja de la batería es del electroventilador principal y SB22 del ventilador chico. En el dibujo aparecen juntos.', // te-v65
+  'maxus-t60-2027/partida': 'SB11: lo comparten el motor de partida y la señal de partida que lee el computador.', // te-v65
+  'maxus-deliver7-2024/luces_freno': 'Fusible de alimentación del interruptor del pedal. El manual no nombra aparte el fusible de las luces.', // te-v65
+  'maxus-deliver9-2024/luces_freno': 'Fusible de alimentación del interruptor del pedal. El manual no nombra aparte el fusible de las luces.', // te-v65
   'chevrolet-onix-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-onix-2026/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-montana-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
@@ -552,14 +566,21 @@ const POR_NOMBRE = {
   encendido: { fus: [/bobinas? (de|del) (encendido|ignicion)|ign(ition)? coil|spark plug/, null] },
   sonda_oxigeno: { fus: [/sensor(es)?( de)? ox[iy]geno|(sonda|sensor) lambda|oxygen sensor/, null] },
   abs: { fusb: [/((bomba|motor)( \w+){0,2} (del? )?abs)|abs (motor|pump|mot\b|bomba)|\(bomba\) abs/, null], fusv: [/(valvulas?|solenoides?)( \w+){0,2} (del? )?abs|abs (valve|sol|valvula)|\(valvula\) abs/, null], fusc: [/\babs\b|antibloqueo/, /bomba|motor\b|pump|\bmot\b|valvula|valve|\bsol\b|solenoid|aire acond/] },
+  precalentamiento: { fusp: [/(bujias?|unidad|modulo|caja|sistema) (de )?(control de )?(las? )?(bujias? )?(de )?(precalent|incandes)|bujias? incandesc|precalentamiento (diesel|bujia)|glow ?plug|glower/, /combustible|stop|retroceso|sensor|pedal|electroventilador|solenoide|tren motriz|bomba|encendido|precalentamiento del motor/, 30] },
+  ventilador_interior: { fus: [/(electro)?ventilador (del |de )?(habitaculo|interior|cabina|calefac)|^impulsor (de(l)? )?aire|soplador|blower|ventilador del aire acondicionado, ventilacion|ventilacion de la calefaccion delantera/, /traser|adicional|retorno|retroaliment|modulo de control|unidad de control|alternador|a\/c|refriger|señal/, 15] },
+  direccion_electrica: { fusp: [/\b(eps|c-?eps|mdps|pscm)\b|direccion (asistida|electr)|servodireccion|power steering|\(p\/s\)/, /embrague|radar|velocidad|\babs\b|aire acond|embr|bomba aditivo|frenos?\b/, 30], fusc: [/\b(eps|c-?eps|mdps|pscm)\b|direccion (asistida|electr)|servodireccion|power steering/, /sensor de angulo|bomba|grupo|lampara/, -30] },
+  asiento_calefaccionado: { fus: [/asientos? (delanteros? )?(calefac|termic)|(calefaccion|calefactor)( de)?(l| los)? asientos?|seat heat|asiento calefac/, /traser|rear|alarma|lumbar|volante|radar|luneta|techo|electrico|encendedor|tablero|alzavidrio/, null] },
+  luz_interior: { fus: [/luz (interior|de techo|de cortesia|del habitaculo)|dome ?light|room lamp|iluminacion interior/, /solar|corredizo|puerta|cargador|velocidad|posicion|freno|tablero|focos|luz delantera|caravana|remolque|giro|instrumentos|toma de diagnostico/, null] },
   airbag: { fus: [/air ?bag|\bsrs\b|bolsas? de aire/, /testigo|indicador|desactiv|passenger air|pasajero|cluster|tablero|\bind\b/] },
 };
+// Tercer dato de una regla: amperaje que separa la potencia (30 = desde 30 A) del mando (-30 = menos de 30 A).
+const calza = (f, amp) => { if (!amp) return true; const a = parseFloat(String(f.amp ?? '').replace(',', '.')); return amp > 0 ? a >= amp : a < -amp; };
 function porNombre(tabla) {
   const todos = tabla.cajas.flatMap(c => c.fusibles.filter(f => f.circ).map(f => ({ ...f, caja: c.nombre, t: sinTilde(f.circ) }))).filter(f => f.t.length <= 130 && !OTRA_COSA.test(f.t));
   const r = {};
   for (const [id, comps] of Object.entries(POR_NOMBRE)) {
     const x = {};
-    for (const [k, [si, no]] of Object.entries(comps)) { const fs = todos.filter(f => si.test(f.t) && !no?.test(f.t)); if (fs.length && fs.length <= 4) x[k] = fs.map(({ t, ...f }) => f); }
+    for (const [k, [si, no, amp]] of Object.entries(comps)) { const fs = todos.filter(f => si.test(f.t) && !no?.test(f.t) && calza(f, amp)); if (fs.length && fs.length <= 4) x[k] = fs.map(({ t, ...f }) => f); }
     if (Object.keys(x).length) r[id] = x;
   }
   return r;

@@ -946,6 +946,94 @@ El módulo del airbag recibe positivo de contacto por su fusible. Al dar contact
 **Variantes:**
 - Aquí se dibuja solo la alimentación y el testigo. Los circuitos de las bolsas no se miden con tester.
 
+### Bujías de precalentamiento (diésel)
+
+Con el motor frío, el computador activa el relé y las bujías se ponen al rojo unos segundos para que el diésel encienda.
+
+**Componentes:** Batería, Fusible de mando (contacto), Fusible de las bujías (potencia), Relé de precalentamiento, Computador del motor, Bujía cilindro 1, Bujía cilindro 2, Bujía cilindro 3, Bujía cilindro 4, Masa.
+
+**Diagnóstico:**
+1. ¿Cuesta que parta solo en frío? Esperado: Si en caliente parte bien y en frío cuesta y humea blanco, seguir con este circuito. Si no: Si cuesta también en caliente, revisar combustible, compresión y partida.
+2. Fusible de potencia. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: una bujía en corto. Desconéctalas antes de poner otro.
+3. Voltaje en las bujías. Medir *voltaje (respecto a masa)* en terminal de la bujía o su barra (motor frío, al dar contacto). Esperado: 12 V durante unos segundos. Si no: Sin voltaje: relé, su mando o el cable.
+4. Mando del relé. Medir *voltaje (respecto a masa)* en borne 86 del relé (contacto dado). Esperado: 12 V. Si no: Fusible de mando o cable.
+5. Orden del computador. Medir *voltaje (respecto a masa)* en borne 85 del relé (motor frío, al dar contacto). Esperado: Baja a casi 0 V. Si no: El computador no ordena: revisa el sensor de temperatura y los códigos.
+6. Resistencia de cada bujía. Medir *continuidad / resistencia* en entre el terminal de la bujía y la masa del motor, con el cable suelto (contacto cortado). Esperado: Muy baja, y parecida en las cuatro. Si no: La que marca infinito está quemada.
+
+**Variantes:**
+- Dibujado para cuatro cilindros. En muchos autos recientes un módulo reemplaza al relé y alimenta cada bujía por separado.
+- Hay bujías que trabajan con menos de 12 V: no las conectes directo a la batería sin confirmar el voltaje marcado en su cuerpo.
+- Algunos motores usan un calentador de aire en la admisión en vez de bujías.
+
+### Ventilador interior (calefacción)
+
+El relé alimenta el motor del ventilador y el selector le da masa. En velocidad baja la corriente pasa por una resistencia; en la alta va directo.
+
+**Componentes:** Batería, Fusible de mando (contacto), Fusible del ventilador interior, Relé del ventilador interior, Motor del ventilador interior, Resistencia de velocidades, Selector de velocidad, Masa.
+
+**Diagnóstico:**
+1. ¿Funciona en alguna velocidad? Esperado: Si solo funciona en la más alta, la falla está en la resistencia de velocidades. Si no: Si no funciona en ninguna, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: motor trabado con hojas o gastado. Es un consumo alto.
+3. Alimentación del motor. Medir *voltaje (respecto a masa)* en positivo del conector del motor (contacto dado y selector en alta). Esperado: 12 V. Si no: Relé, su mando o el cable.
+4. Masa por el selector. Medir *voltaje (respecto a masa)* en negativo del conector del motor (selector en alta). Esperado: Casi 0 V. Si no: Con 12 V en los dos cables del motor falta la masa: selector, resistencia o conector.
+5. Conector de la resistencia. Esperado: Firme y sin plástico derretido. Si no: Conector recalentado: cámbialo junto con la resistencia y revisa si el motor gira pesado.
+
+**Variantes:**
+- Los autos con climatizador usan un módulo electrónico en vez de la resistencia: recibe 12 V, masa y una señal del panel.
+- Dibujado con dos velocidades; lo común son cuatro, con varias resistencias en la misma pieza.
+- En muchos autos el relé alimenta el motor por el lado del positivo y en otros por el de la masa.
+
+### Dirección eléctrica (EPS)
+
+El módulo de la dirección recibe un positivo directo de alto amperaje y otro de contacto. Con el motor en marcha alimenta el motor que ayuda a girar.
+
+**Componentes:** Batería, Fusible de potencia de la dirección, Fusible de contacto de la dirección, Módulo de la dirección, Motor de asistencia, Masa.
+
+**Diagnóstico:**
+1. Voltaje de la batería. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha). Esperado: 13,5 a 14,7 V aproximadamente. Si no: Con batería o carga baja la dirección se apaga sola para protegerse. Repara eso primero.
+2. Leer códigos con el escáner. Esperado: Indica si falla la alimentación, el sensor de torque o el motor. Si no: Muchos escáneres básicos no leen este módulo: usa uno que entre en dirección o chasis.
+3. Fusible de potencia. Medir *voltaje (respecto a masa)* en cable grueso en el módulo (cualquiera). Esperado: 12 V. Si no: Fusible de alto amperaje cortado o su base recalentada.
+4. Señal de contacto. Medir *voltaje (respecto a masa)* en pin de contacto del módulo (contacto dado). Esperado: 12 V. Si no: Fusible de contacto o cable.
+5. Masa del módulo. Medir *caída de voltaje* en masa del módulo a negativo de batería (motor en marcha, girando el volante). Esperado: 0,1 V o menos. Si no: Masa sulfatada o suelta: deja la dirección dura a ratos.
+
+**Variantes:**
+- El motor y el módulo suelen venir en una sola pieza, en la columna o en la cremallera: la unión entre ambos no se mide desde afuera.
+- El sensor de torque va conectado al módulo y necesita calibración después de cambiarlo.
+- En los autos con bomba electrohidráulica el módulo mueve la bomba, y la alimentación se revisa igual.
+
+### Asientos calefaccionados
+
+El botón le pide calor al módulo, y el módulo alimenta las resistencias del cojín y del respaldo hasta llegar a la temperatura.
+
+**Componentes:** Batería, Fusible de los asientos calefaccionados, Botón del asiento, Módulo del asiento, Resistencia del cojín, Resistencia del respaldo, Masa.
+
+**Diagnóstico:**
+1. ¿Falla un asiento o los dos? Esperado: Si falla uno, cambia el conector con el del otro asiento para comparar. Si no: Si fallan los dos, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: resistencia en corto, revisa si el tapiz está quemado.
+3. Pedido del botón. Medir *voltaje (respecto a masa)* en entrada del módulo (botón encendido). Esperado: 12 V. Si no: Botón o cable.
+4. Salida a la resistencia. Medir *voltaje (respecto a masa)* en conector bajo el asiento (botón encendido y asiento frío). Esperado: 12 V. Si no: Módulo, o conector suelto por mover el asiento.
+5. Resistencia. Medir *continuidad / resistencia* en entre los dos cables de la resistencia, desconectada (contacto cortado). Esperado: Unos pocos ohms. Si no: Infinito: hilo cortado, se cambia la malla.
+
+**Variantes:**
+- Bajo el asiento pasan también los conectores amarillos del airbag: no los desconectes ni los midas.
+- La malla lleva un sensor de temperatura. En muchos autos el botón se comunica por la red del auto y no por un cable directo.
+
+### Luz interior
+
+La luz recibe siempre 12 V, y se enciende cuando la puerta abierta o su propio interruptor le dan la masa.
+
+**Componentes:** Batería, Fusible de la luz interior, Luz interior, Contacto de la puerta, Interruptor de la luz, Masa.
+
+**Diagnóstico:**
+1. ¿Enciende con su propio interruptor? Esperado: Si enciende, el fusible y la ampolleta están bien: la falla está en el contacto de la puerta. Si no: Si no enciende de ninguna forma, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado. Suele compartirse con la radio, el tablero o la luz del maletero.
+3. Positivo de la luz. Medir *voltaje (respecto a masa)* en positivo del portalámparas (cualquiera). Esperado: 12 V. Si no: Cable cortado entre el fusible y el techo.
+4. Masa por la puerta. Medir *voltaje (respecto a masa)* en cable del contacto de la puerta (puerta cerrada y luego abierta). Esperado: 12 V con la puerta cerrada y casi 0 V al abrirla. Si no: Si queda en 12 V con la puerta abierta: contacto sulfatado o sin masa.
+
+**Variantes:**
+- Si la luz queda encendida, busca el contacto de una puerta pegado: descarga la batería en pocos días.
+- En muchos autos el contacto está dentro de la chapa de la puerta y le avisa al módulo de carrocería, que apaga la luz de a poco.
+
 ## Qué publica cada marca
 
 Sitios de EE. UU.; en Chile el equipamiento puede cambiar. El manual del propietario trae las cajas de fusibles (circuito y amperaje), no colores de cable ni pines.
@@ -986,7 +1074,7 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Citroën | C3 | pasajeros | 2024, 2025 | [Oficial, publicado para Chile](https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/C3.CC21.pdf). Citroën Chile (citroen.cl/servicios/manuales.html), C3 CC21. Tabla de fusibles extraída, con variantes por motor. |
 | Changan | Alsvin | pasajeros | 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.motornation.com.mx/static/agency-go-virtual/Motornation/Manuales_de_Propietario/Manuales_de_Propietario_CHANGAN/Manual_del_propietario__CHANGAN_Alsvin.pdf). Publicado por un distribuidor Changan de México (2018). Confirmar versión chilena. |
 | Chery | Tiggo 2 | suv | 2019, 2021, 2025 | [Oficial, publicado para Chile](https://chery.cl/wp-content/uploads/2025/12/Tiggo-2-Manual-de-usuario-2022.pdf). Chery Chile (chery.cl/manual-de-usuario-y-garantia), Tiggo 2 2022; también Tiggo 2 Pro y Pro Max. Trae posición y función de cada fusible, sin amperaje (está en la tapa). |
-| Chevrolet | Groove | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/groove/manual-propietarios/2026-manual-propietarios-groove.pdf). Chevrolet Chile (chevrolet.cl/manuales), Groove 2026. No trae tabla de amperajes. |
+| Chevrolet | Groove | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/groove/manual-propietarios/2026-manual-propietarios-groove.pdf). Chevrolet Chile (chevrolet.cl/manuales), Groove 2026. No trae tabla de amperajes. Tampoco los de Chevrolet México 2023, 2026 y 2027: dan solo la ubicación de las cajas. |
 | MG | ZS | suv | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-ZS/PDf/--manual-de-usuario-mg-zs.pdf.pdf). MG Chile publica el ZS anterior y el ZS / ZS Hybrid+ 2025. Tablas extraídas: ZS 2025 de Chile y ZS 1.5 de MG Ecuador. |
 | Hyundai | Tucson | suv | 2019, 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.hyundai.com/full_pdf/NX4/2026/es_GN). Portal de Hyundai con Chile como país (es_GN). Generaciones en el portal: NX4e 2021, NX4 2022-2026. Tablas de fusibles de ambas ya extraídas. |
 | Toyota | RAV4 | suv | 2019, 2021, 2024, 2025 | No hallado en sitios oficiales. toyota.cl no publica manuales. Los manuales Toyota de la región no traen tabla de amperajes: mandan a la tapa de la caja. |
@@ -1004,11 +1092,11 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Toyota | Corolla Cross | suv | 2024, 2025 | [Oficial, solo en otro idioma](https://assets.sia.toyota.com/publications/en/om-s/OM0A010U/pdf/OM0A010U.pdf). Solo hallado el manual de Toyota EE.UU., en inglés (el de Chile viene de Brasil). toyota.cl no publica manuales; los Toyota de la región mandan a la tapa para los amperajes. |
 | Peugeot | 2008 | suv | 2021, 2024 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/nuevo-2008/sitio/manual-2008.pdf). Oficial de Peugeot Argentina (español). |
 | Mitsubishi | L200 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.mitsubishi-motors.mx/content/dam/mitsubishi-motors-mx/descargadebrochure/manuales-y-guias/l200/L200%20Manual%20de%20Propietario.pdf). Oficial de Mitsubishi México (español). |
-| Toyota | Hilux | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://s3.amazonaws.com/cd-content.cd-1.prod.tweddle.com/4324c7bd-9003-4e10-89ff-af26508c44d2/pdf/es_es/c4ca2890_70af_4df7_b8db_215f882d4eca.pdf). Oficial de Toyota Europa, en español, para la Hilux 2005-2015. Desde 2016 el manual no trae la tabla: manda a la tapa de la caja. |
+| Toyota | Hilux | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://s3.amazonaws.com/cd-content.cd-1.prod.tweddle.com/4324c7bd-9003-4e10-89ff-af26508c44d2/pdf/es_es/c4ca2890_70af_4df7_b8db_215f882d4eca.pdf). Oficial de Toyota Europa, en español, para la Hilux 2005-2015. Desde 2016 el manual manda a la tapa de la caja (revisados Europa, Japón y México 2024, 2026 y 2027). |
 | Nissan | NP300 / Navara | camioneta | 2019, 2021, 2024 | [Oficial, solo en otro idioma](https://www.nissan.com.br/content/dam/Nissan/br/site/servicos/manuais/frontier/Manual_Proprietario_FRONTIER_2022.pdf). Oficial de Nissan Brasil (Frontier 2022, mismo modelo que NP300/Navara), portugués. No trae tabla de amperajes. |
 | Mazda | BT-50 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/bt-50/bt-50_8fx7sl17dt.pdf). Portal global de Mazda, 2018 (español). |
 | Ford | Ranger | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/Ranger_2025_chile.pdf). Servidor oficial de Ford; el archivo se llama "chile" pero la portada indica edición Argentina 2024. |
-| Maxus | T60 | camioneta | 2019, 2021, 2024, 2025 | No hallado en sitios oficiales. maxus.cl solo publica fichas técnicas. LDV (mismo modelo en Australia y Nueva Zelanda) tampoco publica el manual. |
+| Maxus | T60 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.maxusmotors.ch/images/bedienungsanleitungen/DE/T60Max%20user%20manual%20EN-komprimiert-compressed_1_compressed.pdf). Oficial del importador de Maxus en Suiza, en inglés, traducido. maxus.cl solo publica fichas técnicas. |
 | SsangYong / KGM | Musso / Actyon | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.kgmauto.cl/wp-content/uploads/2026/06/Musso-Q200_compressed.pdf). KGM Chile (kgmauto.cl/clientes/manual-del-propietario), Musso Q200. Actyon no publicado. No trae tabla de amperajes. |
 | Chevrolet | D-Max / Colorado | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/pickups/colorado/manual-propietarios/2024/2024-manual-propietario-colorado.pdf). Chevrolet Chile (chevrolet.cl/manuales), Colorado 2024; tabla de fusibles extraída. D-Max: buscar en mi.chevrolet.cl (pide cuenta). |
 | GWM | Poer | camioneta | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/ldznzjml/poer-24.pdf). GWM Chile publica Poer Plus 2.4 y Nueva Poer (2026). No trae tabla de amperajes (manda a la tapa). |
@@ -1018,6 +1106,6 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Kia | Frontier | comercial | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.kia.com/full_pdf/PU/2022/es_ES). Portal global de Kia (código PU), en español. Trae tabla de amperajes. |
 | Chevrolet | N300 / N400 Max | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://chevrolet.com.gt/wp-content/uploads/2025/04/25_CHEV_N400.pdf). Oficial de Chevrolet Guatemala, N400 2025 (español). |
 
-Resumen: Oficial, publicado para Chile: 25 · Oficial de la marca (portal global u otro país, en español): 13 · Oficial, solo en otro idioma: 10 · No hallado en sitios oficiales: 2.
+Resumen: Oficial, publicado para Chile: 25 · Oficial de la marca (portal global u otro país, en español): 14 · Oficial, solo en otro idioma: 10 · No hallado en sitios oficiales: 1.
 
 En Chile el manual del propietario se entrega impreso con el auto (lo indica, por ejemplo, la libreta de garantía de Kia Chile). Para los modelos "no hallado" quedan dos caminos legales: pedirlo al concesionario o servicio técnico con el VIN, o fotografiar las páginas de fusibles del manual que viene en la guantera cuando el auto llega al taller.

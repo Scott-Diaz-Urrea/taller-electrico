@@ -84,6 +84,8 @@ const ICONO = {
   ayuda: '<path d="M12 3v3M5.6 5.6l2.1 2.1M3 12h3M18 12h3M16.3 7.7l2.1-2.1M9 17a5 5 0 1 1 6 0v2H9zM10 22h4"/>',
   luces_posicion: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.800V15h7v-1.200A6 6 0 0 0 12 3z"/>', neblineros: '<path d="M13 5c-5 0-8 3-8 7s3 7 8 7c1.300-4.500 1.300-9.500 0-14zM16 8l5 1.500M16.500 12l5 1.500M16 16l5 1.500M19 6v13"/>', desempanador: '<path d="M3 6h18l-2 12H5zM8 9c2 2-2 4 0 6M12 9c2 2-2 4 0 6M16 9c2 2-2 4 0 6"/>',
   toma_12v: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/>', encendido: '<path d="M10 3h4v5h-4zM9 8h6v5H9zM10.500 13h3v4h-3zM12 17v2M9.500 21h5"/>', sonda_oxigeno: '<path d="M12 3v5M8.500 8h7v4h-7zM10 12h4v7a2 2 0 0 1-4 0zM12 15v2"/>',
+  precalentamiento: '<path d="M10 3h4v5h-4zM11 8h2v7h-2zM12 15v5M6 17c-1.500-2 1.500-3 0-5M18 17c1.500-2-1.500-3 0-5"/>', ventilador_interior: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-6s1 5-2.500 6.500M13.700 13c3.500 2 5.500 4.500 3 6.500s-4.700-2-4.700-5.500M10.300 13c-3.500 2-6.500 2.300-7-.800s4.500-3.200 7.300-1.200"/>', direccion_electrica: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M3.500 10.500 9.500 12M20.500 10.500 14.500 12M12 14.500V21"/>',
+  asiento_calefaccionado: '<path d="M6 4c2 0 3 1 3 3l1 7h6a2 2 0 0 1 2 2v2H9c-1.500 0-2.500-1-2.700-2.500L5 6zM13 11c-1.200-1.500 1.200-2.500 0-4M17 11c-1.200-1.500 1.200-2.500 0-4"/>', luz_interior: '<path d="M4 6h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM8 16l-1.500 4M12 16v4M16 16l1.500 4"/>',
   sensor_5v: '<path d="M4 16a8 8 0 0 1 16 0M12 16l4-5M4 19h16"/>', sensor_temperatura: '<path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v7M17 6h3M17 10h2"/>',
   luces_freno: '<circle cx="12" cy="12" r="5"/><path d="M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13M12 9.5v3M12 14.8h.01"/>',
   partida: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3M13.5 9.5l2 2"/>',
@@ -176,6 +178,8 @@ const SINONIMOS = [
   ['freno', 'stop', 'brake'],
   ['luz', 'luces', 'lampara', 'faro', 'light', 'headlight'],
   ['ventilador', 'electroventilador', 'radiator fan', 'blower', 'soplador'],
+  ['precalentamiento', 'bujias de precalentamiento', 'bujias incandescentes', 'glow plug', 'glow'],
+  ['direccion asistida', 'direccion electrica', 'servodireccion', 'eps', 'mdps', 'power steering'],
   ['encendedor', 'toma de corriente', 'power outlet', 'enchufe', 'cigarr', 'usb', 'accesorio'],
   ['aire acondicionado', 'a/c', 'climatizador', 'compresor', 'compressor'],
   ['combustible', 'bencina', 'fuel', 'inyector', 'injector'],
@@ -1056,6 +1060,7 @@ const CIRCUITO_EN_AUTO = {
   luces_posicion: [/luces exteriores|posici/i, /PARK LAMP|PARKING|TAIL ?LAMP|LICENSE|MARKER/], neblineros: [/luces|neblin/i, /FOG/], limpiaparabrisas: [/limpia|lava/i, /WIPER|WASHER/], desempanador: [/desempa|luneta|vidrio/i, /DEFOG|DEFROST/],
   cierre_central: [/cierre|puerta/i, /DOOR LOCK|LOCK ACT/], toma_12v: [/toma|encendedor|accesorio/i, /POWER OUTLET|CIGAR|LIGHTER/], alimentacion_ecu: [/motor|inyecci|ecm|pcm|computador/i, /\bECM\b|\bPCM\b|ENGINE CONTROL|MAIN RELAY|POWERTRAIN RELAY/],
   encendido: [/motor|encendido/i, /COIL|SPARK/], sonda_oxigeno: [/motor|inyecci/i, /O2|OXYGEN|HO2S|AIR ?FUEL/], sensor_5v: [/motor|inyecci/i, /THROTTLE|TPS|APP\b|ACCEL|MAP\b|MANIFOLD ABS/], sensor_temperatura: [/motor|inyecci/i, /COOLANT|ECT|IAT|INTAKE AIR TEMP/],
+  precalentamiento: [/motor|inyecci|diesel|diésel|precalent/i, /GLOW/], ventilador_interior: [/aire|climatizador|calefac/i, /BLOWER/], direccion_electrica: [/direcci/i, /STEERING|EPS\b|MDPS/], asiento_calefaccionado: [/asiento/i, /SEAT HEAT|HEATED SEAT/], luz_interior: [/luces interiores|interior/i, /DOME|COURTESY|MAP LAMP|ROOM LAMP|INTERIOR LAMP/],
   red_can: [/redes|datos|comunicaci|can\b/i, /CAN|DATA LINK|DLC|DIAGNOSTIC/], abs: [/abs|freno|estabilidad/i, /ABS|WHEEL SPEED|EBCM/], inyectores: [/motor|inyecci/i, /INJ/],
 };
 // Cables reales del auto para este circuito, sacados de los diagramas importados (campo `conexiones`).

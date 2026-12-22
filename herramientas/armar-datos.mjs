@@ -325,6 +325,12 @@ const TABLAS = {
   'chevrolet-tahoe-2022': ['Chevrolet', 'Tahoe', 'Tahoe (2022) · manual de Chevrolet Chile'],
   'chevrolet-silverado-2024': ['Chevrolet', 'Silverado', 'Silverado 1500 (2024-2026) · manual de Chevrolet Ecuador'],
   // --- fin te-v64
+  // --- te-v65
+  'maxus-t60-max': ['Maxus', 'T60', 'T60 Max · manual de Maxus Suiza'],
+  'maxus-t60-2027': ['Maxus', 'T60', 'T60 (edición 2027) · manual de Maxus Suiza'],
+  'maxus-deliver7-2024': ['Maxus', 'Deliver 7', 'Deliver 7 (edición 2024) · manual de Maxus Suiza'],
+  'maxus-deliver9-2024': ['Maxus', 'Deliver 9', 'Deliver 9 (edición 2024) · manual de Maxus Suiza'],
+  // --- fin te-v65
 };
 
 const num = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? undefined : Number(v);

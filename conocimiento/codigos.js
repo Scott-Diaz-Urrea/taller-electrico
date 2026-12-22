@@ -64,7 +64,7 @@ export function buscarCodigos(q) {
 // El orden importa: gana la primera regla que calza.
 const CIRC = [
   [/^P(0562|0563|062[0-6]|065A|250[34])$/, 'carga'], [/^P(048[0-5]|069[1-6])$/, 'electroventilador'], [/^P(023[0-3]|062[7-9])$/, 'bomba_combustible'],
-  [/^P(020[0-9A-C]|02(6[1-9A-F]|[78][0-9A-F]|9[0-6]))$/, 'inyectores'], [/^P(061[5-7]|0512)$/, 'partida'], [/^P(053[0-4]|064[5-8])$/, 'aire_acondicionado'],
+  [/^P(020[0-9A-C]|02(6[1-9A-F]|[78][0-9A-F]|9[0-6]))$/, 'inyectores'], [/^P(038[0-4]|067[0-9])$/, 'precalentamiento'], [/^P(061[5-7]|0512)$/, 'partida'], [/^P(053[0-4]|064[5-8])$/, 'aire_acondicionado'],
   [/^(P057[1-3]|P0504|C004[01])$/, 'luces_freno'],
   [/^P(030[0-9A-C]|035[0-9A-C]|036[0-2]|230[0-9]|231[0-9])$/, 'encendido'],
   [/^P(013[0-9]|014[0-9]|015[0-9]|016[0-7]|003[0-9]|005[0-9]|006[0-4]|219[5-9]|227[0-9])$/, 'sonda_oxigeno'],

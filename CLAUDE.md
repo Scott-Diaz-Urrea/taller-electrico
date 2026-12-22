@@ -114,7 +114,7 @@ Probar en local: `python -m http.server 8773` en esta carpeta (los módulos ES n
 
 ## Circuitos en vivo, códigos con circuito, esperas y velocidad (2026-12-22, te-v61)
 Pedido del usuario: que el código del escáner diga qué revisar y dónde, interfaz más ágil, mensajes de espera y dibujos propios mucho mejores.
-- **Circuitos**: 26 tipos (`conocimiento/circuitos.js` + `circuitos-mas.js`). `conocimiento/simular.js` calcula voltajes por nodos, sin DOM; nunca muestra amperes calculados. `js/vivo.js` dibuja y maneja mandos, tester, "Buscar la falla" (elige la medición que más descarta) y "Simular falla". Usa `armar(..., { vivo: true })` de `js/diagrama.js`; el visor antiguo sigue en el editor y en `#/esquema`. Una pieza quemada no se ve por voltaje: la guía dice "revisa la pieza".
+- **Circuitos**: 31 tipos (`conocimiento/circuitos.js` + `circuitos-mas.js`). `conocimiento/simular.js` calcula voltajes por nodos, sin DOM; nunca muestra amperes calculados. `js/vivo.js` dibuja y maneja mandos, tester, "Buscar la falla" (elige la medición que más descarta) y "Simular falla". Usa `armar(..., { vivo: true })` de `js/diagrama.js`; el visor antiguo sigue en el editor y en `#/esquema`. Una pieza quemada no se ve por voltaje: la guía dice "revisa la pieza".
 - **Fusibles por auto**: `circuitos-armados.js` calza los circuitos nuevos por el nombre literal del manual (`POR_NOMBRE`, exclusiones en `OTRA_COSA`). 1.545 circuitos en 121 tablas. Si el manual no nombra el fusible, se dice; no se deduce.
 - **Códigos**: `circuitoDe(codigo)` da el circuito; `dondeRevisar` en app.js arma fusibles + circuito + búsqueda guiada (`#/c/<id>?cod=&auto=&t=&buscar=1`). Sensores y red CAN muestran los fusibles de `alimentacion_ecu`. Varios códigos se agrupan por circuito, primero voltaje y comunicación. Con varias versiones del auto hay que elegir una: no se supone.
 - **Esperas**: `js/avisos.js` (`cargando`, `esperar`, `aviso`). No usar `alert`. La espera aparece solo si demora más de 180 ms.
@@ -136,7 +136,7 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Seat:** `seat.es/datamanual-manual/<modelo>/<my>/es-es/`. **Fiat Europa:** `aftersales.fiat.com/eLumData/`.
 - **Agrupación:** las ediciones con la misma tabla van juntas; la etiqueta indica los años de esas ediciones y se usa la última. Las posiciones «no utilizado» no se cargan.
 - **Bloqueados (403, no saltarlo):** peugeot-peru.com, peugeot.co, peugeot.com.ar, opel.es, fordservicecontent.com, maxus.cl, honda.com.br.
-- **Sin fuente oficial todavía:** Hilux 2016+, Groove, Maxus T60, SsangYong, Nissan, Corsa de Chevrolet (Sail resuelto en te-v64).
+- **Sin fuente oficial todavía:** Hilux 2016+, Groove, SsangYong, Nissan, Corsa de Chevrolet (Sail resuelto en te-v64, Maxus T60 en te-v65).
 
 ## Chevrolet Sail y otros, Nissan y SsangYong revisados (2026-12-22, te-v64)
 
@@ -146,3 +146,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Generadores: `manuales/scripts/te64.py` (tablas) y `te64d.py` (integración, repetible).
 - **SsangYong/KGM:** el portal global (en.kg-mobility.com > Support > Owner's manual; lista en `/app/display/getGlobalDownloadCenterList.do`) tiene 60 ediciones 2014-2026 de Actyon Sports, Actyon, Korando, Korando C, Rexton, Rexton W, Rodius, Tivoli, XLV, Musso y Torres. Revisadas todas: ninguna trae tabla, mandan a la tapa. No repetir.
 - **Nissan:** Chile, Brasil, Argentina, Sudáfrica, Filipinas, Puerto Rico y Micra europeo mandan a la tapa. Solo el Magnite trae tabla (nissan.co.za) y nissan.cl no lo ofrece: no se cargó.
+
+## Maxus, Hilux y Groove revisados, y circuitos propios (2026-12-22, te-v65)
+- **Maxus:** T60 Max, T60 2027, Deliver 7 y Deliver 9 (2024), del importador oficial de Suiza (`maxusmotors.ch/images/bedienungsanleitungen/DE/`), en inglés, traducidos a mano. Posiciones y amperes comparados uno a uno con el PDF. Las siglas del fabricante se dejan como están. El mismo sitio tiene los eléctricos y el año modelo 2026 en alemán (no cargados).
+- **Hilux 2016+:** Toyota México (`toyota.mx`, página "Cuidamos tu auto", archivos en `/content/dam/tmex/pdf-manuals/manual-de-propietarios/`) publica la 2024, 2026 y 2027: mandan a la tapa, igual que Europa y Japón. También Avanza, Corolla, Corolla Cross, RAV4, Raize, Yaris, Prius, Hiace y 4Runner. No repetir: hace falta una foto de la tapa.
+- **Groove:** los manuales de Chevrolet México 2023, 2026 y 2027 dan solo la ubicación de las cajas.
+- **Circuitos nuevos:** precalentamiento, ventilador_interior, direccion_electrica, asiento_calefaccionado y luz_interior. En `POR_NOMBRE` una regla puede llevar un tercer dato: 30 = desde 30 A (potencia), -30 = menos de 30 A (mando); sin amperes en el manual, el fusible no se asigna.
+- **Recorrido:** `recorrido(c, estado)` de `simular.js` arma los pasos desde la misma simulación (primero el mando, luego la potencia); no hay textos por circuito. `cortosDe` da los cables que en corto queman un fusible y no entran en "Buscar falla", porque se miden igual que un fusible cortado. `mismoTramo` dice si entre dos puntos no debería haber caída.
+- **Tester:** la punta negra se puede mover (`st.negra`) y la lectura va junto a la punta roja. En el teléfono, Recorrido y Buscar falla acortan el dibujo para que los botones queden a la vista.
+- Un circuito nuevo necesita: su definición, su fila en `VIVO` (simular.js), `EN` y `CUAL` (piezas.js), icono y hojas en `app.js`, y si corresponde `POR_NOMBRE` y códigos.
+- Generadores: `manuales/scripts/te65.py` (tablas) y `te65d.py` (integración, repetible).

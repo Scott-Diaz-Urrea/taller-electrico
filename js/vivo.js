@@ -7,7 +7,7 @@ import { armar } from './diagrama.js';
 import { COMPONENTES } from '../conocimiento/componentes.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
 import { dibujoPieza } from './piezas.js';
-import { VIVO, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala } from '../conocimiento/simular.js';
+import { VIVO, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo } from '../conocimiento/simular.js';
 
 const MED = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 };
 const H = MED.H, NS = 'http://www.w3.org/2000/svg';
@@ -129,16 +129,20 @@ export function crearVivo(cont, c, op = {}) {
   const mod = armar([c], null, { vivo: true, medidas: MED }), { comps, cables, xBat, yBat, yBus } = mod;
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
   const FALLAS = fallasDe(c), PULSO = new Set(cfg.pulso || []);
-  const st = { e: estadoInicial(c.id), falla: null, punto: null, modo: 'medir', guia: null, voltios: false };
-  let sol = null;
+  const st = { e: estadoInicial(c.id), falla: null, punto: null, negra: null, poneNegra: false, modo: 'medir', guia: null, voltios: false, paso: 0 };
+  let sol = null, ruta = [], CORTOS = null, aMasa = new Set(); // aMasa: puntos unidos a la masa por cables y contactos cerrados
 
   // ---------- hoja ----------
   const x0 = -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : MED.SLOT + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
   const abajo = Math.max(...comps.map(k => k.y + H + 44)), W = derecha - x0, A = abajo - y0;
   const svg = el('svg', { viewBox: `${x0} ${y0} ${W} ${A}`, class: 'vivo-svg', role: 'group', 'aria-label': 'Circuito en vivo: ' + c.nombre });
   const capaC = el('g', {}, svg), capaK = el('g', {}, svg), capaV = el('g', { class: 'v-voltios' }, svg);
+  const puntaN = el('g', { class: 'v-punta negra', style: 'display:none' }, svg);
+  el('circle', { cx: 0, cy: 0, r: 12, class: 'anillo' }, puntaN); el('path', { d: 'M-3,-3 L-20,-20 l-9,-4 4,9 17,17 z', class: 'mango' }, puntaN); el('circle', { cx: 0, cy: 0, r: 4.500, class: 'pto' }, puntaN);
   const punta = el('g', { class: 'v-punta', style: 'display:none' }, svg);
   el('circle', { cx: 0, cy: 0, r: 15, class: 'anillo' }, punta); el('path', { d: 'M3,-3 L20,-20 l9,-4 -4,9 -17,17 z', class: 'mango' }, punta); el('circle', { cx: 0, cy: 0, r: 4.500, class: 'pto' }, punta);
+  const lec = el('g', { class: 'v-lec' }, punta); el('rect', { x: 0, y: -13, width: 58, height: 26, rx: 4 }, lec); const lecT = txt(lec, '', 29, 5.500, ''); // la lectura, junto a la punta
+  const lectura = (ref, v) => { lec.style.display = v === null ? 'none' : ''; if (v === null) return; lecT.textContent = num(v) + ' V'; const x = puntos[ref][0]; lec.setAttribute('transform', `translate(${x + 80 > derecha ? -76 : 18},14)`); };
 
   // barra de positivo
   const xs = cables.filter(w => w.f.de[0] === 'BAT' && w.pts.length > 2).map(w => w.pts[2][0]);
@@ -205,14 +209,15 @@ export function crearVivo(cont, c, op = {}) {
   cont.className = W > 780 ? 'vivo ancho' : 'vivo'; // un circuito largo ocupa toda la fila, con el tester debajo
   cont.innerHTML = `${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
     <div class="v-hoja"><div class="v-scroll"></div>
-      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
+      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : c.id === 'ventilador_interior' ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
       <div class="v-herr"><button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
-    <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['guia', 'Buscar la falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
+    <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['ruta', 'Recorrido'], ['guia', 'Buscar falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
   const sc = cont.querySelector('.v-scroll'), cuerpo = cont.querySelector('.v-cuerpo'); sc.append(svg);
 
   // ---------- pintar ----------
   function resolverYPintar() {
     sol = resolver(c, st.e, st.falla);
+    aMasa = new Set([bat + '.-']); for (let n = -1; n !== aMasa.size;) { n = aMasa.size; for (const [a, b, o] of sol.R) if (o <= .06 && aMasa.has(a) !== aMasa.has(b)) { aMasa.add(a); aMasa.add(b); } }
     const { V, I, activo } = sol, tono = {}; // tono: color de cada pin, el del cable que llega a él
     for (const h of hilos) {
       if (!h) continue;
@@ -220,12 +225,14 @@ export function crearVivo(cont, c, op = {}) {
       const v = corta ? V[x.desde] : Math.max(V[x.desde], V[x.hasta]), fluye = Math.abs(I[i]) > 0.02;
       const t = color(x.desde, v, V, h.w.f.masa || fluye || /masa/.test(x.desde + x.hasta));
       if (!corta) tono[x.desde] = tono[x.hasta] = t + (h.w.rol === 'mando' ? (fluye ? '' : ' fina') : fluye ? (h.w.rol === 'potencia' ? ' gruesa' : ' media') : '');
-      h.g.setAttribute('class', `v-hilo ${t}${fluye ? ' fluye' : ''}${corta ? ' cortado' : ''}${st.falla?.cable === i && st.falla.tipo === 'mala' ? ' malo' : ''}`);
+      h.g.setAttribute('class', `v-hilo ${t}${fluye ? ' fluye' : ''}${corta ? ' cortado' : ''}${st.falla?.cable === i && st.falla.tipo !== 'abierta' ? ' malo' : ''}`);
+      h.g.dataset.cx = i;
       h.fl.classList.toggle('inv', (I[i] < 0) !== h.inverso);
     }
     for (const [id, n] of Object.entries(nodos)) {
       const a = activo[id] || 0, k = n.k; if (!k) { n.g.classList.toggle('mal', st.falla?.tipo === 'descargada'); continue; }
-      n.g.classList.toggle('on', k.tipo === 'conmutador' ? !!a : a > 0.55); n.g.classList.toggle('debil', a > 0.08 && a <= 0.55); n.g.classList.toggle('mal', st.falla?.comp === id);
+      n.g.classList.toggle('on', k.tipo === 'conmutador' ? !!a : a > 0.55); n.g.classList.toggle('debil', a > 0.08 && a <= 0.55); n.g.classList.toggle('mal', st.falla?.comp === id || sol.quemados.has(id));
+      if (a > .08) n.g.style.setProperty('--vuelta', (.62 / Math.min(1, a) ** 1.6).toFixed(2) + 's'); // el motor gira según el voltaje que recibe
       k.selector?.(a);
       for (const [p, l] of k.patas || []) { const r = id + '.' + p; if (r in V) l.setAttribute('class', 'v-pata ' + (tono[r] || color(r, V[r], V, /masa/.test(p)))); }
     }
@@ -233,12 +240,22 @@ export function crearVivo(cont, c, op = {}) {
     svg.classList.toggle('con-voltios', st.voltios); cont.querySelector('[data-z="v"]').setAttribute('aria-pressed', st.voltios);
     cont.querySelectorAll('[data-ctl]').forEach(b => { const v = st.e[b.dataset.ctl]; if (b.dataset.v !== undefined) { b.classList.toggle('si', String(v) === b.dataset.v); b.setAttribute('aria-pressed', String(v) === b.dataset.v); } else b.setAttribute('aria-checked', !!v); });
     cont.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('si', b.dataset.modo === st.modo); b.setAttribute('aria-selected', b.dataset.modo === st.modo); });
-    const p = st.punto && puntos[st.punto]; punta.style.display = p ? '' : 'none'; if (p) punta.setAttribute('transform', `translate(${p})`);
+    const p = st.punto && puntos[st.punto]; punta.style.display = p ? '' : 'none'; if (p) { punta.setAttribute('transform', `translate(${p})`); lectura(st.punto, st.modo === 'guia' ? null : sol.V[st.punto] - (st.negra && st.modo === 'medir' ? sol.V[st.negra] : 0)); }
+    const q = st.negra && st.modo === 'medir' && puntos[st.negra]; puntaN.style.display = q ? '' : 'none'; if (q) puntaN.setAttribute('transform', `translate(${q})`);
+    svg.classList.toggle('en-ruta', st.modo === 'ruta'); cont.classList.toggle('pone-negra', st.poneNegra); cont.classList.toggle('corta', st.modo === 'ruta' || st.modo === 'guia');
+    if (st.modo === 'ruta') { ruta = recorrido(c, st.e); st.paso = Math.min(st.paso, Math.max(0, ruta.length - 1)); marcarRuta(); }
     panel();
+  }
+  // recorrido: lo ya contado de esta parte queda a la vista, el paso actual resalta y el resto se apaga
+  function marcarRuta() {
+    const act = ruta[st.paso], antes = act ? ruta.slice(0, st.paso + 1).filter(p => p.parte === act.parte) : [], cab = new Set(antes.flatMap(p => p.cables)), pz = new Set(antes.flatMap(p => p.comps));
+    for (const h of hilos) if (h) { const i = h.w.refs[0].k; h.g.classList.toggle('visto', cab.has(i)); h.g.classList.toggle('ahora', !!act?.cables.includes(i)); }
+    for (const [id, n] of Object.entries(nodos)) { n.g.classList.toggle('visto', pz.has(id) || id === bat); n.g.classList.toggle('ahora', !!act?.comps.includes(id)); }
+    const p = act && puntos[act.ref]; punta.style.display = p ? '' : 'none'; if (p) { punta.setAttribute('transform', `translate(${p})`); lectura(act.ref, sol.V[act.ref]); }
   }
   // color de un punto: 12 V, señal (menos de 7 V), masa o suelto. Sin voltaje es masa solo si está unido a ella.
   const color = (ref, v, V, masa) => v > (cfg.cincoV ? 6 : 7) ? 'pos' : v > 1 || (c.id === 'sonda_oxigeno' && v > .05 && /señal$/.test(ref) && !/masa/.test(ref)) ? 'sen' : masa || conMasa(ref, V) ? 'mas' : 'sin';
-  function conMasa(ref, V) { return c.conexiones.some(x => (x.desde === ref || x.hasta === ref) && /masa\.masa/.test(x.hasta)) || Math.abs(V[ref]) < 1 && c.componentes.some(k => ref.startsWith(k.id + '.') && ['modulo', 'computador', 'modulo_abs'].includes(k.tipo)); }
+  function conMasa(ref, V) { return aMasa.has(ref) && Math.abs(V[ref]) < 1 || c.conexiones.some(x => (x.desde === ref || x.hasta === ref) && /masa\.masa/.test(x.hasta)) || Math.abs(V[ref]) < 1 && c.componentes.some(k => ref.startsWith(k.id + '.') && ['modulo', 'computador', 'modulo_abs'].includes(k.tipo)); }
   const con = () => { const t = cfg.controles.map(k => k.pos ? k.pos.find(([v]) => String(v) === String(st.e[k.id]))?.[1] : `${k.txt}: ${st.e[k.id] ? 'sí' : 'no'}`); return t.length ? t.join(' · ') : ''; };
   const pantalla = (v, sub) => `<div class="v-tester"><b>${v}<small>V</small></b><span>${sub}</span></div>`;
   const NIV = () => { const [a, b] = escala(c), n = x => String(x).replace('.', ','); return [`Nada (menos de ${n(a)} V)`, `Bajo (${n(a)} a ${n(b)} V)`, `Bueno (más de ${n(b)} V)`]; };
@@ -246,6 +263,7 @@ export function crearVivo(cont, c, op = {}) {
   function consejo(f) {
     const k = c.componentes.find(x => x.id === f.comp);
     if (f.tipo === 'descargada') return 'Cárgala y pruébala antes de seguir: con la batería baja todas las mediciones engañan.';
+    if (f.tipo === 'corto') return 'No pongas otro fusible para probar. Saca el quemado y conecta una lámpara de prueba entre sus dos contactos: mientras haya corto, enciende. Desconecta piezas de a una y mueve el arnés; cuando se apaga, encontraste el tramo.';
     if (f.cable !== undefined) return /^Masa/.test(f.txt) ? 'Limpia y aprieta el punto de masa. Con el circuito funcionando, la caída a negativo de batería debe ser casi 0 V.' : 'Mide continuidad del cable con la batería desconectada y revisa conectores, empalmes y zonas donde el arnés roza o se dobla.';
     if (k?.tipo === 'fusible') return `${k.codigo ? `Es el ${/^\d|^N/.test(k.codigo) ? 'fusible ' : ''}${k.codigo}${k.amperes ? ` de ${k.amperes} A` : ''}${k.ubicacion ? ` (${k.ubicacion})` : ''}. ` : ''}Si se vuelve a cortar, hay un corto o un consumo que buscar: no pongas uno de más amperaje.`;
     if (k?.tipo === 'rele') return 'Cámbialo por otro igual de la misma caja para confirmar.';
@@ -254,18 +272,40 @@ export function crearVivo(cont, c, op = {}) {
   function panel() {
     if (st.modo === 'medir') {
       const r = st.punto, k = r && c.componentes.find(x => x.id === r.slice(0, r.indexOf('.'))), t = k && COMPONENTES.find(x => x.id === k.tipo);
-      cuerpo.innerHTML = (st.falla ? `<p class="v-paso">Falla simulada: ${esc(st.falla.txt)} <button type="button" class="enlace" data-quitar>Quitar</button></p>` : '') + (r ? `${pantalla(num(sol.V[r]), st.falla ? 'Con la falla simulada' : 'Lo que debería marcar')}
-          <p class="v-donde"><b>${esc(nombrePunto(c, r))}</b>Punta roja en ese punto y negra en el negativo de la batería.${con() ? ` <span>${esc(con())}</span>` : ''}</p>
+      cuerpo.innerHTML = (st.falla ? `<p class="v-paso">Falla simulada: ${esc(st.falla.txt)} <button type="button" class="enlace" data-quitar>Quitar</button></p>` : '') + (r ? `${pantalla(num(sol.V[r] - (st.negra ? sol.V[st.negra] : 0)), st.falla ? 'Con la falla simulada' : 'Lo que debería marcar')}
+          <p class="v-donde"><b>${esc(nombrePunto(c, r))}</b>Punta roja en ese punto y negra en ${st.negra ? `<strong>${esc(nombrePunto(c, st.negra))}</strong>` : 'el negativo de la batería'}.${con() ? ` <span>${esc(con())}</span>` : ''}</p>
+          ${st.negra ? `<p class="v-caida">${esc(caida(r))}</p>` : ''}
+          <p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
           ${dibujoPieza(c.id, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
           ${t ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">Mueve los mandos de arriba y mira por dónde pasa la corriente. El tester marca lo que debería haber en cada punto.</p>`);
+    } else if (st.modo === 'ruta') {
+      const p = ruta[st.paso], partes = [...new Set(ruta.map(x => x.parte))];
+      cuerpo.innerHTML = !p ? '<p class="v-donde"><b>Con los mandos así no pasa corriente</b>Enciende el circuito con los mandos de arriba para ver el recorrido.</p>'
+        : `<p class="v-paso">Paso ${st.paso + 1} de ${ruta.length}${partes.length > 1 ? ` · parte ${partes.indexOf(p.parte) + 1} de ${partes.length}` : ''}</p>
+          <p class="v-ruta"><b>${esc(p.parte)}</b>${esc(p.txt)}</p>
+          <p class="v-aqui">Aquí el tester marca <b>${num(sol.V[p.ref])} V</b></p>
+          <div class="v-nav"><button type="button" class="boton" data-paso="-1" ${st.paso ? '' : 'disabled'}>Anterior</button><button type="button" class="boton acento" data-paso="1">${st.paso < ruta.length - 1 ? 'Siguiente' : 'Ver de nuevo'}</button></div>`;
     } else if (st.modo === 'fallas') {
+      CORTOS ||= cortosDe(c);
       const f = st.falla, sano = f && resolver(c, st.e).V, dif = f ? Object.keys(puntos).filter(r => nivel(c, sano[r]) !== nivel(c, sol.V[r])).slice(0, 6) : [];
-      cuerpo.innerHTML = `<label class="campo">Falla que quieres ver<select data-falla><option value="">Ninguna: circuito bueno</option>${FALLAS.map(x => `<option value="${esc(x.id)}" ${f?.id === x.id ? 'selected' : ''}>${esc(x.txt)}</option>`).join('')}</select></label>
+      cuerpo.innerHTML = `<label class="campo">Falla que quieres ver<select data-falla><option value="">Ninguna: circuito bueno</option>${FALLAS.map(x => `<option value="${esc(x.id)}" ${f?.id === x.id ? 'selected' : ''}>${esc(x.txt)}</option>`).join('')}${CORTOS.length ? `<optgroup label="Cortocircuitos: queman el fusible">${CORTOS.map(x => `<option value="${esc(x.id)}" ${f?.id === x.id ? 'selected' : ''}>${esc(x.txt)}</option>`).join('')}</optgroup>` : ''}</select></label>
+        ${f?.tipo === 'corto' ? `<p class="v-real">${sol.quemados.size ? `Se quema: ${esc([...sol.quemados].map(id => { const k = nodos[id].k; return k.nombre + (k.codigo && k.reales?.length ? ` (${k.codigo})` : ''); }).join(', '))}` : 'Con los mandos así el corto no recibe corriente: el fusible aguanta. Se quema al encender el circuito.'}</p>` : ''}
         ${!f ? '<p class="v-donde">Elige una falla y el dibujo se comporta como el auto con esa falla.</p>' : dif.length ? `<table class="tabla v-comp-t"><tr><th>Dónde medir</th><th>Bueno</th><th>Con falla</th></tr>${dif.map(r => `<tr><td>${linkPunto(r)}</td><td>${num(sano[r])} V</td><td><b>${num(sol.V[r])} V</b></td></tr>`).join('')}</table><p class="fuente">${esc(consejo(f))}</p>`
           : `<p class="v-donde">Con los mandos así, esta falla no cambia ningún voltaje: ${f.comp ? 'llegan bien el positivo y la masa, y la pieza no trabaja.' : 'prueba moviendo los mandos.'}</p><p class="fuente">${esc(consejo(f))}</p>`}`;
     } else guia();
+  }
+  // qué significa lo que marca el tester entre dos puntos que no son la masa de la batería
+  function caida(r) {
+    const signo = sol.V[r] - sol.V[st.negra] < -.05 ? 'Marca negativo porque la punta negra está en el lado con más voltaje. ' : '';
+    return signo + explica(r);
+  }
+  function explica(r) {
+    const d = Math.abs(sol.V[r] - sol.V[st.negra]), pasa = c.conexiones.some((x, i) => [x.desde, x.hasta].some(q => q === r || q === st.negra) && Math.abs(sol.I[i]) > .3);
+    if (r === st.negra) return 'Las dos puntas están en el mismo punto.';
+    if (mismoTramo(c, st.e, r, st.negra)) return !pasa ? 'Sin corriente no hay caída que medir: para probar un cable, un contacto o una masa el circuito tiene que estar trabajando.' : d <= .2 ? 'Bien: entre estos dos puntos casi no se pierde voltaje. Hasta 0,2 V es aceptable.' : `Se pierden ${num(d)} V en un tramo que no debería perder más de 0,2 V: hay un corte o una conexión sulfatada entre las dos puntas.`;
+    return r.slice(0, r.indexOf('.')) === st.negra.slice(0, st.negra.indexOf('.')) ? 'Es el voltaje que recibe la pieza entre sus dos contactos.' : 'Entre las dos puntas hay una pieza que consume o un contacto abierto: por eso aparece voltaje.';
   }
   // ---------- buscar la falla ----------
   function guia() {
@@ -275,7 +315,7 @@ export function crearVivo(cont, c, op = {}) {
     const hechas = G.m.length ? `<ol class="v-hechas">${G.m.map(m => `<li>${esc(nombrePunto(c, m.ref))}: <b>${esc(NIV()[m.nivel].split(' (')[0].toLowerCase())}</b></li>`).join('')}</ol>` : '';
     const pie = `<div class="diag-pie">${G.m.length ? '<button type="button" class="enlace" data-g="atras">Corregir la última</button>' : ''}<button type="button" class="enlace" data-g="empezar">Empezar de nuevo</button></div>`;
     if (sig) {
-      if (st.punto !== sig.ref) { st.punto = sig.ref; const p = puntos[sig.ref]; punta.style.display = ''; punta.setAttribute('transform', `translate(${p})`); centrar(sig.ref); }
+      if (st.punto !== sig.ref) { st.punto = sig.ref; const p = puntos[sig.ref]; punta.style.display = ''; punta.setAttribute('transform', `translate(${p})`); lectura(sig.ref, null); centrar(sig.ref); }
       const bueno = nivel(c, sig.sano);
       cuerpo.innerHTML = `<p class="v-paso">Medición ${G.m.length + 1} · quedan ${quedan.length} causas posibles</p><p class="v-donde"><b>${esc(nombrePunto(c, sig.ref))}</b>Punta roja ahí y negra en el negativo de la batería.${con() ? ` <span>Con: ${esc(con())}</span>` : ''}</p>
         <p class="v-pide">¿Qué marca el tester?</p><div class="v-resp">${NIV().map((t, i) => { const [a, b] = t.split(' ('); return `<button type="button" data-nivel="${i}"><b>${a}</b><small>${b.replace(')', '')}${i === bueno ? '. Es lo normal' : ''}</small></button>`; }).reverse().join('')}</div>${hechas}${pie}`;
@@ -296,24 +336,29 @@ export function crearVivo(cont, c, op = {}) {
   cont.addEventListener('click', ev => {
     const q = s => ev.target.closest(s); let b;
     if ((b = q('[data-ctl]'))) { const k = cfg.controles.find(x => x.id === b.dataset.ctl); st.e = { ...st.e, [k.id]: k.pos ? k.pos.find(([v]) => String(v) === b.dataset.v)[0] : st.e[k.id] ? 0 : 1 }; if (st.guia) st.guia.sig = undefined; resolverYPintar(); }
-    else if ((b = q('[data-modo]'))) { st.modo = b.dataset.modo; if (st.modo !== 'fallas' && st.falla) st.falla = null; resolverYPintar(); }
+    else if ((b = q('[data-modo]'))) { st.modo = b.dataset.modo; st.poneNegra = false; if (st.modo === 'ruta') { st.paso = 0; st.punto = null; } if (st.modo !== 'fallas' && st.falla) st.falla = null; resolverYPintar(); if (st.modo === 'ruta') { encuadrar(); if (ruta[0]) centrar(ruta[0].ref); } }
+    else if ((b = q('[data-paso]'))) { st.paso = +b.dataset.paso > 0 && st.paso >= ruta.length - 1 ? 0 : st.paso + +b.dataset.paso; resolverYPintar(); encuadrar(); if (ruta[st.paso]) centrar(ruta[st.paso].ref); cuerpo.querySelector(`[data-paso="${b.dataset.paso}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
+    else if ((b = q('[data-negra]'))) { st.poneNegra = b.dataset.negra === 'si'; if (b.dataset.negra === 'bat') st.negra = null; resolverYPintar(); if (st.poneNegra) hoja(); }
     else if ((b = q('[data-z]'))) { const z = b.dataset.z; if (z === 'v') { st.voltios = !st.voltios; resolverYPintar(); } else if (z === 't') { cont.classList.toggle('total'); ajustar(); } else escalar(esc1 * (z === '+' ? 1.3 : 1 / 1.3)); }
     else if ((b = q('[data-ir]'))) { st.punto = b.dataset.ir; resolverYPintar(); centrar(st.punto); }
-    else if ((b = q('[data-g]'))) { if (b.dataset.g === 'empezar') { st.guia = { m: [] }; st.falla = null; } else { st.guia.m.pop(); st.guia.sig = undefined; } st.punto = null; resolverYPintar(); }
+    else if ((b = q('[data-g]'))) { if (b.dataset.g === 'empezar') { st.guia = { m: [] }; st.falla = null; st.negra = null; } else { st.guia.m.pop(); st.guia.sig = undefined; } st.punto = null; resolverYPintar(); encuadrar(); }
     else if ((b = q('[data-nivel]'))) { st.guia.m.push({ ref: st.guia.sig.ref, estado: st.e, nivel: +b.dataset.nivel }); st.guia.sig = undefined; resolverYPintar(); }
     else if ((b = q('[data-ver-falla]'))) { st.falla = FALLAS.find(f => f.id === b.dataset.verFalla); st.modo = 'fallas'; st.punto = null; resolverYPintar(); hoja(); }
     else if (q('[data-quitar]')) { st.falla = null; resolverYPintar(); }
     else if (q('.vivo-svg')) tocar(ev);
   });
-  cont.addEventListener('change', ev => { if (!ev.target.matches('[data-falla]')) return; st.falla = FALLAS.find(f => f.id === ev.target.value) || null; st.punto = null; resolverYPintar(); });
+  cont.addEventListener('change', ev => { if (!ev.target.matches('[data-falla]')) return; st.falla = [...FALLAS, ...(CORTOS || [])].find(f => f.id === ev.target.value) || null; st.punto = null; resolverYPintar(); });
   function tocar(ev) {
     const m = svg.getScreenCTM(), x = (ev.clientX - m.e) / m.a, y = (ev.clientY - m.f) / m.d, k = ev.target.closest('.v-comp'), w = ev.target.closest('.v-hilo');
     if (!k && !w) return;
     const refs = k ? Object.keys(puntos).filter(r => r.startsWith(k.dataset.comp + '.')) : [w.dataset.ref];
     // el pin más cercano a donde se tocó
     const ref = refs.map(r => [r, Math.hypot(puntos[r]?.[0] - x, puntos[r]?.[1] - y)]).sort((a, b) => a[1] - b[1])[0]?.[0];
-    if (ref) poner(ref, 'medir');
+    if (!ref) return;
+    if (st.poneNegra) { st.negra = ref; st.poneNegra = false; resolverYPintar(); } else poner(ref, 'medir');
   }
+  // en el teléfono, el dibujo queda justo bajo la cabecera y los botones a la vista
+  const encuadrar = () => { if (innerWidth < 1000 && !cont.classList.contains('total')) scrollTo({ top: cont.querySelector('.v-hoja').getBoundingClientRect().top + scrollY - 64 }); };
   const hoja = () => { const r = cont.querySelector('.v-hoja').getBoundingClientRect(); if (r.top < 60 || r.top > innerHeight * .6) cont.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   svg.addEventListener('keydown', ev => { const k = ev.target.closest?.('.v-comp'); if (k && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); poner(Object.keys(puntos).find(r => r.startsWith(k.dataset.comp + '.')), 'medir'); } });
   cont.addEventListener('keydown', ev => { if (ev.key === 'Escape' && cont.classList.contains('total')) { cont.classList.remove('total'); ajustar(); } });

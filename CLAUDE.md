@@ -136,4 +136,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Seat:** `seat.es/datamanual-manual/<modelo>/<my>/es-es/`. **Fiat Europa:** `aftersales.fiat.com/eLumData/`.
 - **Agrupación:** las ediciones con la misma tabla van juntas; la etiqueta indica los años de esas ediciones y se usa la última. Las posiciones «no utilizado» no se cargan.
 - **Bloqueados (403, no saltarlo):** peugeot-peru.com, peugeot.co, peugeot.com.ar, opel.es, fordservicecontent.com, maxus.cl, honda.com.br.
-- **Sin fuente oficial todavía:** Hilux 2016+, Sail, Groove, Maxus T60, SsangYong, Nissan, Corsa de Chevrolet.
+- **Sin fuente oficial todavía:** Hilux 2016+, Groove, Maxus T60, SsangYong, Nissan, Corsa de Chevrolet (Sail resuelto en te-v64).
+
+## Chevrolet Sail y otros, Nissan y SsangYong revisados (2026-12-22, te-v64)
+
+- **Chevrolet Chile guarda manuales que ninguna página enlaza:** `chevrolet.cl/content/dam/.../fichas-tecnicas/manuales/pdf/manual-<modelo>.pdf` (sail, n400, onix, spin, tracker, trailblazer, traverse, tahoe, colorado, captiva). El Sail 2020 trae esquema y circuitos sin amperes; el Sail 2024 (`sail/dic/manual-sail.pdf`) y el Captiva mandan a la tapa.
+- **Sail primera versión (id chevrolet-sail-2014) y Aveo T250:** manuales que Chevrolet Ecuador retiró de su sitio; copia del archivo oficial en web.archive.org. La tabla del Sail es una imagen: se transcribió a mano, igual que la N400 2022.
+- El Aveo 2018-2023 de Chevrolet México es el mismo auto que el Sail 3 y su tabla coincide (sirvió para comparar; no se cargó).
+- Generadores: `manuales/scripts/te64.py` (tablas) y `te64d.py` (integración, repetible).
+- **SsangYong/KGM:** el portal global (en.kg-mobility.com > Support > Owner's manual; lista en `/app/display/getGlobalDownloadCenterList.do`) tiene 60 ediciones 2014-2026 de Actyon Sports, Actyon, Korando, Korando C, Rexton, Rexton W, Rodius, Tivoli, XLV, Musso y Torres. Revisadas todas: ninguna trae tabla, mandan a la tapa. No repetir.
+- **Nissan:** Chile, Brasil, Argentina, Sudáfrica, Filipinas, Puerto Rico y Micra europeo mandan a la tapa. Solo el Magnite trae tabla (nissan.co.za) y nissan.cl no lo ofrece: no se cargó.

@@ -309,6 +309,22 @@ const TABLAS = {
   'fiat-punto-2017': ['Fiat', 'Punto', 'Punto (2017) · manual de Fiat Europa'],
   'fiat-tipo-2018': ['Fiat', 'Tipo', 'Tipo (2018) · manual de Fiat Europa'],
   // --- fin te-v63
+  // --- te-v64
+  'chevrolet-sail-2020': ['Chevrolet', 'Sail', 'Sail (edición 2020) · manual de Chevrolet Chile'],
+  'chevrolet-sail-2014': ['Chevrolet', 'Sail', 'Sail (primera versión) · manual de Chevrolet Ecuador'],
+  'chevrolet-n400-2022': ['Chevrolet', 'N300 / N400 Max', 'N400 Move / Max (2022) · manual de Chevrolet Chile'],
+  'chevrolet-aveo-t250': ['Chevrolet', 'Aveo', 'Aveo (T250) · manual de Chevrolet Ecuador'],
+  'chevrolet-trailblazer-2023': ['Chevrolet', 'Trailblazer', 'Trailblazer (2023) · manual de Chevrolet Chile'],
+  'chevrolet-trailblazer-2025': ['Chevrolet', 'Trailblazer', 'Trailblazer (2024-2025) · manual de Chevrolet Ecuador'],
+  'chevrolet-colorado-2023': ['Chevrolet', 'D-Max / Colorado', 'Colorado (2023) · manual de Chevrolet Chile'],
+  'chevrolet-onix-2022': ['Chevrolet', 'Onix', 'Onix (2022) · manual de Chevrolet Chile'],
+  'chevrolet-tracker-2023': ['Chevrolet', 'Tracker', 'Tracker (2023) · manual de Chevrolet Chile'],
+  'chevrolet-spin-2023': ['Chevrolet', 'Spin', 'Spin (2023) · manual de Chevrolet Chile'],
+  'chevrolet-trailblazer-2026': ['Chevrolet', 'Trailblazer', 'Trailblazer (2026) · manual de Chevrolet Ecuador'],
+  'chevrolet-traverse-2022': ['Chevrolet', 'Traverse', 'Traverse (2022) · manual de Chevrolet Chile'],
+  'chevrolet-tahoe-2022': ['Chevrolet', 'Tahoe', 'Tahoe (2022) · manual de Chevrolet Chile'],
+  'chevrolet-silverado-2024': ['Chevrolet', 'Silverado', 'Silverado 1500 (2024-2026) · manual de Chevrolet Ecuador'],
+  // --- fin te-v64
 };
 
 const num = v => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? undefined : Number(v);

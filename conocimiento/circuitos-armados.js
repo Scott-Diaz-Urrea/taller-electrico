@@ -296,6 +296,22 @@ const A = {
   'fiat-punto-2017': { bocina: { fus: '0:F10' }, faros: { fusb: ['0:F14', '1:01', '1:08'], fusa: '0:F14' }, alzavidrios: { fus: ['1:07', '1:14', '2:10', '2:11'] }, bomba_combustible: { fusp: '0:F21' }, aire_acondicionado: { fusp: '0:F19' }, retroceso: { fus: '1:10' } },
   'fiat-tipo-2018': { alzavidrios: { fus: ['0:F33', '0:F34', '0:F47', '0:F48'] } },
   // --- fin te-v63
+  // --- te-v64
+  'chevrolet-sail-2020': { luces_freno: { fus: '1:F15' }, partida: { fus: '0:EF8' }, electroventilador: { fusp: ['0:EF1', '0:EF7'] }, bocina: { fus: '0:F9' }, faros: { fusb: ['0:F7', '0:F27'], fusa: '0:F23' }, alzavidrios: { fus: '1:EF1' }, bomba_combustible: { fusp: ['0:F6', '0:F15'] }, aire_acondicionado: { fusp: '0:F22' } },
+  'chevrolet-sail-2014': { luces_freno: { fus: '0:F12' }, partida: { fus: '1:JEF6' }, electroventilador: { fusp: '1:JEF3' }, bocina: { fus: '1:EF3' }, faros: { fusb: ['1:EF25', '1:EF27'], fusa: ['1:EF26', '1:EF28'] }, alzavidrios: { fus: '1:JEF1' }, bomba_combustible: { fusp: '1:EF2' }, aire_acondicionado: { fusp: '1:EF6' }, inyectores: { fus: '1:EF16' } },
+  'chevrolet-n400-2022': { luces_freno: { fus: '0:F6' }, partida: { fus: '0:F16' }, electroventilador: { fusp: ['1:F103', '1:F104'] }, bocina: { fus: '1:F216' }, faros: { fusb: ['1:F209', '1:F210'], fusa: '1:F215' }, alzavidrios: { fus: '0:F9' }, bomba_combustible: { fusp: '1:F201' }, aire_acondicionado: { fusp: '1:F203' }, retroceso: { fus: '1:F206' } },
+  'chevrolet-aveo-t250': { luces_freno: { fus: '0:STOP LAMP' }, partida: { fus: '1:14' }, electroventilador: { fusp: ['1:21', '1:22'] }, bocina: { fus: '0:HORN' }, faros: { fusb: ['1:17', '1:18'], fusa: '1:20' }, alzavidrios: { fus: ['1:25', '1:24'] }, bomba_combustible: { fusp: '1:26' }, intermitentes: { fus: '0:T/SIG' }, aire_acondicionado: { fusp: '1:23' }, retroceso: { fus: '0:B/UP LAMP' } },
+  'chevrolet-trailblazer-2023': { partida: { fus: '0:SB05' }, bocina: { fus: '0:30' }, faros: { fusa: ['0:7', '0:8'] }, alzavidrios: { fus: ['1:17', '1:19'] }, bomba_combustible: { fusp: '0:19' }, aire_acondicionado: { fusp: '0:1' } },
+  'chevrolet-trailblazer-2025': { partida: { fus: '0:SB05' }, bocina: { fus: '0:30' }, faros: { fusa: ['0:7', '0:8'] }, alzavidrios: { fus: ['1:17', '1:19'] }, bomba_combustible: { fusp: '0:19' }, aire_acondicionado: { fusp: '0:1' } },
+  'chevrolet-trailblazer-2026': { partida: { fus: '0:SB05' }, bocina: { fus: '0:30' }, faros: { fusa: ['0:7', '0:8'] }, alzavidrios: { fus: ['1:17', '1:19'] }, bomba_combustible: { fusp: '0:19' }, aire_acondicionado: { fusp: '0:1' } },
+  'chevrolet-colorado-2023': { partida: { fus: '0:SB05' }, bocina: { fus: '0:30' }, faros: { fusa: ['0:7', '0:8'] }, alzavidrios: { fus: ['1:17', '1:19'] }, bomba_combustible: { fusp: '0:19' }, aire_acondicionado: { fusp: '0:1' } },
+  'chevrolet-onix-2022': { partida: { fus: '0:F54' }, electroventilador: { fusp: ['0:F51', '0:F53', '0:F40'], fusm: '0:F48' }, bomba_combustible: { fusp: '0:F24' }, aire_acondicionado: { fusp: '0:F50' }, inyectores: { fus: '0:F46' } },
+  'chevrolet-tracker-2023': { partida: { fus: '0:F54' }, electroventilador: { fusp: ['0:F51', '0:F53', '0:F40'], fusm: '0:F48' }, bomba_combustible: { fusp: '0:F24' }, aire_acondicionado: { fusp: '0:F50' } },
+  'chevrolet-spin-2023': { partida: { fus: '2:F1' }, electroventilador: { fusp: ['1:8', '1:9'], fusm: '0:21' }, bocina: { fus: '0:34' }, faros: { fusb: ['2:F7', '2:F8'], fusa: ['0:31', '0:32'] }, alzavidrios: { fus: ['2:F3', '2:F13'] }, bomba_combustible: { fusp: '0:19' }, aire_acondicionado: { fusp: '0:35' }, inyectores: { fus: '0:30' } },
+  'chevrolet-traverse-2022': { partida: { fus: ['0:F2', '0:F13'] }, bocina: { fus: '0:F34' }, faros: { fusb: ['0:F32', '0:F37'] }, alzavidrios: { fus: ['2:F9', '2:F7'] }, aire_acondicionado: { fusp: '0:F55' } },
+  'chevrolet-tahoe-2022': { partida: { fus: '0:58' }, electroventilador: { fusp: ['0:66', '0:71', '0:72'] }, bocina: { fus: '0:27' }, faros: { fusb: ['0:28', '0:29'], fusa: ['0:28', '0:29'] }, aire_acondicionado: { fusp: '0:50' }, inyectores: { fus: ['0:87', '0:90'] } },
+  'chevrolet-silverado-2024': { partida: { fus: '0:58' }, electroventilador: { fusp: ['0:66', '0:71', '0:72'] }, bocina: { fus: '0:27' }, faros: { fusb: ['0:3', '0:4'], fusa: ['0:3', '0:4'] }, aire_acondicionado: { fusp: '0:50' }, inyectores: { fus: ['0:87', '0:90'] } },
+  // --- fin te-v64
 };
 const K10 = { luces_freno: { fus: '0:19' }, partida: { fus: '0:12' }, carga: { fp: '0:1' }, electroventilador: { fusp: '0:13' }, bocina: { fus: '0:21' }, alzavidrios: { fus: '1:21' }, intermitentes: { fus: '1:16' }, aire_acondicionado: { fusp: '0:8' }, retroceso: { fus: '1:6' }, inyectores: { fus: '0:9' } };
 A['suzuki-alto-k10-in'] = K10; A['suzuki-spresso-in'] = K10; // misma caja, con los mismos números (revisado en ambos manuales)
@@ -368,6 +384,19 @@ const NOTAS = {
   'renault-koleos-2025/luces_freno': 'Este fusible alimenta el interruptor del pedal.',
   'renault-koleos-2025/partida': 'Versión a bencina. En la híbrida el manual no indica fusible de partida.',
   'renault-koleos-2025/aire_acondicionado': 'Versión híbrida, con compresor eléctrico: el fusible alimenta su control, no un embrague.',
+  'chevrolet-sail-2020/electroventilador': 'Un fusible por velocidad: EF1 baja y EF7 alta. En el dibujo aparecen juntos.', // te-v64
+  'chevrolet-sail-2020/bomba_combustible': 'El manual nombra dos fusibles para la bomba de combustible, F6 y F15, y no explica la diferencia. Revisar ambos.', // te-v64
+  'chevrolet-sail-2020/faros': 'F7 baja izquierda, F27 baja derecha y F23 luces altas. El manual indica además el F20 como luz baja.', // te-v64
+  'chevrolet-sail-2014/partida': 'JEF6 (IGN2/START): lo comparten la partida y el encendido 2.', // te-v64
+  'chevrolet-n400-2022/electroventilador': 'Un fusible por velocidad: F103 baja y F104 alta. En el dibujo aparecen juntos.', // te-v64
+  'chevrolet-aveo-t250/electroventilador': 'Un fusible por velocidad: 22 baja y 21 alta. En el dibujo aparecen juntos.', // te-v64
+  'chevrolet-aveo-t250/partida': 'Fusible 14, compartido con el encendido 2.', // te-v64
+  'chevrolet-onix-2022/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.', // te-v64
+  'chevrolet-tracker-2023/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.', // te-v64
+  'chevrolet-onix-2022/inyectores': 'Fusible compartido con las bobinas de encendido.', // te-v64
+  'chevrolet-tahoe-2022/faros': 'Un fusible por faro. El manual no separa luz baja y alta.', // te-v64
+  'chevrolet-silverado-2024/faros': 'Un fusible por faro. El manual no separa luz baja y alta.', // te-v64
+  'chevrolet-traverse-2022/alzavidrios': 'F9 es de la ventana izquierda y F7 de la derecha, en la caja del compartimiento trasero.', // te-v64
   'chevrolet-onix-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-onix-2026/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',
   'chevrolet-montana-2025/electroventilador': 'Un fusible por velocidad: F51 baja, F53 media y F40 alta. En el dibujo aparecen juntos.',

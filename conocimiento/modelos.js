@@ -30,7 +30,7 @@ const no = (nota = 'No se encontró en sitios oficiales.') => ({ estado: 'no_hal
 
 export const MODELOS_TOP = [
   // ---- Pasajeros ----
-  M('Chevrolet', 'Sail', 'pasajeros', [2019, 2021, 2024, 2025], no('chevrolet.cl solo publica la hoja de rescate del Sail. El manual está en el Centro de Propietarios (mi.chevrolet.cl > Manuales de Propietario), que pide crear una cuenta gratuita: lo tiene que hacer el taller.')),
+  M('Chevrolet', 'Sail', 'pasajeros', [2019, 2021, 2024, 2025], { estado: 'chile', url: 'https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/fichas-tecnicas/manuales/pdf/manual-sail.pdf', nota: 'Manual de Chevrolet Chile, Sail 2020, con esquema y circuitos de las dos cajas, sin amperes. El manual 2024 (fichas-tecnicas/manuales/pdf/sail/dic/manual-sail.pdf) manda a la tapa.' }),
   M('Kia', 'Morning', 'pasajeros', [2019, 2021, 2024, 2025], { estado: 'chile', url: 'https://ownersmanual.kia.com/manual/Picanto?langCode=es_ES&countryCode=B07', nota: 'Portal de Kia con Chile como país (aparece como Picanto). Generaciones: TA hasta ~2016, JA desde ~2017. Manual en versión web; la tabla de fusibles usa íconos.' }),
   M('Hyundai', 'Accent / Verna', 'pasajeros', [2019, 2021, 2024, 2025], { estado: 'otro_idioma', url: 'https://ownersmanual.hyundai.com/full_pdf/BN7i/2024/en_GN', nota: 'Para el All New Accent (desde 2024): manual oficial del Verna BN7i en inglés, la misma generación (medidas y motor 1.497 cc iguales a la ficha de hyundai.cl). Para generaciones anteriores del Accent no hay manual en línea: ni en el portal de Hyundai (solo el RB en coreano) ni en hyundai.cl, que publica solo fichas técnicas (revisado 2026-12-14).' }),
   M('Suzuki', 'Baleno', 'pasajeros', [2019, 2021, 2024, 2025], { estado: 'otro_idioma', url: 'https://marutisuzuki.scene7.com/is/content/maruti/For%20MSIL%20website_Baleno_99011M55T12-74Wpdf', nota: 'Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado.' }),
@@ -83,6 +83,13 @@ export const MODELOS_TOP = [
   M('Hyundai', 'Porter', 'comercial', [2019, 2021, 2024, 2025], { estado: 'oficial', url: 'https://ownersmanual.hyundai.com/full_pdf/HR/2023/es_GN', nota: 'Portal global de Hyundai (código HR), en español. Ediciones 2010, 2012, 2017 y 2020 a 2023.' }),
   M('Kia', 'Frontier', 'comercial', [2019, 2024, 2025], { estado: 'oficial', url: 'https://ownersmanual.kia.com/full_pdf/PU/2022/es_ES', nota: 'Portal global de Kia (código PU), en español. Trae tabla de amperajes.' }),
   M('Chevrolet', 'N300 / N400 Max', 'comercial', [2019, 2021, 2024, 2025], { estado: 'oficial', url: 'https://chevrolet.com.gt/wp-content/uploads/2025/04/25_CHEV_N400.pdf', nota: 'Oficial de Chevrolet Guatemala, N400 2025 (español).' }),
+  // --- te-v64
+  M('Chevrolet', 'Aveo', 'pasajeros', [], { estado: 'oficial', url: 'https://www.chevrolet.com.ec/content/dam/Chevrolet/lat-am/Ecuador/nscwebsite/es/Home/Owners/Vehicle%20Manuals/02_PDF/MANUAL%20AVEO%20T-250%20ADVANCE.pdf', nota: 'Oficial de Chevrolet Ecuador, en español.' }),
+  M('Chevrolet', 'Trailblazer', 'suv', [], { estado: 'chile', url: 'https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/fichas-tecnicas/manuales/pdf/manual-trailblazer.pdf', nota: 'Oficial de Chevrolet Chile, en español.' }),
+  M('Chevrolet', 'Traverse', 'suv', [], { estado: 'chile', url: 'https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/fichas-tecnicas/manuales/pdf/manual-traverse.pdf', nota: 'Oficial de Chevrolet Chile, en español.' }),
+  M('Chevrolet', 'Tahoe', 'suv', [], { estado: 'chile', url: 'https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/fichas-tecnicas/manuales/pdf/manual-tahoe.pdf', nota: 'Oficial de Chevrolet Chile, en español.' }),
+  M('Chevrolet', 'Silverado', 'camioneta', [], { estado: 'oficial', url: 'https://www.chevrolet.com.ec/content/dam/chevrolet/south-america/ecuador/espanol/index/manuales/camionetas/silverado/manual-propietario-silverado-2026.pdf', nota: 'Oficial de Chevrolet Ecuador, en español.' }),
+  // --- fin te-v64
 ].map(m => ({ ...m, nivel: 'referencia', fuente: ANAC, confianza: 'alta' }));
 // Fuera de los 50 del ranking: se agregan porque su manual oficial trae tabla de fusibles (sin años de ranking)
 MODELOS_TOP.push(...[

@@ -1,11 +1,11 @@
 // Service worker de Taller Eléctrico: la app abre siempre desde la copia guardada en el equipo, completa y
 // de una sola versión, sin esperar a la red. Una versión nueva se baja entera aparte y espera a que
 // js/app.js la active (al abrir, o cuando el mecánico toca "Actualizar"): nunca se mezclan dos versiones.
-const VERSION = 'te-v69';
+const VERSION = 'te-v70';
 const LETRAS = 'te-letras'; // aparte, para no perderlas en cada versión
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js',
-  'conocimiento/formato.js', 'conocimiento/modelos.js', 'conocimiento/circuitos.js', 'conocimiento/circuitos-armados.js', 'conocimiento/circuitos-mas.js', 'conocimiento/simular.js', 'js/vivo.js', 'js/piezas.js', 'js/avisos.js',
+  'conocimiento/formato.js', 'conocimiento/modelos.js', 'conocimiento/modelos-mas.js', 'conocimiento/circuitos.js', 'conocimiento/circuitos-armados.js', 'conocimiento/circuitos-mas.js', 'conocimiento/simular.js', 'js/vivo.js', 'js/piezas.js', 'js/avisos.js',
   'conocimiento/componentes.js', 'conocimiento/mediciones.js', 'conocimiento/normas.js', 'js/diagrama.js', 'js/escaner.js', 'conocimiento/vin.js', 'js/nhtsa.js', 'conocimiento/vin-confirmados.js', 'js/levantados.js', 'js/editor.js', 'js/electrico.js', 'js/asistente.js', 'js/distribucion.js', 'js/diagramas.js', 'js/subir.js', 'js/hoja.js', 'js/imprimir.js', 'js/leer-foto.js', 'conocimiento/ficha.js', 'conocimiento/vin-modelos.js',
   'icons/icon-192.png', 'icons/logo.png', 'datos/fusibles.json', 'datos/obd2.json', 'datos/catalogo.json', 'datos/modelos-chile.json', 'conocimiento/codigos.js', 'conocimiento/fichas.js', 'js/clientes.js', 'js/clientes-vista.js', 'js/nube.js', 'js/foto-codigos.js', 'js/nube-config.js', 'js/cuenta-vista.js', 'js/patentes.js', 'vendor/firebase/firebase.js', 'conocimiento/alias-modelos.js', 'js/colores.js', 'js/visor-pdf.js', 'js/pdf-geometria.js', 'js/pdf-interactivo.js', 'js/revision-cables.js', 'js/mediciones-taller.js', 'js/conexiones-vista.js', 'js/ingles-taller.js', 'js/carpeta.js',
 ];

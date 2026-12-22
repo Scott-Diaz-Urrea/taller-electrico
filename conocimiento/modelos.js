@@ -18,11 +18,13 @@
 //                   fotografiar el manual impreso del auto
 // `manual` solo cita sitios oficiales de las marcas. Copias en sitios de terceros (Scribd,
 // ManualsLib, Opinautos…) no se citan aquí. Excepción pedida por el dueño (2026-12-22, uso interno): las tablas de
-// fusibles de los 11 modelos sin tabla oficial salen de copias de terceros (`fuente.tercero`).
+// fusibles de los modelos sin tabla de la marca salen de copias de terceros (`fuente.tercero`), y los modelos
+// de conocimiento/modelos-mas.js solo tienen esas.
 // La búsqueda fue por marca y modelo, no por año: el manual de otro país o año sirve de
 // guía, pero la caja de fusibles se confirma con la tapa de la caja o el manual del auto.
 
 import { FUENTES } from './formato.js';
+import { MODELOS_MAS } from './modelos-mas.js';
 
 const ANAC = 'Informes de Mercado Automotor ANAC A.G., diciembre 2019, 2021, 2024 y 2025 (anac.cl)';
 
@@ -239,6 +241,9 @@ MODELOS_TOP.push(...[
   M('Fiat', 'Tipo', 'pasajeros', [], { estado: 'otro_idioma', url: 'https://aftersales.fiat.com/eLumData/EN/00/357_TIPO5P/00_357_TIPO5P_603.91.675_EN_01_06.18_L_LG/00_357_TIPO5P_603.91.675_EN_01_06.18_L_LG.pdf', nota: 'Oficial de Fiat, en inglés.' }),
   // --- fin te-v63
 ].map(m => ({ ...m, nivel: 'referencia', fuente: 'Manual del propietario de la marca', confianza: 'alta' })));
+
+// Los demás modelos que circulan en Chile y tienen tabla de fusibles, sin manual de la marca.
+MODELOS_TOP.push(...Object.entries(MODELOS_MAS).flatMap(([marca, ms]) => ms.map(modelo => ({ ...M(marca, modelo, 'chile', [], no()), nivel: 'referencia', fuente: 'Tabla de fusibles', confianza: 'media' }))));
 
 export const ESTADOS_MANUAL = {
   chile: 'Oficial, publicado para Chile',

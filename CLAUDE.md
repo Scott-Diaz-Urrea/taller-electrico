@@ -166,6 +166,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
 - Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).
 
+## Modelos sin ninguna tabla: por tandas, de más a menos común (2026-12-22, te-v70)
+- **Pedido del dueño:** «parte por los más comunes, los necesito todos con diagramas». Se parte de los 712 nombres de `modelos-chile.json` que no tenían nada, ordenados por autos inscritos.
+- **Fuente:** Opinautos, una tabla por cada versión distinta (los años salen de comparar las páginas de cada modelo). Todo va en un solo archivo, `manuales/datos-te70.lst`, que `armar-datos.mjs` suma a los JSON de `manuales/datos/`.
+- **Modelos:** `conocimiento/modelos-mas.js` (lo escribe `te70d.py`, no se edita a mano) y `modelos.js` los agrega a `MODELOS_TOP` con manual `no_hallado`.
+- **Campos nuevos en `datos/fusibles.json`:** `asig` (qué fusible usa cada circuito, lo mismo que `A` en `circuitos-armados.js`) y `arma: 1` (la tabla tiene circuitos: `seArma` ya no arma todas las tablas al abrir la app).
+- **Textos:** `tra.py` los pasa a español de taller con las reglas de `te68.py` más `en.txt`, `cod.txt`, `aj.txt` y `px.txt`. Un código sin significado conocido queda tal cual: no se inventa.
+- Generadores en `manuales/scripts/te70/`: `barre.py` (índices), `anos.py` (años y páginas), `te70.py` (tablas y asignación), `te70d.py` (modelos).
+
 ## Circuitos completos en el celular y ocho circuitos nuevos (2026-12-22, te-v69)
 - **Disposición angosta:** `crearVivo` la usa si el contenedor mide menos de 620 px (`op.angosto` la fuerza). `rotulo(k, angosto)` de `js/vivo.js` es la única fuente del texto y del ancho de cada pieza; `armar` lo recibe en `op.ancho` y `op.inicio`. El nombre de un módulo va dentro de su caja; en una última fila de tres o más piezas que solo van a masa, el rótulo va debajo (`c.bajo`). Antes 41 de 44 circuitos se cortaban a 390 px; quedan con desplazamiento inyectores, red_can y direccion_electrica. El dibujo se muestra entero si la escala es 0,63 o más.
 - **Circuitos nuevos (52 en total):** lavaparabrisas, lavafaros, alarma, caja_automatica, toma_remolque, bomba_vacio, calefactor_ptc y portalon_electrico. En Renault y Peugeot «antirrobo» es la chapa de contacto: no cuenta como alarma. Códigos P07xx (menos P0703 y P0704) van a caja_automatica; P0555 a P0559 y P258A a P258D, a bomba_vacio.

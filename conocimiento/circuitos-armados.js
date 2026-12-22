@@ -612,7 +612,8 @@ const POR_LADO = {
   radio: 'La tabla nombra el fusible de la radio, pero no dice si es el de memoria o el de contacto: mídelo con la llave cortada. Si tiene 12 V, es el de memoria.',
 };
 export const ID_ARMADOS = Object.keys(A);
-export const seArma = tabla => !!A[tabla.id] || esquemasDe(tabla).length > 0;
+// `arma` y `asig` (los fusibles de cada circuito) vienen escritos en datos/fusibles.json: así la portada no arma todas las tablas.
+export const seArma = tabla => !!tabla.arma || !!A[tabla.id] || esquemasDe(tabla).length > 0;
 export function fusiblesDe(tabla, ref) {
   return [ref].flat().map(r => {
     const [, caja, pos, texto] = /^(\d+):(.*?)(?:~(.*))?$/.exec(r), c = tabla.cajas[+caja];
@@ -685,7 +686,7 @@ export function esquemasDe(tabla) {
   return hechos.get(tabla);
 }
 function armarTodos(tabla) {
-  return Object.entries({ ...porNombre(tabla), ...A[tabla.id] }).sort((a, b) => ORDEN.get(a[0]) - ORDEN.get(b[0])).map(([id, comps]) => {
+  return Object.entries({ ...porNombre(tabla), ...tabla.asig, ...A[tabla.id] }).sort((a, b) => ORDEN.get(a[0]) - ORDEN.get(b[0])).map(([id, comps]) => {
     const literal = !!POR_NOMBRE[id];
     const tipo = CIRCUITOS.find(c => c.id === id), fusibles = [];
     const componentes = tipo.componentes.map(k => {

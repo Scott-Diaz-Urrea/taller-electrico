@@ -8,10 +8,11 @@
 // fusible vienen con nombres distintos según la marca; aquí se normalizan a:
 //   { pos, rotulo?, amp?, ampTxt?, ampAlt?, circ?, variante?, nota?, tipo?, en? }
 
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MODELOS_TOP } from '../conocimiento/modelos.js';
+import { esquemasDe } from '../conocimiento/circuitos-armados.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dirDatos = join(raiz, 'manuales', 'datos');
@@ -403,11 +404,15 @@ function normalizar(f) {
   return o;
 }
 
+// Tablas de los modelos de conocimiento/modelos-mas.js: ya vienen con marca, modelo, etiqueta y `asig` (qué fusible usa
+// cada circuito), todas en un archivo. Lo arma manuales/scripts/te70.py.
+const MAS = join(raiz, 'manuales', 'datos-te70.lst'), mas = existsSync(MAS) ? JSON.parse(readFileSync(MAS, 'utf8')) : [];
+for (const d of mas) TABLAS[d.id] = [d.marca, d.modelo, d.etiqueta];
+
 const claves = new Set(MODELOS_TOP.map(m => m.marca + '|' + m.modelo));
 const salida = [];
 const faltan = [];
-for (const archivo of readdirSync(dirDatos).filter(a => a.endsWith('.json')).sort()) {
-  const d = JSON.parse(readFileSync(join(dirDatos, archivo), 'utf8'));
+for (const d of [...readdirSync(dirDatos).filter(a => a.endsWith('.json')).sort().map(a => JSON.parse(readFileSync(join(dirDatos, a), 'utf8'))), ...mas]) {
   const total = (d.cajas || []).reduce((s, c) => s + (c.fusibles || []).length, 0);
   if (!total) continue; // tablas sin fusibles (el manual manda a la tapa)
   const map = TABLAS[d.id];
@@ -419,6 +424,7 @@ for (const archivo of readdirSync(dirDatos).filter(a => a.endsWith('.json')).sor
     fuente: { url: d.fuente?.url, edicion: d.fuente?.edicion, mercado: d.fuente?.mercado, tercero: d.fuente?.tercero },
     nota: d.nota,
     sinAmperajes: d.sin_amperaje || undefined,
+    asig: d.asig && Object.keys(d.asig).length ? d.asig : undefined,
     cajas: d.cajas.map(c => ({
       nombre: c.nombre,
       fusibles: (c.fusibles || []).map(normalizar),
@@ -426,6 +432,7 @@ for (const archivo of readdirSync(dirDatos).filter(a => a.endsWith('.json')).sor
     })).filter(c => c.fusibles.length || c.reles.length),
   });
 }
+for (const t of salida) if (esquemasDe(t).length) t.arma = 1; // para saber qué autos tienen circuitos sin armarlos todos al abrir
 if (faltan.length) throw new Error('Tablas sin asociar a un modelo (agregarlas a TABLAS): ' + faltan.join(', '));
 
 mkdirSync(join(raiz, 'datos'), { recursive: true });

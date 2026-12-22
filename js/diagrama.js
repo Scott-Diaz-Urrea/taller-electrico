@@ -207,7 +207,7 @@ export function armar(circuitos, pinesDe, op = {}) {
   // ---- columnas: cada circuito en su bloque; cada componente bajo su "padre" ----
   const xBat = M + 34;
   const yBat = op.vivo ? yFila[1] + H / 2 : (yBus + yMasa) / 2;
-  let cursor = xBat + 140;
+  let cursor = xBat + (op.inicio ?? 140);
   const EJE = op.vivo ? 28 : 22; // eje de una pieza en línea: en vivo queda a plomo con el primer pin de las cajas
   const pinX = (c, p) => c.x + (c.caja ? 28 + (c.pines[p]?.col ?? 0) * COL : EJE);
   const pinPos = (g, p) => {
@@ -216,7 +216,11 @@ export function armar(circuitos, pinesDe, op = {}) {
     const l = c.pines[p]?.lado || 'abajo';
     return { x: pinX(c, p), y: l === 'arriba' ? c.y : c.y + H, lado: l };
   };
-  const ancho = c => c.caja ? 28 + (c.cols - 1) * COL + 28 + TEXTO - (op.vivo && c.tipo === 'conmutador' ? 34 : 0) : SLOT;
+  // en la última fila, si hay varias piezas y por abajo solo sale la masa, el rótulo va debajo de cada una
+  if (op.ancho) for (const c of comps) c.bajo = c.rango === maxR && comps.filter(o => o.ci === c.ci && o.rango === maxR).length > 2
+    && Object.entries(c.pines).every(([p, v]) => v.lado === 'arriba' || cables.some(w => w.f?.masa && w.f.de[0] === c.gid && w.f.de[1] === p));
+  // op.ancho: en pantallas angostas cada pieza ocupa solo lo que mide su rótulo
+  const ancho = c => op.ancho ? op.ancho(c) : c.caja ? 28 + (c.cols - 1) * COL + 28 + TEXTO - (op.vivo && c.tipo === 'conmutador' ? 34 : 0) : SLOT;
 
   circuitos.forEach((circ, ci) => {
     const delC = comps.filter(c => c.ci === ci);
@@ -255,7 +259,10 @@ export function armar(circuitos, pinesDe, op = {}) {
     const claves = new Map(delC.map(c => [c.gid, clave(c)]));
     colocar(c => claves.get(c.gid));
     // el conector OBD2 queda bajo los módulos: corrido, sus cables no bajan por la misma línea que los de ellos
-    if (op.vivo) for (const c of delC) if (c.tipo === 'obd') c.x += 24;
+    if (op.vivo) for (const c of delC) if (c.tipo === 'obd') {
+      c.x += 24;
+      if (op.ancho) { let borde = c.x + ancho(c) + 8; for (const o of delC.filter(o => o.rango === c.rango && o.x > c.x - 24).sort((u, v) => u.x - v.x)) { o.x = Math.max(o.x, borde); borde = o.x + ancho(o) + 8; } }
+    }
     // pistas en vivo: si un cable baja justo donde otro sale, el que sale dobla antes, para que no se pisen
     if (op.vivo) for (let f = 1; f <= maxR; f++) {
       const ks = [...redes.keys()].filter(k => !k.startsWith('BAT.') && porGid[k.split('.')[0]].ci === ci && porGid[k.split('.')[0]].rango === f && redes.get(k).some(w => !w.f.masa));
@@ -269,7 +276,7 @@ export function armar(circuitos, pinesDe, op = {}) {
       orden.forEach((k, i) => pistaDe.set(k, i + 1));
     }
     // rectángulos para detectar choques
-    const rects = delC.map(c => c.caja
+    const rects = delC.map(c => op.ancho ? { x1: c.x + (c.caja ? 6 : EJE - 16), x2: c.x + op.ancho(c) - 4, y1: c.y + 4, y2: c.y + H - 4 } : c.caja
       ? { x1: c.x + 6, x2: c.x + 28 + (c.cols - 1) * COL + 22 + (op.vivo ? TEXTO - 24 : 0), y1: c.y + 4, y2: c.y + H - 4 }
       : { x1: c.x + EJE - 16, x2: c.x + (op.vivo ? SLOT - 14 : EJE + 16), y1: c.y + 4, y2: c.y + H - 4 });
     const derecha = Math.max(inicio, ...delC.map(c => c.x + ancho(c)));

@@ -166,9 +166,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
 - Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).
 
+## Circuitos completos en el celular y ocho circuitos nuevos (2026-12-22, te-v69)
+- **Disposición angosta:** `crearVivo` la usa si el contenedor mide menos de 620 px (`op.angosto` la fuerza). `rotulo(k, angosto)` de `js/vivo.js` es la única fuente del texto y del ancho de cada pieza; `armar` lo recibe en `op.ancho` y `op.inicio`. El nombre de un módulo va dentro de su caja; en una última fila de tres o más piezas que solo van a masa, el rótulo va debajo (`c.bajo`). Antes 41 de 44 circuitos se cortaban a 390 px; quedan con desplazamiento inyectores, red_can y direccion_electrica. El dibujo se muestra entero si la escala es 0,63 o más.
+- **Circuitos nuevos (52 en total):** lavaparabrisas, lavafaros, alarma, caja_automatica, toma_remolque, bomba_vacio, calefactor_ptc y portalon_electrico. En Renault y Peugeot «antirrobo» es la chapa de contacto: no cuenta como alarma. Códigos P07xx (menos P0703 y P0704) van a caja_automatica; P0555 a P0559 y P258A a P258D, a bomba_vacio.
+
 ## Tablas de copias de terceros para 11 modelos (2026-12-22, te-v68)
 - **Cambio de regla, pedido por el dueño (uso interno):** para los 11 modelos sin tabla en ningún sitio oficial (Versa, Kicks, Qashqai, NP300/Navara, Groove, Jolion, Poer, Tiggo 3, JS2/S2, Corolla Cross, Musso/Actyon) se aceptan copias de Opinautos, fuse-box.info, fuseandrelay.com y car-box.info. Son 23 tablas con id terminado en `-3o`. El resto sigue solo con fuente oficial, y no se saltan bloqueos 403.
-- **Siempre marcadas:** `fuente.tercero` en `datos/fusibles.json`. La app dice «no oficial» en la lista de versiones, la tabla, el diagrama, el circuito, el código del escáner y la hoja impresa (`tercero`, `segunFuente` y `avisoTercero` en `js/app.js`). `modelos.js` sigue enlazando el manual oficial.
+- **Sin rótulo de «no oficial» (te-v69, pedido del dueño: no es relevante para ningún lado):** la app nombra el sitio como fuente (`fuente.tercero`) y enlaza la página, sin decir que es el manual de la marca. `modelos.js` sigue enlazando el manual oficial.
 - **Qashqai J11:** Opinautos numera la caja del tablero al revés (n → 34−n); se usa la numeración de fuse-box.info, igual a la de otras dos páginas.
 - **Límites:** Musso 2021 y Corolla Cross híbrido traen solo la caja del motor. Groove y Poer tienen dos versiones de caja: se elige mirando la tapa. Las traducciones inventadas por esas páginas se corrigieron o quedaron como el código original.
 - Generadores: `manuales/scripts/te68.py` y `te68t.py` (tablas), `te68d.py` (integración, repetible).

@@ -1263,6 +1263,151 @@ La palanquita elige el espejo y le invierte la polaridad a un motor chico que mu
 - Cada espejo tiene dos motores, uno para arriba y abajo y otro para los lados. Es común que compartan un cable.
 - Si el motor suena y el vidrio no se mueve, el engranaje plástico está roto: se cambia el conjunto.
 
+### Lavaparabrisas
+
+Al tirar la palanca llega corriente a la bomba del depósito, que empuja el agua hasta los chicleres.
+
+**Componentes:** Batería, Fusible del lavaparabrisas, Mando del lavador, Bomba del lavaparabrisas, Masa.
+
+**Diagnóstico:**
+1. ¿Suena la bomba? Esperado: Si suena y no sale agua, la falla no es eléctrica: depósito vacío, manguera suelta o chicler tapado. Si no: Si no suena, seguir con el fusible.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (contacto dado). Esperado: 12 V en ambos lados. Si no: Fusible cortado: bomba trabada o con agua en el conector.
+3. Positivo en la bomba. Medir *voltaje (respecto a masa)* en conector de la bomba (palanca accionada). Esperado: 12 V. Si no: Mando de la palanca o cable.
+4. Masa de la bomba. Medir *caída de voltaje* en masa de la bomba a negativo de batería (palanca accionada). Esperado: 0,1 V o menos. Si no: Masa sulfatada o cable cortado cerca del tapabarro.
+
+**Variantes:**
+- Si la misma bomba lava la luneta, recibe la polaridad al revés para mandar el agua hacia atrás: mide entre sus dos cables, no contra la masa.
+- En los autos con módulo de carrocería la palanca solo da la orden y el módulo alimenta la bomba.
+- Una bomba que trabaja sin agua se quema: revisa el nivel antes de cambiarla otra vez.
+
+### Lavafaros
+
+Con las luces encendidas, el mando del lavador activa un relé, y el relé alimenta la bomba que lava los focos a presión.
+
+**Componentes:** Batería, Fusible de mando, Mando del lavador, Fusible del lavafaros, Relé del lavafaros, Bomba del lavafaros, Masa.
+
+**Diagnóstico:**
+1. Condición para que funcione. Esperado: Contacto dado, luces bajas encendidas y agua en el depósito. Si no: Muchos autos solo lavan los focos una vez cada varios accionamientos: repite la prueba.
+2. Fusible del lavafaros. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: bomba trabada. Es una bomba de alto consumo.
+3. Mando del relé. Medir *voltaje (respecto a masa)* en borne 86 del relé (mando accionado con luces). Esperado: 12 V. Si no: Mando, su fusible o el cable.
+4. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (mando accionado con luces). Esperado: 12 V. Si no: Relé dañado o sin masa en 85.
+5. Positivo en la bomba. Medir *voltaje (respecto a masa)* en conector de la bomba (mando accionado con luces). Esperado: 12 V. Si no: Cable cortado, muchas veces por un golpe en el parachoques.
+6. Masa de la bomba. Medir *caída de voltaje* en masa de la bomba a negativo de batería (bomba trabajando). Esperado: 0,1 V o menos. Si no: Masa sulfatada.
+
+**Variantes:**
+- Si la bomba suena y un surtidor no sale, está pegado: se saca a mano con cuidado y se limpia.
+- El depósito suele ser el mismo del lavaparabrisas, con una bomba aparte.
+
+### Alarma
+
+El módulo de la alarma tiene alimentación permanente. Al detectar una puerta o el capó abiertos hace sonar la sirena.
+
+**Componentes:** Batería, Fusible de la alarma, Módulo de la alarma, Bocina de la alarma, Luz de alarma puesta, Masa.
+
+**Diagnóstico:**
+1. ¿Suena sola o no suena nunca? Esperado: Si suena sola, buscar primero un contacto de puerta o de capó sucio, o la batería baja. Si no: Si no suena nunca, seguir con el fusible.
+2. Batería en reposo. Medir *voltaje (respecto a masa)* en bornes de la batería (motor apagado hace varias horas). Esperado: 12,4 V o más. Si no: Con la batería baja muchas alarmas se disparan solas.
+3. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: sirena con agua o cable pelado en el vano motor.
+4. Positivo en la sirena. Medir *voltaje (respecto a masa)* en conector de la sirena (alarma disparada). Esperado: 12 V. Si no: Cable cortado o salida del módulo dañada.
+5. Masa de la sirena. Medir *caída de voltaje* en masa de la sirena a negativo de batería (alarma disparada). Esperado: 0,1 V o menos. Si no: Masa sulfatada: suena débil.
+6. Masa del módulo. Medir *caída de voltaje* en pin de masa del módulo a negativo de batería (alarma puesta). Esperado: 0,1 V o menos. Si no: Masa suelta: la alarma se vuelve loca al encender luces.
+
+**Variantes:**
+- Los contactos de puertas, capó y maletero avisan al módulo dando masa, y no aparecen en el dibujo. Con el escáner, o mirando el testigo de puerta abierta, se ve cuál queda abierto.
+- Algunas sirenas de fábrica traen batería propia: siguen sonando al desconectar la batería del auto.
+- Si es una alarma instalada después, revisa primero sus empalmes: es donde más fallan.
+
+### Caja automática
+
+El computador de la caja recibe un positivo permanente y otro de contacto, y alimenta los solenoides que mueven el aceite para cada marcha. El dibujo muestra dos.
+
+**Componentes:** Batería, Fusible del computador de la caja, Contacto (15), Fusible de contacto, Computador de la caja (TCU), Solenoide de cambio A, Solenoide de cambio B, Masa.
+
+**Diagnóstico:**
+1. Nivel y estado del aceite. Esperado: Nivel correcto y aceite sin olor a quemado, medido como indica el manual. Si no: Corrige el aceite primero: con nivel bajo patina y marca códigos de solenoide.
+2. Leer códigos con el escáner. Esperado: P0700 solo avisa que la caja tiene un código propio: hay que entrar al módulo de la caja. Si no: Si el escáner no entra a la caja, seguir con las alimentaciones.
+3. Positivo permanente. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: la caja queda fija en una marcha de emergencia.
+4. Positivo de contacto. Medir *voltaje (respecto a masa)* en pin de contacto del computador de la caja (contacto dado). Esperado: 12 V. Si no: Su fusible, la chapa de contacto o el cable.
+5. Orden al solenoide. Medir *voltaje (respecto a masa)* en conector de la caja, cable del solenoide (solenoide activado con el escáner). Esperado: 12 V, o pulsos si es de presión. Si no: Cable cortado o salida del computador dañada.
+6. Masa del computador. Medir *caída de voltaje* en pin de masa a negativo de batería (contacto dado). Esperado: 0,1 V o menos. Si no: Masa sulfatada: cambios bruscos y códigos que aparecen y se van.
+
+**Variantes:**
+- En muchas cajas los solenoides reciben positivo fijo y el computador les da la masa: mira el diagrama del auto antes de medir.
+- La resistencia de cada solenoide se mide en el conector de la caja, desenchufado, y se compara con el manual y entre solenoides iguales.
+- Revisa si hay aceite dentro del conector: sube por el arnés y daña el computador.
+
+### Toma de remolque
+
+El módulo recibe la señal de las luces del auto y alimenta las del remolque desde su propio fusible. El dibujo muestra la luz de freno; las demás trabajan igual.
+
+**Componentes:** Batería, Fusible del remolque, Fusible de luces de freno, Interruptor del pedal de freno, Módulo del remolque, Freno izquierdo del remolque, Freno derecho del remolque, Masa.
+
+**Diagnóstico:**
+1. ¿Falla el auto o el remolque? Esperado: Probar el remolque en otro auto, o la toma con un probador o lámpara. Si no: Si la toma entrega bien, la falla está en el remolque: casi siempre es su masa.
+2. Fusible del remolque. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: cable del remolque aplastado o arrastrado.
+3. Señal de freno. Medir *voltaje (respecto a masa)* en entrada del módulo (freno pisado). Esperado: 12 V. Si no: Si tampoco encienden las del auto, revisar las luces de freno.
+4. Salida en la toma. Medir *voltaje (respecto a masa)* en contacto de freno en la toma (freno pisado). Esperado: 12 V. Si no: Contacto sulfatado, cable cortado o módulo protegido por un corto.
+5. Masa del remolque. Medir *caída de voltaje* en contacto de masa de la toma a negativo de batería (freno pisado). Esperado: 0,2 V o menos. Si no: Masa sulfatada: las luces del remolque se mezclan o encienden débiles.
+
+**Variantes:**
+- Toma europea de 7 contactos (ISO 1724): 1 intermitente izquierdo, 2 neblinero trasero, 3 masa, 4 intermitente derecho, 5 posición derecha, 6 freno, 7 posición izquierda.
+- Las tomas americanas de 4 y 7 contactos tienen otro orden: confirma con el manual del enganche.
+- En instalaciones simples no hay módulo: los cables salen directo de los focos traseros y suman su consumo al fusible original.
+
+### Bomba de vacío del freno
+
+Cuando el servofreno necesita vacío, el computador le da masa a la bobina del relé, y el relé alimenta la bomba.
+
+**Componentes:** Batería, Fusible de mando, Computador del motor, Fusible de la bomba de vacío, Relé de la bomba de vacío, Bomba de vacío, Masa.
+
+**Diagnóstico:**
+1. Pedal de freno duro. Esperado: Con el contacto dado, al pisar varias veces la bomba se escucha y el pedal recupera asistencia. Si no: No entregues el auto así: el freno necesita mucha más fuerza.
+2. Mangueras de vacío. Esperado: Sin grietas, bien puestas y con la válvula antirretorno en su sentido. Si no: Una fuga hace trabajar la bomba sin parar hasta quemarla.
+3. Fusible de la bomba. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: bomba trabada.
+4. Mando del relé. Medir *voltaje (respecto a masa)* en borne 85 del relé (bomba activada con el escáner). Esperado: Casi 0 V. Si no: El computador no da la orden: revisar el sensor de vacío y los códigos.
+5. Positivo en la bomba. Medir *voltaje (respecto a masa)* en conector de la bomba (bomba activada). Esperado: 12 V. Si no: Relé o cable.
+6. Masa de la bomba. Medir *caída de voltaje* en masa de la bomba a negativo de batería (bomba activada). Esperado: 0,1 V o menos. Si no: Masa sulfatada: la bomba gira lento.
+
+**Variantes:**
+- Muchos motores traen una bomba mecánica movida por el árbol de levas: esa no tiene circuito eléctrico.
+- En híbridos y eléctricos el freno trabaja con otro sistema: sigue el procedimiento del manual.
+
+### Calefactor eléctrico (PTC)
+
+En muchos diésel el agua tarda en calentarse, y unas resistencias dentro del ducto calientan el aire de la cabina. El computador las activa con un relé.
+
+**Componentes:** Batería, Fusible de mando, Computador del motor o del clima, Fusible del calefactor, Relé del calefactor, Resistencia 1, Resistencia 2, Masa.
+
+**Diagnóstico:**
+1. Condición para que trabaje. Esperado: Motor en marcha, agua fría, frío afuera y ventilador interior encendido. Si no: Con el motor caliente es normal que no se active.
+2. Batería y carga. Medir *voltaje (respecto a masa)* en bornes de la batería (motor en marcha). Esperado: Entre 13,5 y 14,8 V. Si no: Con carga baja el computador no lo activa: consume mucho.
+3. Fusible del calefactor. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: resistencia en corto o conector derretido.
+4. Salida del relé. Medir *voltaje (respecto a masa)* en borne 87 del relé (calefactor activado). Esperado: 12 V. Si no: Relé o su mando.
+5. Conector del calefactor. Medir *voltaje (respecto a masa)* en positivo en el conector (calefactor activado). Esperado: 12 V. Si no: Conector recalentado: cámbialo junto con sus terminales.
+6. Masa del calefactor. Medir *caída de voltaje* en masa a negativo de batería (calefactor activado). Esperado: 0,2 V o menos. Si no: Masa sulfatada: se calienta el terminal y no el aire.
+
+**Variantes:**
+- Suele tener dos o tres etapas, cada una con su relé: el computador las suma según el frío y la carga del alternador.
+- En algunos autos el calefactor trae su propio módulo y recibe la orden por la red de datos.
+
+### Portalón eléctrico
+
+El botón o la llave le piden movimiento al módulo, y el módulo alimenta el motor. Para cerrar, invierte la polaridad.
+
+**Componentes:** Batería, Fusible del portalón eléctrico, Botón del portalón, Módulo del portalón, Motor del portalón, Masa.
+
+**Diagnóstico:**
+1. Mover el portalón a mano. Esperado: Sube y baja parejo, y se queda arriba. Si no: Si cae o cuesta moverlo, los amortiguadores o el brazo están malos y el módulo corta por seguridad.
+2. Fusible. Medir *voltaje (respecto a masa)* en ambos lados del fusible (cualquiera). Esperado: 12 V en ambos lados. Si no: Fusible cortado: motor trabado o cable cortado en el fuelle.
+3. Pedido del botón. Medir *voltaje (respecto a masa)* en pin del botón en el módulo (botón apretado y suelto). Esperado: La lectura cambia al apretar. Si no: Botón o cable. En este dibujo el botón da 12 V; en otros autos da masa.
+4. Salida al motor. Medir *voltaje (respecto a masa)* en entre los dos cables del motor (botón apretado). Esperado: 12 V. Si no: Con alimentación, masa y pedido correctos, y sin salida: módulo sin aprender la posición o dañado.
+5. Masa del módulo. Medir *caída de voltaje* en pin de masa a negativo de batería (portalón en movimiento). Esperado: 0,1 V o menos. Si no: Masa sulfatada: se detiene a mitad de camino.
+
+**Variantes:**
+- Después de cortar la batería puede perder la posición: ciérralo a mano y sigue el aprendizaje del manual.
+- Tiene protección contra atrapamiento: si la goma o el sensor del borde están dañados, vuelve a abrir solo.
+- Mantén las manos lejos de los brazos al probarlo: se mueve con fuerza.
+
 ## Qué publica cada marca
 
 Sitios de EE. UU.; en Chile el equipamiento puede cambiar. El manual del propietario trae las cajas de fusibles (circuito y amperaje), no colores de cable ni pines.
@@ -1292,7 +1437,7 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Kia | Soluto | pasajeros | 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.kia.com/full_pdf/AB/2020/es_ES). Portal global de Kia (código AB), en español. Trae tabla de amperajes. |
 | Hyundai | Grand i10 | pasajeros | 2019, 2024, 2025 | [Oficial, publicado para Chile](https://www.hyundai.cl/content/uploads/i10.pdf). Manual en español publicado por Hyundai Chile, de la generación BA (hecha en India; largo 3765/3995 mm, motores 1.0 y 1.2 Kappa). No está en el portal global de Hyundai (ownersmanual.hyundai.com no tiene la generación BA en ningún país, revisado 2026-12-14). Para la generación siguiente (Grand i10 NIOS, desde 2019) Hyundai India publica su manual en inglés. |
 | Toyota | Yaris | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://manual.toyota.jp/pdf/vitz/vitz_201205.pdf). Oficial de Toyota Japón, en japonés: trae la tabla de fusibles. Las ediciones más nuevas mandan a la tapa de la caja. |
-| Nissan | Versa | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Versa/2021/NISSAN_VERSA_N18.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Versa N18 2019-2021 y N19 2026. No trae tabla de amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y fuse-box.info), se confirma con la tapa. |
+| Nissan | Versa | pasajeros | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Versa/2021/NISSAN_VERSA_N18.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Versa N18 2019-2021 y N19 2026. No trae tabla de amperajes. |
 | Suzuki | Swift | pasajeros | 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://www.marutisuzuki.com/content/dam/msil/arena/in/en/assets/cars/swift/manuals/Swift_99011M75T08-74W.pdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
 | Suzuki | Alto | pasajeros | 2019, 2024 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/Alto_99011M53T09-74Wpdf). Alto K10 de Maruti Suzuki (India), en inglés. suzuki.cl solo publica la garantía. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa. |
 | Suzuki | Celerio | pasajeros | 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/CELERIO_99011M81R09-74Wpdf). Oficial de Maruti Suzuki (India), en inglés: los Suzuki de Chile se fabrican allá. Trae tabla de fusibles con amperaje (extraída); confirmar con la tapa porque el equipamiento cambia por mercado. |
@@ -1303,32 +1448,32 @@ Elegidos desde los rankings ANAC (2019, 2021, 2024, 2025), priorizando los que s
 | Citroën | C3 | pasajeros | 2024, 2025 | [Oficial, publicado para Chile](https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/C3.CC21.pdf). Citroën Chile (citroen.cl/servicios/manuales.html), C3 CC21. Tabla de fusibles extraída, con variantes por motor. |
 | Changan | Alsvin | pasajeros | 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.motornation.com.mx/static/agency-go-virtual/Motornation/Manuales_de_Propietario/Manuales_de_Propietario_CHANGAN/Manual_del_propietario__CHANGAN_Alsvin.pdf). Publicado por un distribuidor Changan de México (2018). Confirmar versión chilena. |
 | Chery | Tiggo 2 | suv | 2019, 2021, 2025 | [Oficial, publicado para Chile](https://chery.cl/wp-content/uploads/2025/12/Tiggo-2-Manual-de-usuario-2022.pdf). Chery Chile (chery.cl/manual-de-usuario-y-garantia), Tiggo 2 2022; también Tiggo 2 Pro y Pro Max. Trae posición y función de cada fusible, sin amperaje (está en la tapa). |
-| Chevrolet | Groove | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/groove/manual-propietarios/2026-manual-propietarios-groove.pdf). Chevrolet Chile (chevrolet.cl/manuales), Groove 2026. No trae tabla de amperajes. Tampoco los de Chevrolet México 2023, 2026 y 2027: dan solo la ubicación de las cajas. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos), se confirma con la tapa. |
+| Chevrolet | Groove | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/suvs/groove/manual-propietarios/2026-manual-propietarios-groove.pdf). Chevrolet Chile (chevrolet.cl/manuales), Groove 2026. No trae tabla de amperajes. Tampoco los de Chevrolet México 2023, 2026 y 2027: dan solo la ubicación de las cajas. |
 | MG | ZS | suv | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://mgmotors-prod-s3.s3.us-east-2.amazonaws.com/CL/pdp/MG-ZS/PDf/--manual-de-usuario-mg-zs.pdf.pdf). MG Chile publica el ZS anterior y el ZS / ZS Hybrid+ 2025. Tablas extraídas: ZS 2025 de Chile y ZS 1.5 de MG Ecuador. |
 | Hyundai | Tucson | suv | 2019, 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.hyundai.com/full_pdf/NX4/2026/es_GN). Portal de Hyundai con Chile como país (es_GN). Generaciones en el portal: NX4e 2021, NX4 2022-2026. Tablas de fusibles de ambas ya extraídas. |
 | Toyota | RAV4 | suv | 2019, 2021, 2024, 2025 | [Oficial, solo en otro idioma](https://manual.toyota.jp/pdf/rav4/rav4_201312.pdf). Oficial de Toyota Japón, en japonés: trae la tabla de fusibles. Las ediciones más nuevas mandan a la tapa de la caja. |
 | Mazda | CX-5 | suv | 2019, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/cx-5/cx-5_8hd7sp18k.pdf). Portal global de Mazda (español). |
-| Nissan | Kicks | suv | 2019, 2021, 2024 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Kicks/2021/NISSAN_KICKS_P15.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Kicks P15 2016-2021 y P16 2026. No trae tabla de amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y fuseandrelay.com), se confirma con la tapa. |
+| Nissan | Kicks | suv | 2019, 2021, 2024 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Kicks/2021/NISSAN_KICKS_P15.pdf). Nissan Chile (nissan.cl/manuales-y-guias.html): Kicks P15 2016-2021 y P16 2026. No trae tabla de amperajes. |
 | Kia | Sportage | suv | 2019 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Sportage?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: SL 2014-2016, QL 2016-2021, NQ5 2022 en adelante. |
-| Nissan | Qashqai | suv | 2019 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Qashqai/2021/NISSAN_QASHQAI_J11.pdf). Nissan Chile: Qashqai J10 2008-2013 y J11 2014-2021. No trae tabla de amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y fuse-box.info), se confirma con la tapa. |
+| Nissan | Qashqai | suv | 2019 | [Oficial, publicado para Chile](https://www.nissan-cdn.net/content/dam/Nissan/cl/manuals-and-guides/Qashqai/2021/NISSAN_QASHQAI_J11.pdf). Nissan Chile: Qashqai J10 2008-2013 y J11 2014-2021. No trae tabla de amperajes. |
 | Ford | Territory | suv | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/territory_manual.pdf). Servidor oficial de Ford; edición 07/2020 que menciona a Ford Chile SpA. |
 | Hyundai | Creta | suv | 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.hyundai.com/full_pdf/SU2b/2026/es_GN). Portal de Hyundai con Chile como país (es_GN). Generación SU2b 2023-2026; tabla de fusibles extraída. |
 | Kia | Sonet | suv | 2024, 2025 | [Oficial, publicado para Chile](https://ownersmanual.kia.com/manual/Sonet?langCode=es_ES&countryCode=B07). Portal de Kia con Chile como país. Generaciones: QY 2023-2026, QYC 2026-2027. |
-| GWM | Jolion | suv | 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/zlkp50pq/jolion-max.pdf). GWM Chile (gwm.cl/servicio-al-cliente/manual-propietarios) publica el Jolion Max, no el Jolion anterior. No trae tabla de amperajes (manda a la tapa). La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y fuseandrelay.com), se confirma con la tapa. |
+| GWM | Jolion | suv | 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/zlkp50pq/jolion-max.pdf). GWM Chile (gwm.cl/servicio-al-cliente/manual-propietarios) publica el Jolion Max, no el Jolion anterior. No trae tabla de amperajes (manda a la tapa). |
 | Suzuki | Jimny | suv | 2024, 2025 | [Oficial, solo en otro idioma](https://marutisuzuki.scene7.com/is/content/maruti/Jimny%20-99011M80T07-74Wpdf). Jimny 5 puertas de Maruti Suzuki (India), en inglés. Trae tabla de fusibles con amperaje (extraída); el Jimny 3 puertas viene de Japón y puede ser distinto. |
-| Chery | Tiggo 3 | suv | 2021 | [Oficial, publicado para Chile](https://chery.cl/wp-content/uploads/2025/12/Chery-Tiggo-3-PRO_Manual-de-usuario.pdf). Chery Chile publica el Tiggo 3 Pro (no el Tiggo 3 anterior). No trae tabla de amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y car-box.info), se confirma con la tapa. |
-| JAC | JS2 / S2 | suv | 2019, 2021 | [Oficial, publicado para Chile](https://www.jacautoschile.cl/content/uploads/2025/06/JS2-PRO-Manual-de-usuario.pdf). Oficial de JAC Chile (JS2 Pro). La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos), se confirma con la tapa. |
-| Toyota | Corolla Cross | suv | 2024, 2025 | [Oficial, solo en otro idioma](https://assets.sia.toyota.com/publications/en/om-s/OM0A010U/pdf/OM0A010U.pdf). Solo hallado el manual de Toyota EE.UU., en inglés (el de Chile viene de Brasil). toyota.cl no publica manuales; los Toyota de la región mandan a la tapa para los amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y fuse-box.info), se confirma con la tapa. |
+| Chery | Tiggo 3 | suv | 2021 | [Oficial, publicado para Chile](https://chery.cl/wp-content/uploads/2025/12/Chery-Tiggo-3-PRO_Manual-de-usuario.pdf). Chery Chile publica el Tiggo 3 Pro (no el Tiggo 3 anterior). No trae tabla de amperajes. |
+| JAC | JS2 / S2 | suv | 2019, 2021 | [Oficial, publicado para Chile](https://www.jacautoschile.cl/content/uploads/2025/06/JS2-PRO-Manual-de-usuario.pdf). Oficial de JAC Chile (JS2 Pro). |
+| Toyota | Corolla Cross | suv | 2024, 2025 | [Oficial, solo en otro idioma](https://assets.sia.toyota.com/publications/en/om-s/OM0A010U/pdf/OM0A010U.pdf). Solo hallado el manual de Toyota EE.UU., en inglés (el de Chile viene de Brasil). toyota.cl no publica manuales; los Toyota de la región mandan a la tapa para los amperajes. |
 | Peugeot | 2008 | suv | 2021, 2024 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/nuevo-2008/sitio/manual-2008.pdf). Oficial de Peugeot Argentina (español). |
 | Mitsubishi | L200 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.mitsubishi-motors.mx/content/dam/mitsubishi-motors-mx/descargadebrochure/manuales-y-guias/l200/L200%20Manual%20de%20Propietario.pdf). Oficial de Mitsubishi México (español). |
 | Toyota | Hilux | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://s3.amazonaws.com/cd-content.cd-1.prod.tweddle.com/4324c7bd-9003-4e10-89ff-af26508c44d2/pdf/es_es/c4ca2890_70af_4df7_b8db_215f882d4eca.pdf). Oficial de Toyota Europa, en español, para la Hilux 2005-2015. Desde 2016 el manual manda a la tapa de la caja (revisados Europa, Japón y México 2024, 2026 y 2027). |
-| Nissan | NP300 / Navara | camioneta | 2019, 2021, 2024 | [Oficial, solo en otro idioma](https://www.nissan.com.br/content/dam/Nissan/br/site/servicos/manuais/frontier/Manual_Proprietario_FRONTIER_2022.pdf). Oficial de Nissan Brasil (Frontier 2022, mismo modelo que NP300/Navara), portugués. No trae tabla de amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos y fuse-box.info), se confirma con la tapa. |
+| Nissan | NP300 / Navara | camioneta | 2019, 2021, 2024 | [Oficial, solo en otro idioma](https://www.nissan.com.br/content/dam/Nissan/br/site/servicos/manuais/frontier/Manual_Proprietario_FRONTIER_2022.pdf). Oficial de Nissan Brasil (Frontier 2022, mismo modelo que NP300/Navara), portugués. No trae tabla de amperajes. |
 | Mazda | BT-50 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://owners-manual.mazda.com/gen/es/bt-50/bt-50_8fx7sl17dt.pdf). Portal global de Mazda, 2018 (español). |
 | Ford | Ranger | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.fordservicecontent.com/Ford_Content/Catalog/owner_information/Ranger_2025_chile.pdf). Servidor oficial de Ford; el archivo se llama "chile" pero la portada indica edición Argentina 2024. |
 | Maxus | T60 | camioneta | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.maxusmotors.ch/images/bedienungsanleitungen/DE/T60Max%20user%20manual%20EN-komprimiert-compressed_1_compressed.pdf). Oficial del importador de Maxus en Suiza, en inglés, traducido. maxus.cl solo publica fichas técnicas. |
-| SsangYong / KGM | Musso / Actyon | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.kgmauto.cl/wp-content/uploads/2026/06/Musso-Q200_compressed.pdf). KGM Chile (kgmauto.cl/clientes/manual-del-propietario), Musso Q200. Actyon no publicado. No trae tabla de amperajes. La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos), se confirma con la tapa. |
+| SsangYong / KGM | Musso / Actyon | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.kgmauto.cl/wp-content/uploads/2026/06/Musso-Q200_compressed.pdf). KGM Chile (kgmauto.cl/clientes/manual-del-propietario), Musso Q200. Actyon no publicado. No trae tabla de amperajes. |
 | Chevrolet | D-Max / Colorado | camioneta | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.chevrolet.cl/content/dam/chevrolet/south-america/chile/espanol/index/visid/manuales/tab-years/pickups/colorado/manual-propietarios/2024/2024-manual-propietario-colorado.pdf). Chevrolet Chile (chevrolet.cl/manuales), Colorado 2024; tabla de fusibles extraída. D-Max: buscar en mi.chevrolet.cl (pide cuenta). |
-| GWM | Poer | camioneta | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/ldznzjml/poer-24.pdf). GWM Chile publica Poer Plus 2.4 y Nueva Poer (2026). No trae tabla de amperajes (manda a la tapa). La tabla de fusibles de la app no sale de este manual: es una copia no oficial (Opinautos), se confirma con la tapa. |
+| GWM | Poer | camioneta | 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.gwm.cl/media/ldznzjml/poer-24.pdf). GWM Chile publica Poer Plus 2.4 y Nueva Poer (2026). No trae tabla de amperajes (manda a la tapa). |
 | Peugeot | Partner | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://www.peugeot.com.ar/content/dam/peugeot/argentina/b2c/our-range/partner-patagonica/fichas-tecnicas/Manual-Partner-Patag%C3%B3nica.pdf). Oficial de Peugeot Argentina (Partner Patagónica). |
 | Citroën | Berlingo | comercial | 2019, 2021, 2024, 2025 | [Oficial, publicado para Chile](https://www.citroen.cl/content/dam/citroen/chile/modelos/manuales/berlingo.pdf). Citroën Chile (citroen.cl/servicios/manuales.html). No trae tabla de amperajes. |
 | Hyundai | Porter | comercial | 2019, 2021, 2024, 2025 | [Oficial de la marca (portal global u otro país, en español)](https://ownersmanual.hyundai.com/full_pdf/HR/2023/es_GN). Portal global de Hyundai (código HR), en español. Ediciones 2010, 2012, 2017 y 2020 a 2023. |

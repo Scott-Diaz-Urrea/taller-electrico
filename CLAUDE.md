@@ -166,7 +166,7 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
 - Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).
 
-## Modelos sin ninguna tabla: por tandas, de más a menos común (2026-12-22, te-v70 y te-v71)
+## Modelos sin ninguna tabla: por tandas, de más a menos común (2026-12-22, te-v70 a te-v72)
 - **Pedido del dueño:** «parte por los más comunes, los necesito todos con diagramas». Se parte de los 712 nombres de `modelos-chile.json` que no tenían nada, ordenados por autos inscritos.
 - **Fuente:** Opinautos, una tabla por cada versión distinta (los años salen de comparar las páginas de cada modelo). Todo va en un solo archivo, `manuales/datos-te70.lst`, que `armar-datos.mjs` suma a los JSON de `manuales/datos/`.
 - **Modelos:** `conocimiento/modelos-mas.js` (lo escribe `te70d.py`, no se edita a mano) y `modelos.js` los agrega a `MODELOS_TOP` con manual `no_hallado`.
@@ -175,7 +175,8 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Generadores en `manuales/scripts/te70/`: `barre.py` (índices), `anos.py` (años y páginas), `te70.py` (tablas y asignación), `te70d.py` (modelos).
 - **te-v71:** 396 de los 712 modelos con tabla y circuitos (el 84 % de los autos inscritos de esa lista). Los que Opinautos no tiene salen de fuse-box.info (`fbmap.txt` dice qué página es de cada modelo, `tefb.py` las arma e `ing.py` las traduce por piezas con `nom.txt`; lo que no se entiende queda en inglés con `circuito_idioma: 'en'`). `alias.txt` y `alias2.txt`: mismo auto con otro nombre, a veces con años (`slug@desde-hasta`).
 - **`datos/fusibles.json` va empacado** (textos, fusibles y cajas repetidos se guardan una vez): se lee con `desempacar` de `conocimiento/empaque.js`, nunca con `.tablas`. Los objetos se comparten entre tablas: no modificarlos.
-- **Sin tabla en ninguna fuente:** los otros 316, con circuitos genéricos. Los de más autos: Honda Freed, Mazda Verisa, Foton Midi, Jetour X70, Zotye Hunter, Foton TM3, Honda Stream, Hyundai Libero.
+- **te-v72:** 481 de los 712 (89 % de los autos). Se suman fuseandrelay.com y car-box.info (`frmap.txt` modelo => páginas, `frlee.py` las lee, `tefr.py` las arma) y más páginas de fuse-box.info (GAC, MG, iQ, Bighorn). `todo.sh 999` rehace todo; `todo2.sh` solo desde `tefb.py`. La tabla del Jetour X70 es la del X70 Plus. No se usan autogenius.info (reserva su contenido en robots.txt), fuseboxinfo.com, autouserguide.com ni блок-предохранителей.рф (403), ni StartMyCar (429).
+- **Sin tabla en ninguna fuente:** los otros 231, con circuitos genéricos. Los de más autos: Foton Midi, Zotye Hunter, Foton TM3, Hyundai Libero, KYC T3, DFSK Truck, Changan M201, Suzuki Fronx.
 
 ## Circuitos completos en el celular y ocho circuitos nuevos (2026-12-22, te-v69)
 - **Disposición angosta:** `crearVivo` la usa si el contenedor mide menos de 620 px (`op.angosto` la fuerza). `rotulo(k, angosto)` de `js/vivo.js` es la única fuente del texto y del ancho de cada pieza; `armar` lo recibe en `op.ancho` y `op.inicio`. El nombre de un módulo va dentro de su caja; en una última fila de tres o más piezas que solo van a masa, el rótulo va debajo (`c.bajo`). Antes 41 de 44 circuitos se cortaban a 390 px; quedan con desplazamiento inyectores, red_can y direccion_electrica. El dibujo se muestra entero si la escala es 0,63 o más.

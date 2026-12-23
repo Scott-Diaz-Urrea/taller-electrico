@@ -95,11 +95,15 @@ for (const a of AUTOS) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
       const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);
       if (!p) err(`${c.id}: el pin ${r} no está en la lista`);
+      else if (a.sinColor) { const n = k.pin?.[otro.slice(otro.indexOf('.') + 1)]; if (x.cod || p[0]) err(`${c.id}: ${r} lleva color y en este motor no se conoce`); if (n && !/dos sensores/.test(p[2]) && !p[2].toLowerCase().includes(`${k.nombre.toLowerCase().replace(', pista', '')}, pin ${n}`) && !['g3la_5v'].includes(c.id)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.nombre} pin ${n} en el circuito`); }
       else if (p[0] !== x.cod && !(r === 'ecu.86' && x.cod === 'Br/B')) err(`${c.id}: ${r} es ${p[0]} en la lista y ${x.cod} en el cable`);
       else if (k.conector && !(p[2].includes(`${k.conector} pin ${k.pin[otro.slice(otro.indexOf('.') + 1)]}`))) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.conector} pin ${k.pin[otro.slice(otro.indexOf('.') + 1)]} en el circuito`);
     }
     for (const p of c.diagnostico) if (p.ver && !c.conexiones.some(x => x.desde === p.ver || x.hasta === p.ver)) err(`${c.id}: el paso "${p.paso}" apunta a ${p.ver}`);
   }
+  // sin colores conocidos no puede quedar un color ni un conector del otro motor en los textos
+  if (a.sinColor) for (const t of [...a.circuitos.flatMap(c => [c.desc, ...c.variantes, ...c.componentes.map(k => k.nombre), ...c.diagnostico.flatMap(d => [d.medir.punto, d.esperado, d.siNo])]), ...Object.values(a.codigos).map(q => q.txt), ...Object.values(a.pines).flatMap(p => [p[1], p[2]])])
+    if (/(^|[^a-zé])(negr[oa]|blanc[oa]|roj[oa]|verde|azul|amarill[oa]|café|gris|naranj[oa]|rosad[oa])([^a-z]|$)|\b[EFGM][EF]?\d{2,3}\b/i.test(t)) err(`${a.slug} ${a.id}: "${t}" nombra un color o conector`);
   for (const [n, p] of Object.entries(a.pines)) if (p[3] && !circuitoPorId(p[3])) err(`${a.slug}: pin ${n} apunta a ${p[3]}`);
   for (const [cod, q] of Object.entries(a.codigos)) {
     const c = circuitoPorId(q.circ);

@@ -124,8 +124,8 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
         case 'sensor_5v': if (!mal) { const g = estado.giro ?? 0.5; if (!hay(p('señal'))) { res(p('5V'), p('masa'), 5000); break; } res(p('5V'), p('señal'), 5000 * (1 - g)); res(p('señal'), p('masa'), 5000 * g); } break;
         case 'sensor_temperatura': if (!mal) res(p('señal'), p('masa'), estado.temp ?? 1000); break;
         case 'sensor_map': if (!mal) { const g = estado.giro ?? 0.5; res(p('5V'), p('señal'), 5000 * (1 - g)); res(p('señal'), p('masa'), 5000 * g); res(p('temp'), p('masa'), 2000); } break;
-        case 'mariposa': if (!mal) { const g = estado.giro ?? 0.5; res(p('5V'), p('señal 1'), 5000 * (1 - g)); res(p('señal 1'), p('masa'), 5000 * g); res(p('5V'), p('señal 2'), 5000 * g); res(p('señal 2'), p('masa'), 5000 * (1 - g)); res(p('motor +'), p('motor -'), 3); } break;
-        case 'pedal': if (!mal) { const g = estado.giro ?? 0.5; for (const [n, q] of [[1, g], [2, g / 2]]) { res(p('5V ' + n), p('señal ' + n), 5000 * (1 - q)); res(p('señal ' + n), p('masa ' + n), 5000 * q); } } break;
+        case 'mariposa': if (!mal) { const g = estado.giro ?? 0.5, q = 0.16 + 0.38 * g; res(p('5V'), p('señal 1'), 5000 * (1 - q)); res(p('señal 1'), p('masa'), 5000 * q); res(p('5V'), p('señal 2'), 2e4); if ((V[p('5V')] ?? 0) - (V[p('masa')] ?? 0) > 2) S.push([p('señal 2'), p('masa'), 4.65 - 1.1 * g, 500]); res(p('motor +'), p('motor -'), 3); } break;
+        case 'pedal': if (!mal) { const g = estado.giro ?? 0.5; for (const [n, q] of [[1, g], [2, g]]) { res(p('5V ' + n), p('señal ' + n), 5000 * (1 - q)); res(p('señal ' + n), p('masa ' + n), 5000 * q); } } break;
         case 'sensor_hall': if (!mal) { res(p('+'), p('masa'), 1500); if (estado.diente && (V[p('+')] ?? 0) - (V[p('masa')] ?? 0) > 6) res(p('señal'), p('masa'), 20); } break;
         case 'sensor_inductivo': if (!mal) S.push([p('señal'), p('masa'), estado.gira ? 0.6 : 0, 800]); break;
         case 'sensor_picado': if (!mal) S.push([p('señal'), p('masa'), estado.golpe ? 0.3 : 0, 5e4]); break;
@@ -144,7 +144,7 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
           if (q) {
             for (const [pin, f] of Object.entries(q.pines)) {
               if (f === 'gnd') res(p(pin), m, 0.05); else if (f === 'alta') res(p(pin), m, 2e5); else if (f === 'carga') res(p(pin), m, 10000);
-              else if (vivo) S.push([p(pin), m, f === 'tira12' ? 11.8 : 5, f === '5V' ? 10 : 1000]);
+              else if (vivo) S.push([p(pin), m, f === 'tira12' ? 11.8 : f === '3V3' ? 3.3 : 5, f === '5V' || f === '3V3' ? 10 : 1000]);
             }
             break;
           }
@@ -310,7 +310,7 @@ export function recorrido(c, estado = estadoInicial(c)) {
         : MOD.includes(k.tipo) ? (/señal$/.test(e.x) && !/masa/.test(e.x) && T(r.k.id) === 'sensor_rueda' ? `${nombre(k.id)}: lee la señal de la rueda por este cable.` : p === pinMasa(k.id) ? `${nombre(k.id)}: cierra el paso a masa por dentro.` : `${nombre(k.id)}: da la orden y entrega positivo por su salida.`) : nombre(k.id);
       pon(parte, t, tramo, [k.id], haciaCarga ? e.y : e.x); tramo = [];
     } };
-    if (!(sigue && r.modulo)) pon(parte, ini === POS ? 'La corriente sale del positivo de la batería.' : `${nombre(ini.slice(0, ini.indexOf('.')))} entrega ${V[ini] < 6 ? '5 V' : 'el voltaje'} para esta pieza.`, [], [ini.slice(0, ini.indexOf('.'))], ini);
+    if (!(sigue && r.modulo)) pon(parte, ini === POS ? 'La corriente sale del positivo de la batería.' : `${nombre(ini.slice(0, ini.indexOf('.')))} entrega ${cfgDe(c).mod?.[ini.slice(0, ini.indexOf('.'))]?.pines[ini.slice(ini.indexOf('.') + 1)] === '3V3' ? '3,3 V' : V[ini] < 6 ? '5 V' : 'el voltaje'} para esta pieza.`, [], [ini.slice(0, ini.indexOf('.'))], ini);
     cruzar(r.sube, true);
     const ult = [...tramo, ...g.slice(1).flatMap(x => { let i = x.sube.length; while (i && !x.sube[i - 1].pieza) i--; return x.sube.slice(i); })]; tramo = [];
     const n = lista(ks.map((k, i) => (i ? '' : 'a ') + el(k.id))).replace(/^a el /, 'al '), varias = ks.length > 1;

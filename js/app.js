@@ -22,7 +22,7 @@ import { desempacar } from '../conocimiento/empaque.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { crearVivo } from './vivo.js';
 import { dondeEsta } from './piezas.js';
-import { autoReal, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
+import { autoReal, motoresDe, elegirMotor, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
 import { caraConector, detallePin, cable, muestra, nombreColor } from './conector.js';
 import { pasoEnDibujo } from '../conocimiento/simular.js';
 import { esperar, aviso, cargando } from './avisos.js';
@@ -283,11 +283,14 @@ const armadosDe = m => tablasDe(m).filter(t => seArma(t));
 const tercero = t => t?.fuente?.tercero; // sitio de donde salió la tabla, cuando no es el de la marca
 const versionTabla = t => t.etiqueta.split(' · ')[0];
 // Autos con pines y colores conocidos (conocimiento/autos/): sus circuitos van primero, y después el conector del computador.
-const listaReal = (m, a) => `<h2 class="grande-2">Con los pines y colores de este auto</h2><p class="sub">Motor ${esc(a.motor)}. Mueve los mandos, simula fallas y toca cualquier punto para ver su pin y su cable.</p>
-  <div class="lista dos">${a.circuitos.map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || 'Fusibles, relé y masas')).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
-const seccionConector = (m, a) => `<h2 class="grande-2">Conector del computador</h2><p class="sub">${esc(a.conector)}, 94 pines. Toca un pin para ver qué hace y a dónde va.</p>
+// Un mismo auto con dos motores: el selector va arriba de todo lo que cambia. href: a dónde lleva cada motor.
+const selectorMotor = (a, href, ayuda) => { const l = motoresDe(a.slug); return l.length < 2 ? '' : `<div class="motor-de"><b id="motor-de">Motor</b><nav class="segmentos" aria-labelledby="motor-de">${l.map(x => `<a href="${esc(href(x))}" class="${x === a ? 'si' : ''}" ${x === a ? 'aria-current="true"' : ''}>${esc(x.etiqueta)}</a>`).join('')}</nav>${ayuda ? `<p>${esc(a.cualTengo)}</p>` : ''}</div>`; };
+const conMotor = x => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set('motor', x.id); return `${r}?${p}`; };
+const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? '' : ' y colores'} de este auto</h2>${selectorMotor(a, conMotor, true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
+  <div class="lista dos">${a.circuitos.map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas'))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
+const seccionConector = (m, a) => `<h2 class="grande-2">Conector del computador</h2><p class="sub">${a.conector ? esc(a.conector) + ', 94' : 'Son 94'} pines. Toca un pin para ver qué hace y a dónde va.</p>
   <section class="tarjeta cn-caja" data-auto="${slug(m)}"><div class="cn-scroll">${caraConector(a)}</div><div class="cn-det" aria-live="polite"><p class="sub">Los pines en gris no se usan o no figuran en el esquema.</p></div></section>
-  <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th><th>Cable</th><th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td><td>${cable(p[0])}</td><td>${esc(p[1])}<small>${esc(p[2])}</small></td></tr>`).join('')}</table></details>`;
+  <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th>${a.sinColor ? '' : '<th>Cable</th>'}<th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td>${a.sinColor ? '' : `<td>${cable(p[0])}</td>`}<td>${esc(p[1])}<small>${esc(p[2])}${a.niveles[n] ? '. Debe marcar: ' + esc(a.niveles[n]) : ''}</small></td></tr>`).join('')}</table></details>`;
 const verPin = ev => { const p = ev.target.closest?.('.cn-caja [data-pin]'); if (!p) return; const caja = p.closest('.cn-caja'), a = autoReal(caja.dataset.auto); caja.querySelectorAll('.cn-p.si').forEach(x => x.classList.remove('si')); p.classList.add('si'); caja.querySelector('.cn-det').innerHTML = detallePin(a, p.dataset.pin, caja.dataset.auto, a.tabla); return true; };
 document.addEventListener('click', verPin);
 document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && verPin(ev)) ev.preventDefault(); });
@@ -971,10 +974,10 @@ const culpaDe = (c, r) => ({ cod: c, ...r.q, f: fallaDeCodigo(r.circ, r.q) });
 function dondeReal(c, m, r) {
   const { a, q, circ } = r, k = circ.componentes.find(x => x.id === q.comp), url = `#/c/${q.circ}?auto=${slug(m)}&t=${a.tabla}&cod=${c}`;
   const quien = ref => { const i = ref.indexOf('.'), x = circ.componentes.find(y => y.id === ref.slice(0, i)), p = ref.slice(i + 1), n = x.pin?.[p] || (/^\d+$/.test(p) ? p : ''); return `${esc(x.nombre)}${n ? `, <b>pin ${n}</b>` : ''}`; };
-  const xs = circ.conexiones.filter(x => x.color && [x.desde, x.hasta].some(z => z === q.ref)), otros = circ.conexiones.filter(x => x.color && !xs.includes(x) && [x.desde, x.hasta].some(z => z.startsWith(q.comp + '.')));
-  const fila = x => `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>`;
+  const visto = x => x.color || (a.sinColor && (x.pinDesde || x.pinHasta || x.nota)), xs = circ.conexiones.filter(x => visto(x) && [x.desde, x.hasta].some(z => z === q.ref)), otros = circ.conexiones.filter(x => visto(x) && !xs.includes(x) && [x.desde, x.hasta].some(z => z.startsWith(q.comp + '.')));
+  const fila = x => !x.color ? `<li><span>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>` : `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>`;
   const paso = circ.diagnostico.find(p => p.ver === q.ref) || circ.diagnostico.find(p => p.ver?.startsWith(q.comp + '.')) || circ.diagnostico[0];
-  return `<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
+  return `${selectorMotor(a, conMotor)}<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
       ${xs.length && k.tipo !== 'computador' ? `<h4>${q.falla ? 'Cable que acusa' : 'Cable que mirar'}</h4><ul class="cables-f">${xs.slice(0, 3).map(fila).join('')}</ul>` : ''}${otros.length && k.tipo !== 'computador' ? `<details><summary>Los otros cables de la pieza</summary><ul class="cables-f">${otros.map(fila).join('')}</ul></details>` : ''}
       ${paso?.medir ? `<h4>Mide primero</h4><p>${esc(paso.medir.punto)}. ${esc(paso.medir.condicion)}. Debe dar: <b>${esc(paso.esperado)}</b>.</p>` : ''}</section>
     <div id="vivo-cod" data-cod="${esc(c)}"></div>
@@ -984,6 +987,8 @@ function dondeReal(c, m, r) {
 function montarCodigo(c, m) { const d = document.getElementById('vivo-cod'), r = d && codigoReal(c, m); if (r) visor = crearVivo(d, r.circ, { culpa: culpaDe(c, r) }); }
 function dondeRevisar(c, m, tabla) {
   const real = codigoReal(c, m); if (real) { codigoPendiente = ''; return dondeReal(c, m, real); }
+  const este = m && autoReal(slug(m)), otro = este && motoresDe(este.slug).find(x => x.codigos[c]);
+  if (otro) { codigoPendiente = ''; return `${selectorMotor(este, conMotor, true)}<p class="aviso">${esc(c)} no corresponde al motor ${esc(este.motor)}: acusa una pieza que solo lleva el ${esc(otro.motor)}. Revisa que el motor elegido sea el de este auto.</p>`; }
   const id = circuitoDe(c), circ = CIRCUITOS.find(x => x.id === id);
   const enlace = (extra = '') => `#/c/${id}?cod=${c}${m ? '&auto=' + slug(m) : ''}${tabla ? '&t=' + tabla.id : ''}${extra}`;
   const abrir = circ ? `<div class="grandes dos">${grande(enlace(), ICONO[id] ? id : 'esquema', 'Ver el circuito en vivo', esc(circ.nombre), 'principal')}${grande(enlace('&buscar=1'), 'medidor', 'Buscar la falla con el tester', 'Te dice dónde medir y va descartando')}</div>` : '';
@@ -1187,11 +1192,11 @@ document.addEventListener('toggle', async ev => {
 // Fusibles de un sistema, con el mismo aspecto de la tabla: amperaje en su color, número, caja y texto del manual.
 const filasFusibles = fs => `<div class="filas">${fs.filter((f, i) => fs.findIndex(x => x.caja === f.caja && x.pos === f.pos && x.circ === f.circ && x.variante === f.variante) === i).map(f => filaFusible({ ...f, nota: [f.caja, f.nota].filter(Boolean).join('. ') }, '')).join('')}</div>`;
 let visor = null;
-const verRef = (c, k) => { const x = k && c.conexiones.find(w => w.color && [w.desde, w.hasta].some(r => r.startsWith(k + '.'))); return x && [x.desde, x.hasta].find(r => r.startsWith(k + '.')); };
+const verRef = (c, k) => { const x = k && c.conexiones.find(w => (w.color || w.pinDesde || w.pinHasta) && [w.desde, w.hasta].some(r => r.startsWith(k + '.'))); return x && [x.desde, x.hasta].find(r => r.startsWith(k + '.')); };
 const accionImprimir = `<button type="button" class="boton" id="imprimir-c">Imprimir hoja de trabajo</button>`;
 function vistaCircuito(id, q) {
   const a = autoDeCircuito(id) || autoReal(q.get('auto')); id = a?.reemplaza[id] || id; // este auto tiene su propia versión de ese circuito
-  const propio = autoDeCircuito(id);
+  const propio = autoDeCircuito(id); if (propio) elegirMotor(propio.slug, propio.id); // los códigos y el conector siguen al motor de este circuito
   const c = circuitoPorId(id);
   if (!c) return noEncontrado();
   if (estadoCircuito.id !== id) Object.assign(estadoCircuito, { id, paso: 0, fallo: false, res: {} });
@@ -1211,7 +1216,7 @@ function vistaCircuito(id, q) {
   app.innerHTML = `
     ${m ? bandaAuto(m, 'falla') + subtitulo(volverCod || `#/m/${slug(m)}/falla`, cod ? 'Código ' + cod : 'Todos los sistemas', esc(c.nombre)) : banda({ volver: cod ? [volverCod, 'Código ' + cod] : ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
-    ${c.real ? `<p class="sub">${esc(propio.nombre)}: pines, colores de cable y conectores de este auto.</p>` : ''}
+    ${c.real ? `${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>` : ''}
     <div id="vivo"></div>
     ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
@@ -1225,7 +1230,7 @@ function vistaCircuito(id, q) {
     <details class="tarjeta"><summary>Lista de conexiones</summary>
       ${dib.conexiones.map(x => `<div class="cx"><span class="linea rol-${esc(x.rol)}" title="${esc(rolNombre[x.rol] || x.rol)}"></span>${nombreDe(x.desde)} → ${nombreDe(x.hasta)}${x.color ? ` <span class="cx-c">${muestra(x.color, x.franja)}${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>`).join('')}
     </details>
-    ${c.real ? `<p class="fuente">Pines, colores y conectores: ${esc(propio.fuente)}. ${esc(propio.aviso)} Los voltajes son los de un circuito en buen estado con 12,6 V de batería; los de las señales de sensores son un ejemplo.</p>` : `<p class="fuente">${arm ? 'Dibujo general con los fusibles de esta versión según su tabla.' : 'Dibujo general, sin datos de un auto en particular.'} Los colores de cable, los pines y los relés cambian en cada modelo: confírmalos en el auto. Los voltajes son los de un circuito en buen estado con 12,6 V de batería.</p>
+    ${c.real ? `<p class="fuente">${propio.sinColor ? 'Pines' : 'Pines, colores y conectores'}: ${esc(propio.fuente)}. ${propio.sinColor ? 'Fusibles: tabla de Hyundai Chile.' : esc(propio.aviso)} Los voltajes son los de un circuito en buen estado con 12,6 V de batería; los de las señales de sensores son un ejemplo.</p>` : `<p class="fuente">${arm ? 'Dibujo general con los fusibles de esta versión según su tabla.' : 'Dibujo general, sin datos de un auto en particular.'} Los colores de cable, los pines y los relés cambian en cada modelo: confírmalos en el auto. Los voltajes son los de un circuito en buen estado con 12,6 V de batería.</p>
     <div class="grandes">${grande(`#/mis/nuevo?desde=${esc(c.id)}${m ? '&modelo=' + slug(m) : ''}`, 'lapiz', 'Dibujar este circuito para un vehículo', 'Parte de este esquema y se corrige con lo medido')}</div>`}`;
   document.getElementById('version-c')?.addEventListener('change', ev => { if (ev.target.value) location.replace(`#/c/${id}?auto=${slug(m)}&t=${ev.target.value}${cod ? '&cod=' + cod : ''}`); });
   document.getElementById('cods-c').addEventListener('toggle', async ev => {
@@ -1637,6 +1642,8 @@ async function partesDe(sec) {
   await esperar(Promise.all(faltan.map(p => PARTES[p]().then(() => listas.add(p)))), 'Abriendo');
 }
 async function ruta() {
+  const motor = location.hash.match(/[?&]motor=([\d.]+)/), deAuto = location.hash.match(/(?:^#\/m\/|[?&]auto=)([^/?&]+)/);
+  if (motor && deAuto) elegirMotor(deAuto[1], motor[1]);
   await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
   if (!carpetaLista) { carpetaLista = true; await Promise.all([iniciarCarpeta().catch(() => {}), cargarCatalogo(), cargarLogos()]); }
   const seccionNueva = location.hash.replace(/^#/, '').split('/')[1] || '', antesDe = location.hash;

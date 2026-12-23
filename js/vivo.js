@@ -18,10 +18,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const num = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('.', ',');
 const el = (n, at = {}, padre) => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); padre?.append(e); return e; };
 const txt = (g, s, x, y, cls) => { const t = el('text', { x, y, class: cls }, g); t.textContent = s; return t; };
-const PIN = { entrada: 'entrada', salida: 'salida', '+': 'positivo', '-': 'negativo', masa: 'masa', C: 'entrada', alimentación: 'alimentación', salidas: 'salida', entradas: 'entrada', S1: 'salida 1', S2: 'salida 2', S3: 'salida 3', S4: 'salida 4', '5V': 'cable de 5 V', señal: 'cable de señal' };
+const PIN = { entrada: 'entrada', salida: 'salida', '+': 'positivo', '-': 'negativo', masa: 'masa', C: 'entrada', alimentación: 'alimentación', salidas: 'salida', entradas: 'entrada', S1: 'salida 1', S2: 'salida 2', S3: 'salida 3', S4: 'salida 4', '5V': 'cable de 5 V', señal: 'cable de señal', '5V 1': 'alimentación, pista 1', '5V 2': 'alimentación, pista 2', 'señal 1': 'señal, pista 1', 'señal 2': 'señal, pista 2', 'masa 1': 'masa, pista 1', 'masa 2': 'masa, pista 2' };
 const CORTO = { masa: '31', alimentación: '+30', contacto: '+15', salidas: 'OUT', entradas: 'IN', 'masa sensor': 'GND', señal: 'SIG', 'calef +': 'CAL+', 'calef -': 'CAL−', 'masa señal': 'GND', bomba: 'BOMBA', válvulas: 'VÁLV', testigo: 'TEST', 'sensor +': 'S+', 'sensor señal': 'SIG', 'CAN alto': 'CAN H', 'CAN bajo': 'CAN L', temp: 'TEMP', 'señal 1': 'SEÑ1', 'señal 2': 'SEÑ2', '5V 1': '5V', '5V 2': '5V', 'masa 1': 'GND', 'masa 2': 'GND', 'motor +': 'M+', 'motor -': 'M−' };
 // en las piezas con pines conocidos la masa es la del computador, no la carrocería
-const corto = (k, p) => k.pin && p === 'masa' ? 'GND' : CORTO[p] ?? p;
+const corto = (k, p) => k.volt && p.startsWith('5V') ? k.volt : k.pin && p === 'masa' ? 'GND' : CORTO[p] ?? p;
 
 // "Relé del ventilador: borne 87"
 function nombrePunto(c, ref) {
@@ -130,7 +130,7 @@ function caja(g, k, cid, dentro) {
   for (const [p, v] of Object.entries(k.pines)) {
     const x = px(v.col ?? 0), arriba = v.lado === 'arriba';
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
-    if (k.pin?.[p]) { txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num'); txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio'); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, CORTO[p] ?? p, k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
+    if (k.pin?.[p]) { txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num'); txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio'); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
     const a = px(0), b = px(1);

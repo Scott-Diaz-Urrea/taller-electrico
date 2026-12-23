@@ -675,7 +675,7 @@ main > * { animation: entrar .16s ease-out; } @keyframes entrar { from { opacity
 .v-real-c, .v-real-f { display: none; } .con-color .v-real-c, .con-color .v-real-f { display: block; } .con-color .v-hilo[data-color] .v-borde { stroke: #8d8d86; stroke-width: 7.4; } .con-color .v-hilo[data-color] .v-linea, .con-color .v-hilo[data-color] .v-flujo { stroke: none; } .v-real-c { stroke: var(--cable); stroke-width: 5.6; } .v-real-f { stroke: var(--franja); stroke-width: 1.8; }
 .con-color .v-hilo.cortado .v-real-c, .con-color .v-hilo.cortado .v-real-f { stroke-dasharray: 3 9; }
 .v-tag { pointer-events: none; } .v-tag rect { stroke: #55554e; stroke-width: .6; } .v-tag .fondo { fill: #fff; stroke-width: 1; } .v-tag text { font: 700 11px Saira, sans-serif !important; fill: #161614; text-anchor: middle; }
-.v-pin.num { font-weight: 700 !important; font-size: 13px !important; fill: #161614; } .v-simb .v-aguja { stroke: var(--marca); stroke-width: 3; transition: transform .3s; } .v-simb .v-golpe { stroke: var(--marca); opacity: 0; }
+.v-pin.num:not(.claro) { fill: #161614; } .v-pin.num { font-weight: 700 !important; font-size: 13px !important; } .v-simb .v-aguja { stroke: var(--marca); stroke-width: 3; transition: transform .3s; } .v-simb .v-golpe { stroke: var(--marca); opacity: 0; }
 .v-rueda.gira { animation: v-gira 2s linear infinite; }
 .v-simb .v-halo { fill: rgba(159, 1, 2, .1); stroke: var(--marca); stroke-width: 3; animation: v-halo 1.3s ease-in-out infinite; } @keyframes v-halo { 50% { fill: rgba(159, 1, 2, .22); stroke-width: 5; } }
 .v-hilo.culpa .v-borde { stroke: rgba(159, 1, 2, .28); stroke-width: 15; }

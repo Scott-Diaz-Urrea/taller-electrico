@@ -138,11 +138,15 @@ export function armar(circuitos, pinesDe, op = {}) {
   const maxR = Math.max(1, ...comps.map(c => c.rango));
   const rangoDe = g => g === BAT ? 0 : g === MASA ? maxR + 1 : porGid[g].rango;
 
+  // relé que recibe la corriente por el 87 y la entrega por el 30 (inversor de dos relés): en vivo se dibuja dado vuelta
+  if (op.vivo) for (const w of cables) if (w.pb === '87' && porGid[w.b]?.tipo === 'rele') porGid[w.b].vuelta = true;
+  const pinRele = (c, p) => c.vuelta ? { ...PIN_RELE, 30: ['abajo', 1], 87: ['arriba', 1] }[p] : PIN_RELE[p];
+
   // ---- lado de cada pin ----
   for (const w of cables) for (const [g, p, otro] of [[w.a, w.pa, w.b], [w.b, w.pb, w.a]]) {
     const c = porGid[g];
     if (!c || c.pines[p]) continue;
-    if (c.tipo === 'rele' && PIN_RELE[p]) { c.pines[p] = { lado: PIN_RELE[p][0], col: PIN_RELE[p][1] }; continue; }
+    if (c.tipo === 'rele' && PIN_RELE[p]) { c.pines[p] = { lado: pinRele(c, p)[0], col: pinRele(c, p)[1] }; continue; }
     const lado = otro === MASA ? 'abajo' : rangoDe(otro) < c.rango ? 'arriba' : 'abajo';
     c.pines[p] = { lado };
     (c.orden ||= []).push(p); // un objeto ordena solo sus claves numéricas: aquí queda el orden de los cables
@@ -152,7 +156,7 @@ export function armar(circuitos, pinesDe, op = {}) {
     c.pines = {};
     for (const p of todos) {
       const otro = todos.length === 2 && !CAJA.has(c.tipo) && puestos[todos.find(x => x !== p)];
-      c.pines[p] = puestos[p] || (c.tipo === 'rele' ? { lado: PIN_RELE[p][0], col: PIN_RELE[p][1] }
+      c.pines[p] = puestos[p] || (c.tipo === 'rele' ? { lado: pinRele(c, p)[0], col: pinRele(c, p)[1] }
         : { lado: otro ? (otro.lado === 'arriba' ? 'abajo' : 'arriba') : PIN_ABAJO.has(p) ? 'abajo' : 'arriba' });
     }
   }
@@ -223,7 +227,7 @@ export function armar(circuitos, pinesDe, op = {}) {
   if (op.ancho) for (const c of comps) c.bajo = c.rango === maxR && comps.filter(o => o.ci === c.ci && o.rango === maxR).length > 2
     && Object.entries(c.pines).every(([p, v]) => v.lado === 'arriba' || cables.some(w => w.f?.masa && w.f.de[0] === c.gid && w.f.de[1] === p));
   // op.ancho: en pantallas angostas cada pieza ocupa solo lo que mide su rótulo
-  const ancho = c => op.ancho ? op.ancho(c) : c.caja ? 28 + (c.cols - 1) * COL + 28 + TEXTO - (op.vivo && c.tipo === 'conmutador' ? 34 : 0) : SLOT;
+  const ancho = c => op.ancho ? op.ancho(c) : c.caja ? 28 + (c.cols - 1) * COL + 28 + TEXTO - (op.vivo && c.tipo === 'conmutador' ? 34 : 0) : Math.max(SLOT, op.holgura?.(c) || 0);
 
   circuitos.forEach((circ, ci) => {
     const delC = comps.filter(c => c.ci === ci);
@@ -281,7 +285,7 @@ export function armar(circuitos, pinesDe, op = {}) {
     // rectángulos para detectar choques
     const rects = delC.map(c => op.ancho ? { x1: c.x + (c.caja ? (aire ? -6 : 6) : EJE - 16), x2: c.x + op.ancho(c) - 4, y1: c.y + 4, y2: c.y + H - 4 } : c.caja
       ? { x1: c.x + (aire ? -6 : 6), x2: c.x + 28 + (c.cols - 1) * COL + 22 + (op.vivo ? TEXTO - 24 : 0), y1: c.y + 4, y2: c.y + H - 4 }
-      : { x1: c.x + EJE - 16, x2: c.x + (op.vivo ? SLOT - 14 : EJE + 16), y1: c.y + 4, y2: c.y + H - 4 });
+      : { x1: c.x + EJE - 16, x2: c.x + (op.vivo ? ancho(c) - 14 : EJE + 16), y1: c.y + 4, y2: c.y + H - 4 });
     const derecha = Math.max(inicio, ...delC.map(c => c.x + ancho(c)));
     let nCarril = 0;
     const xCarril = () => derecha + 4 + (nCarril++) * PIST;

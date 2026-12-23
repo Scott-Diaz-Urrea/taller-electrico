@@ -28,11 +28,13 @@ export function detallePin(auto, n, slug, t) {
 export function tablaPines(c, k, pin) {
   const auto = autoDeCircuito(c.id), nom = id => c.componentes.find(x => x.id === id), filas = [];
   if (k.tipo === 'computador') return auto ? `<div class="cn-mini">${caraConector(auto, c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)).filter(n => !pin || n === pin))}</div>${pin && auto.niveles?.[pin] ? `<p class="cn-n"><strong>El pin ${esc(pin)} debe marcar</strong> ${esc(auto.niveles[pin])}.</p>` : ''}<p class="fuente">${auto.conector ? `Conector ${esc(auto.conector)}. ` : ''}Cuenta los pines por el número marcado en el enchufe.</p>` : '';
-  if (!k.pin) return '';
-  for (const [p, n] of Object.entries(k.pin)) {
+  const num = c.vivo?.mod?.[k.id] && [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))];
+  if (!k.pin && !num) return '';
+  // módulo con pines numerados: la letra es el enchufe (C17 = M04-C, pin 17)
+  for (const [p, n] of num ? num.map(p => [p, p.replace(/^([A-C])/, `${k.conector}-$1 · `)]) : Object.entries(k.pin)) {
     const x = c.conexiones.filter(w => w.desde === k.id + '.' + p || w.hasta === k.id + '.' + p)[0]; if (!x) continue;
     const otro = x.desde === k.id + '.' + p ? x.hasta : x.desde, i = otro.indexOf('.'), o = nom(otro.slice(0, i)), op = o.tipo === 'computador' ? `${o.nombre}, pin ${otro.slice(i + 1)}` : o.nombre;
     filas.push([n, `<tr class="${p === pin ? 'si' : ''}"><td><b>${esc(n)}</b></td>${auto?.sinColor ? '' : `<td>${muestra(x.color, x.franja)}${esc(nombreColor(x.color, x.franja))}</td>`}<td>${esc(op)}</td></tr>`]);
   }
-  return `<table class="tabla cn-t"><caption>${k.conector ? 'Conector ' + esc(k.conector) : esc(k.nombre)}</caption><tr><th>Pin</th>${auto?.sinColor ? '' : '<th>Cable</th>'}<th>Va a</th></tr>${filas.sort((a, b) => a[0] - b[0]).map(f => f[1]).join('')}</table>`;
+  return `<table class="tabla cn-t"><caption>${k.conector ? 'Conector ' + esc(k.conector) : esc(k.nombre)}</caption><tr><th>Pin</th>${auto?.sinColor ? '' : '<th>Cable</th>'}<th>Va a</th></tr>${filas.sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true })).map(f => f[1]).join('')}</table>`;
 }

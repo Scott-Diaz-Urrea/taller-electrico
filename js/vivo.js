@@ -26,7 +26,7 @@ const corto = (k, p) => k.volt && p.startsWith('5V') ? k.volt : k.pin && p === '
 // "Relé del ventilador: borne 87"
 function nombrePunto(c, ref) {
   const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), p = ref.slice(i + 1);
-  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
+  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^[A-C]?\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
   return `${k.nombre}: ${pin}`;
 }
 function renglones(s, max, tope = 3) {
@@ -42,7 +42,8 @@ const largo = (s, n) => [...String(s)].reduce((t, c) => t + (/[mwMW]/.test(c) ? 
 function rotulo(k, angosto) {
   const real = k.tipo === 'fusible' && k.codigo && (k.reales?.length || !/^F\d+$/.test(k.codigo)), sinDato = /no lo identifica/.test(k.ubicacion || '');
   const rs = k.reales?.length > 1 ? k.reales.slice(0, 4).map(f => `${/^\d+$/.test(f.pos) ? 'N.º ' : ''}${f.pos}`.slice(0, 13) + (f.amp ? ` · ${String(f.amp).replace('.', ',')} A` : '')) : null;
-  const cods = rs || [String(k.codigo).slice(0, 18) + (k.amperes ? ` · ${String(k.amperes).replace('.', ',')} A` : '')];
+  const cods = rs || renglones(k.codigo, 18, 2);
+  if (!rs && k.amperes) cods[cods.length - 1] += ` · ${String(k.amperes).replace('.', ',')} A`;
   const w = 56 + (k.cols - 1) * MED.COL, dentro = angosto && MODULOS.includes(k.tipo) && k.cols > 1, bajo = angosto && !dentro && k.bajo;
   const max = angosto ? (dentro ? Math.floor((w - 12) / 6.6) : 11) : k.tipo === 'conmutador' ? 14 : k.caja ? 19 : 17;
   const ls = renglones(angosto ? String(k.nombre).replace(/cilindro (?=\d)/, 'cil.\u00a0') : k.nombre, max, dentro ? 3 : angosto ? 4 : real && !sinDato ? 2 : 3);
@@ -131,13 +132,17 @@ function caja(g, k, cid, dentro) {
     const x = px(v.col ?? 0), arriba = v.lado === 'arriba';
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
     if (k.pin?.[p] && k.tipo === 'conmutador') txt(g, k.pin[p], x + 7, arriba ? 24 : H - 15, 'v-pin num');
-    else if (k.pin?.[p]) { txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num'); txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio'); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
+    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl); if (!dentro) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
     const a = px(0), b = px(1);
     pata(g, k, '86', a, 8, a, 32); el('rect', { x: a - 9, y: 32, width: 18, height: 32, rx: 2, class: 'v-bobina' }, g); L(g, a - 9, 58, a + 9, 38); pata(g, k, '85', a, 64, a, H - 8);
-    pata(g, k, '30', b, 8, b, 34); pata(g, k, '87', b, 62, b, H - 8); el('circle', { cx: b, cy: 34, r: 3.200, class: 'lleno' }, g); el('circle', { cx: b, cy: 62, r: 3.200, class: 'lleno' }, g);
-    L(g, b, 62, b, 36, 'v-palanca'); L(g, a + 11, 48, b - 10, 48, 'v-punteada');
+    const v = k.pines['30']?.lado === 'abajo'; pata(g, k, v ? '87' : '30', b, 8, b, 34); pata(g, k, v ? '30' : '87', b, 62, b, H - 8); el('circle', { cx: b, cy: 34, r: 3.200, class: 'lleno' }, g); el('circle', { cx: b, cy: 62, r: 3.200, class: 'lleno' }, g);
+    const pal = L(g, b, 62, b, 36, v ? 'v-selector' : 'v-palanca'); L(g, a + 11, 48, b - 10, 48, 'v-punteada');
+    if (v && k.pines['87a']) { // en reposo el 30 queda unido al 87a
+      const c = px(2); pata(g, k, '87a', c, H - 8, c, 38); pata(g, k, '87a', c, 38, b + 25, 38); el('circle', { cx: b + 23, cy: 38, r: 3.200, class: 'lleno' }, g);
+      pal.setAttribute('style', 'stroke:#1d1d1b'); k.selector = on => { pal.setAttribute('x2', on ? b : b + 21); pal.setAttribute('y2', on ? 36 : 40); };
+    }
   } else if (k.tipo === 'conmutador') {
     const y0 = k.pines.C?.lado === 'abajo' ? H - 8 : 8, y1 = H - y0, s = y0 < y1 ? 1 : -1, xc = px(k.pines.C?.col ?? 0);
     pata(g, k, 'C', xc, y0, xc, y0 + 20 * s); el('circle', { cx: xc, cy: y0 + 22 * s, r: 3.200, class: 'lleno' }, g);
@@ -157,14 +162,14 @@ export function crearVivo(cont, c, op = {}) {
   const angosto = op.angosto ?? (cont.clientWidth > 0 && cont.clientWidth < 620);
   MED = angosto ? JUNTO : AMPLIO;
   const cfg = cfgDe(c), base = baseDe(c), conColor = c.conexiones.some(x => x.cod), culpa = op.culpa, bat = c.componentes.find(k => k.tipo === 'bateria').id, idMasa = c.componentes.find(k => k.tipo === 'masa').id;
-  const mod = armar([c], null, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : {}) }), { comps, cables, xBat, yBat, yBus } = mod;
+  const mod = armar([c], null, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : { holgura: k => k.tipo === 'fusible' ? rotulo(k, false).ancho : 0 }) }), { comps, cables, xBat, yBat, yBus } = mod;
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
   const FALLAS = fallasDe(c), PULSO = new Set(cfg.pulso || []);
   const st = { e: { ...estadoInicial(c), ...culpa?.estado }, falla: culpa?.f || null, punto: culpa?.ref || null, colores: false, negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
   let sol = null, lee = null, ruta = [], CORTOS = null, aMasa = new Set(); // aMasa: puntos unidos a la masa por cables y contactos cerrados
 
   // ---------- hoja ----------
-  const x0 = angosto ? 6 : -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (angosto ? rotulo(k, true).ancho : k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : MED.SLOT + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
+  const x0 = angosto ? 6 : -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (angosto ? rotulo(k, true).ancho : k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : Math.max(MED.SLOT, k.tipo === 'fusible' ? rotulo(k, false).ancho : 0) + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
   const abajo = Math.max(...comps.map(k => k.y + H + 44 + (k.bajo && angosto ? (c.real ? 25 : 14) + rotulo(k, true).ls.length * 14 : 0))), W = derecha - x0, A = abajo - y0;
   const svg = el('svg', { viewBox: `${x0} ${y0} ${W} ${A}`, class: 'vivo-svg', role: 'group', 'aria-label': 'Circuito en vivo: ' + c.nombre });
   const capaC = el('g', {}, svg), capaT = el('g', {}, svg), capaK = el('g', {}, svg), capaV = el('g', { class: 'v-voltios' }, svg);
@@ -223,7 +228,7 @@ export function crearVivo(cont, c, op = {}) {
     const g = el('g', { class: `v-comp t-${k.tipo}${PULSO.has(k.id) ? ' pulsa' : ''}`, 'data-comp': k.id, transform: `translate(${k.x},${k.y})`, tabindex: 0, role: 'button', 'aria-label': k.nombre }, capaK);
     const r = rotulo(k, angosto), { xr } = r, s = el('g', { class: 'v-simb' }, g);
     if (k.caja) { const w = caja(s, k, base, r.dentro); el('rect', { x: 0, y: 0, width: r.dentro ? w : w + 8, height: H, class: 'v-hit' }, g); }
-    else { s.setAttribute('transform', `translate(28,${H / 2})`); simbolo(s, k, base); el('rect', { x: -2, y: 6, width: angosto ? r.ancho : MED.SLOT - 14, height: H - 12, class: 'v-hit' }, g); }
+    else { s.setAttribute('transform', `translate(28,${H / 2})`); simbolo(s, k, base); el('rect', { x: -2, y: 6, width: angosto ? r.ancho : Math.max(MED.SLOT, k.tipo === 'fusible' ? r.ancho : 0) - 14, height: H - 12, class: 'v-hit' }, g); }
     // el manual puede dar un fusible por lado o por versión: se escribe cada uno en su línea
     if (r.dentro) { const x = (56 + (k.cols - 1) * MED.COL) / 2; r.ls.forEach((t, i) => txt(g, t, x, H / 2 + 4.500 + (i - (r.ls.length - 1) / 2) * 14, 'v-nom dentro')); }
     else if (r.bajo) {
@@ -341,7 +346,7 @@ export function crearVivo(cont, c, op = {}) {
   const apoyo = () => st.util === 'lamp' ? `<p class="v-negra"><button type="button" class="boton chico" data-pinza>Pasar la pinza al ${st.pinza === '-' ? 'positivo, para buscar masa' : 'negativo, para buscar positivo'}</button></p>`
     : `<p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>`;
   // el cable del punto elegido: su color y de qué pin a qué pin va
-  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (/^\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
+  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (/^[A-C]?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
   function cableDe(r) {
     const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) return '';
     const cortado = st.falla?.tipo === 'abierta' && c.conexiones[st.falla.cable], otro = cortado && xs.includes(cortado) ? (cortado.desde === r ? cortado.hasta : cortado.desde) : null;

@@ -1,10 +1,11 @@
 // Hyundai Grand i10 (generación BA) con motor 1.2 Kappa G4LA: circuitos del control de motor con el pin, el color
-// de cable y el conector de ESTE auto. Transcrito a mano del esquema de Hyundai (2017, G 1.2 MPI, SD313-10). La función
-// de cada pin del computador sale de la lista de pines del mismo motor y computador en el Kia Picanto 1.2 (2015,
-// SD313-17), y se comprobó que los números de pin coinciden. El dibujo es propio de la app.
+// de cable y el conector de ESTE auto. Transcrito a mano del esquema de Hyundai para el BA (2019, G 1.2 MPI, SD313-9 a 15),
+// que trae la lista completa de pines con color y función. Hasta te-v75 venía de una lámina 2017 que resultó ser del i10
+// europeo (IA): cambian el pin 84, el inyector 3 y los colores de 12, 13, 18 y 19. El dibujo es propio de la app.
 // Los circuitos de carrocería (partida, carga, frenos, etc.) están en grand-i10-carroceria.js.
 // Un dato que el esquema no da (posición de una pieza, voltaje exacto de un sensor) no se inventa: se dice.
 import { carroceria, REEMPLAZA } from './grand-i10-carroceria.js';
+import { luces, REEMPLAZA_LUCES } from './grand-i10-luces.js';
 
 const COL = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
 export const colores = cod => cod.split('/').map(c => COL[c]);
@@ -16,26 +17,26 @@ export const PINES = {
   3: ['B', 'Masa', 'GE102', 'g4la_alimentacion', 'ecu'], 4: ['B', 'Masa', 'GE101', 'g4la_alimentacion', 'ecu'],
   5: ['G/B', 'Voltaje después del relé de control del motor', 'Fusible SENSOR1', 'g4la_alimentacion', 'f27'], 6: ['G', 'Voltaje después del relé de control del motor', 'Fusible INYECTOR', 'g4la_alimentacion', 'f32'],
   7: ['W/B', 'Calefactor del sensor de oxígeno superior', 'E116-1 pin 4', 'g4la_sondas', 'sup'], 8: ['W', 'Inyector 2', 'E138-2 pin 2', 'g4la_inyectores', 'iny2'], 9: ['L', 'Inyector 1', 'E138-1 pin 2', 'g4la_inyectores', 'iny1'],
-  10: ['G', 'Señal de RPM para la llave Smart', 'M09-A pin 23'], 12: ['Br', 'Señal de partida (R/B en caja mecánica)', 'E108 pin 2', 'g4la_partida', 'seg'], 13: ['L', 'Señal del desempañador', 'Fusible RETROVISOR EXTERIOR', 'g4la_desempanador', 'f8'],
-  14: ['Y/B', 'Botón del A/C', 'M07 pin 11', 'g4la_aire', 'mac'], 16: ['O', 'Señal del sensor de levas de escape', 'E112-2 pin 2', 'g4la_levas', 'esc'], 17: ['L', 'Señal del sensor de levas de admisión', 'E112-1 pin 2', 'g4la_levas', 'adm'],
-  18: ['W', 'Contacto (ON o START)', 'Fusible MOT', 'g4la_alimentacion', 'f26'], 19: ['P', '3,3 V del pedal, pista 2', 'E144 pin 2', 'g4la_pedal', 'ped'], 20: ['Y', '3,3 V del sensor de mariposa', 'E122 pin 2', 'g4la_mariposa', 'mar'],
+  10: ['G', 'Señal de RPM para el módulo del botón de partida', 'M09-A pin 23'], 12: ['R/B', 'Señal de partida (cable café en caja automática)', 'Fusible START', 'g4la_partida', 'f12'], 13: ['L/B', 'Señal del desempañador', 'Fusible RETROVISOR EXTERIOR', 'g4la_desempanador', 'f8'],
+  14: ['Y/B', 'Botón del A/C', 'Mando del aire (M07)', 'g4la_aire', 'mac'], 15: ['Gr', 'Trabajo del alternador (FR)', 'E166 pin 3', 'g4la_carga', 'alt'], 16: ['O', 'Señal del sensor de levas de escape', 'E113-2 pin 2', 'g4la_levas', 'esc'], 17: ['L', 'Señal del sensor de levas de admisión', 'E113-1 pin 2', 'g4la_levas', 'adm'],
+  18: ['R/O', 'Contacto (ON o START)', 'Fusible MOT', 'g4la_alimentacion', 'f26'], 19: ['P/B', '3,3 V del pedal, pista 2', 'E144 pin 2', 'g4la_pedal', 'ped'], 20: ['Y', '3,3 V del sensor de mariposa', 'E122 pin 2', 'g4la_mariposa', 'mar'],
   22: ['W/O', 'Temperatura del aire', 'E125 pin 3', 'g4la_map', 'map'], 23: ['G/O', 'Señal del sensor MAP', 'E125 pin 1', 'g4la_map', 'map'], 24: ['O', 'Señal 1 del sensor de mariposa', 'E122 pin 4', 'g4la_mariposa', 'mar'],
-  25: ['G', 'Señal de presión del A/C', 'E129 pin 2', 'g4la_presion_ac', 'apt'], 26: ['Br/B', 'Masa del sensor de levas de admisión', 'E112-1 pin 3', 'g4la_levas', 'adm'], 27: ['G', 'Bobina, cilindros 2 y 3', 'E148 pin 1', 'g4la_encendido', 'bob'],
+  25: ['G', 'Señal de presión del A/C', 'E129 pin 2', 'g4la_presion_ac', 'apt'], 26: ['Br/B', 'Masa del sensor de levas de admisión', 'E113-1 pin 3', 'g4la_levas', 'adm'], 27: ['G', 'Bobina, cilindros 2 y 3', 'E148 pin 1', 'g4la_encendido', 'bob'],
   28: ['W', 'Bobina, cilindros 1 y 4', 'E148 pin 2', 'g4la_encendido', 'bob'], 29: ['P', 'Válvula de purga', 'E121 pin 2', 'g4la_valvulas', 'pur'], 30: ['L/O', 'Mando del relé de control del motor', 'Caja del motor', 'g4la_alimentacion', 'rel'],
-  31: ['Gr', 'Mando del relé de baja del ventilador', 'Caja del motor', 'g4la_ventilador', 'relb'], 33: ['Br/O', 'Interruptor de embrague', 'E136 pin 1', 'g4la_embrague', 'emb'], 34: ['R/B', 'Luces de freno', 'E109 pin 6', 'g4la_frenos', 'ssem'],
-  37: ['G/B', 'Interruptor de presión del A/C', 'M07 pin 10', 'g4la_aire', 'mac'], 38: ['W/B', 'Interruptor de freno', 'E139 pin 2', 'g4la_frenos', 'int2'], 39: ['Br', 'Velocidad del vehículo (R en versiones sin Euro III)', 'ABS o sensor de velocidad', 'g4la_velocidad'],
+  31: ['Gr', 'Mando del relé de baja del ventilador', 'Caja del motor', 'g4la_ventilador', 'relb'], 32: ['O', 'Control del alternador (COM)', 'E166 pin 1', 'g4la_carga', 'alt'], 33: ['Br/O', 'Interruptor de embrague', 'E136 pin 1', 'g4la_embrague', 'emb'], 34: ['R/B', 'Luces de freno', 'E109 pin 6', 'g4la_frenos', 'ssem'],
+  36: ['W', 'Aviso del limpiaparabrisas', 'Fusible LIMPIAPARABRISAS DELANTERO', 'g4la_limpia', 'mot'], 37: ['G/B', 'Interruptor de presión del A/C', 'Mando del aire (M07)', 'g4la_aire', 'mac'], 38: ['W/B', 'Interruptor de freno', 'E139 pin 2', 'g4la_frenos', 'int2'], 39: ['Br', 'Velocidad del vehículo (R en versiones sin Euro III)', 'ABS o sensor de velocidad', 'g4la_velocidad'],
   40: ['W', 'Masa del sensor de presión del A/C', 'E129 pin 1', 'g4la_presion_ac', 'apt'], 41: ['B', 'Masa del pedal, pista 1', 'E144 pin 5', 'g4la_pedal', 'ped'], 42: ['P', '5 V del MAP y de la presión del A/C', 'E125 pin 2 y E129 pin 3', 'g4la_map', 'map'],
-  43: ['R', '3,3 V del pedal, pista 1', 'E144 pin 3', 'g4la_pedal', 'ped'], 44: ['W', 'Señal de temperatura del motor', 'E111 pin 1', 'g4la_temperatura', 'ntc'], 48: ['G', 'Masa del sensor de levas de escape', 'E112-2 pin 3', 'g4la_levas', 'esc'],
-  51: ['G', 'Inyector 3', 'E138-3 pin 2', 'g4la_inyectores', 'iny3'], 52: ['Y/O', 'Relé de la bomba de combustible (con llave Smart: relé del A/C)', 'Caja del motor', 'g4la_bomba', 'relb'], 53: ['W', 'Mando del relé de alta del ventilador', 'Caja del motor', 'g4la_ventilador', 'rela'],
-  54: ['Y/B', 'Señal hacia el tablero', 'M01-A pin 11'], 56: ['W', 'Señal del sensor de cigüeñal', 'E114-2 pin 2', 'g4la_ciguenal', 'ckp'], 57: ['R', 'Red CAN alta', 'Toma de diagnóstico', 'red_can'], 59: ['R', 'Línea hacia la toma de diagnóstico', 'Toma de diagnóstico', 'red_can'],
+  43: ['R', '3,3 V del pedal, pista 1', 'E144 pin 3', 'g4la_pedal', 'ped'], 44: ['W', 'Señal de temperatura del motor', 'E111 pin 1', 'g4la_temperatura', 'ntc'], 48: ['G', 'Masa del sensor de levas de escape', 'E113-2 pin 3', 'g4la_levas', 'esc'],
+  51: ['Br', 'Inyector 3', 'E138-3 pin 2', 'g4la_inyectores', 'iny3'], 52: ['Y/O', 'Relé de la bomba de combustible (con inmovilizador o botón de partida: relé del A/C)', 'Caja del motor', 'g4la_bomba', 'relb'], 53: ['W', 'Mando del relé de alta del ventilador', 'Caja del motor', 'g4la_ventilador', 'rela'],
+  54: ['Y/B', 'Testigo del inmovilizador', 'M01-A pin 11', 'g4la_inmovilizador', 'imm'], 56: ['W', 'Señal del sensor de cigüeñal', 'E114-2 pin 2', 'g4la_ciguenal', 'ckp'], 57: ['R', 'Red CAN alta', 'Caja del panel', 'g4la_red_can', 'ecu'], 58: ['P/B', 'Sensor de batería (LIN)', 'E13 pin 1', 'g4la_carga', 'bat'], 59: ['R', 'Red CAN de calibración, alta', 'No llega a otras piezas'],
   60: ['Br', 'Sensor de rueda (sin ABS)', 'E134 pin 2', 'g4la_velocidad', 'rue'], 63: ['B', 'Masa de la temperatura del motor', 'E111 pin 3', 'g4la_temperatura', 'ntc'], 65: ['L/O', 'Masa del pedal, pista 2', 'E144 pin 6', 'g4la_pedal', 'ped'],
   66: ['O', 'Señal del sensor de oxígeno inferior', 'E116-2 pin 1', 'g4la_sondas', 'inf'], 67: ['Br', 'Señal del pedal, pista 1', 'E144 pin 4', 'g4la_pedal', 'ped'], 69: ['Y', 'Señal del pedal, pista 2', 'E144 pin 1', 'g4la_pedal', 'ped'],
   70: ['R', 'Masa del sensor de detonación', 'E123 pin 1', 'g4la_picado', 'ks'], 71: ['L', 'Calefactor del sensor de oxígeno inferior', 'E116-2 pin 4', 'g4la_sondas', 'inf'], 74: ['G', 'Inyector 4', 'E138-4 pin 2', 'g4la_inyectores', 'iny4'],
-  75: ['L', 'Relé del A/C (con llave Smart: relé de la bomba de combustible)', 'Caja del motor', 'g4la_aire', 'relc'], 76: ['B/O', 'Mando del relé de partida', 'Caja del motor', 'g4la_partida', 'rel'], 77: ['B', 'Masa', 'GE102', 'g4la_alimentacion', 'ecu'],
-  78: ['Br', 'Masa del sensor de cigüeñal', 'E114-2 pin 1', 'g4la_ciguenal', 'ckp'], 79: ['L', 'Red CAN baja', 'Toma de diagnóstico', 'red_can'], 80: ['L/B', 'Comunicación con el inmovilizador', 'M18 pin 4 (llave Smart: M09-A pin 24)'], 81: ['L', 'Línea hacia la toma de diagnóstico', 'Toma de diagnóstico', 'red_can'],
-  82: ['W', 'Sensor de rueda (sin ABS)', 'E134 pin 1', 'g4la_velocidad', 'rue'], 83: ['O', 'Masa del sensor MAP', 'E125 pin 4', 'g4la_map', 'map'], 85: ['W/B', 'Masa del sensor de mariposa', 'E122 pin 1', 'g4la_mariposa', 'mar'],
-  86: ['G/B', 'Masa de los sensores de oxígeno', 'E116-1 pin 2 y E116-2 pin 2', 'g4la_sondas', 'sup'], 87: ['L', 'Señal del sensor de oxígeno superior', 'E116-1 pin 1', 'g4la_sondas', 'sup'], 88: ['Gr', 'Señal 2 del sensor de mariposa', 'E122 pin 5', 'g4la_mariposa', 'mar'],
-  91: ['B', 'Señal del sensor de detonación', 'E123 pin 2', 'g4la_picado', 'ks'], 92: ['P', 'Válvula de aceite VVT de admisión', 'E105-1 pin 1', 'g4la_valvulas', 'adm'], 93: ['B', 'Válvula de aceite VVT de escape', 'E105-2 pin 1', 'g4la_valvulas', 'esc'],
+  75: ['L', 'Relé del A/C (con inmovilizador o botón de partida: relé de la bomba)', 'Caja del motor', 'g4la_aire', 'relc'], 76: ['B/O', 'Mando del relé de partida', 'Caja del motor', 'g4la_partida', 'rel'], 77: ['B', 'Masa', 'GE102', 'g4la_alimentacion', 'ecu'],
+  78: ['Br', 'Masa del sensor de cigüeñal', 'E114-2 pin 1', 'g4la_ciguenal', 'ckp'], 79: ['L', 'Red CAN baja', 'Caja del panel', 'g4la_red_can', 'ecu'], 80: ['L/B', 'Comunicación con el inmovilizador', 'M18 pin 4 (con botón de partida: M09-A pin 24)', 'g4la_inmovilizador', 'imm'], 81: ['L', 'Red CAN de calibración, baja', 'No llega a otras piezas'],
+  82: ['W', 'Sensor de rueda (sin ABS)', 'E134 pin 1', 'g4la_velocidad', 'rue'], 83: ['O', 'Masa del sensor MAP', 'E125 pin 4', 'g4la_map', 'map'], 84: ['Br/B', 'Masa del sensor de oxígeno inferior', 'E116-2 pin 2', 'g4la_sondas', 'inf'], 85: ['W/B', 'Masa del sensor de mariposa', 'E122 pin 1', 'g4la_mariposa', 'mar'],
+  86: ['G/B', 'Masa del sensor de oxígeno superior', 'E116-1 pin 2', 'g4la_sondas', 'sup'], 87: ['L', 'Señal del sensor de oxígeno superior', 'E116-1 pin 1', 'g4la_sondas', 'sup'], 88: ['Gr', 'Señal 2 del sensor de mariposa', 'E122 pin 5', 'g4la_mariposa', 'mar'],
+  89: ['Gr/B', 'Ventilador de calefacción andando', 'Fusible VENTILADOR de 7,5 A del panel', 'g4la_calefaccion', 'vel'], 91: ['B', 'Señal del sensor de detonación', 'E123 pin 2', 'g4la_picado', 'ks'], 92: ['P', 'Válvula de aceite VVT de admisión', 'E105-1 pin 1', 'g4la_valvulas', 'adm'], 93: ['B', 'Válvula de aceite VVT de escape', 'E105-2 pin 1', 'g4la_valvulas', 'esc'],
 };
 
 // Qué debe marcar cada pin, conector puesto y punta negra en el negativo de la batería. Sale de la tabla de señales del
@@ -45,7 +46,7 @@ export const NIVELES = {
   1: PUL, 2: PUL, 3: M50, 4: M50, 77: M50, 5: 'Con contacto, voltaje de batería', 6: 'Con contacto, voltaje de batería', 18: 'Con contacto, voltaje de batería', 7: 'Motor en marcha, pulsos entre batería y menos de 1 V', 71: 'Motor en marcha, pulsos entre batería y menos de 1 V',
   8: INY, 9: INY, 51: INY, 74: INY, 10: 'En ralentí, pulsos entre batería y menos de 0,5 V, 20 a 26 por segundo', 14: BOT, 37: BOT, 16: 'En ralentí, pulsos entre batería y menos de 0,5 V', 17: 'En ralentí, pulsos entre batería y menos de 0,5 V',
   19: 'Con contacto, 3,2 a 3,4 V', 20: 'Con contacto, 3,2 a 3,4 V', 43: 'Con contacto, 3,2 a 3,4 V', 42: 'Con contacto, 4,9 a 5,1 V', 22: 'En ralentí, entre 0 y 5 V según la temperatura (ejemplo: 2,55 V)', 23: 'En ralentí, 0,8 a 1,6 V', 24: 'Cerrada, 0,3 a 0,9 V. Abierta, 1,5 a 3 V', 88: 'Cerrada, 4,2 a 5 V. Abierta, 3,3 a 3,8 V', 25: 'Con el A/C puesto, menos de 4,8 V (ejemplo: 1,88 V)',
-  26: M50, 40: M50, 41: M50, 48: M50, 63: M50, 65: M50, 70: M50, 78: M50, 83: M50, 85: M50, 86: M50, 29: 'Con purga, pulsos de batería. Sin trabajar, menos de 1 V', 30: REP, 31: REP, 53: REP, 52: REP, 75: REP, 76: REP, 34: 'Batería al pisar el freno y menos de 1 V al soltar', 38: 'Menos de 0,5 V al pisar el freno y batería al soltar', 39: 'Pulsos: arriba más de 4,5 V, abajo menos de 1 V',
+  26: M50, 40: M50, 41: M50, 48: M50, 63: M50, 65: M50, 70: M50, 78: M50, 83: M50, 84: M50, 85: M50, 86: M50, 29: 'Con purga, pulsos de batería. Sin trabajar, menos de 1 V', 30: REP, 31: REP, 53: REP, 52: REP, 75: REP, 76: REP, 34: 'Batería al pisar el freno y menos de 1 V al soltar', 38: 'Menos de 0,5 V al pisar el freno y batería al soltar', 39: 'Pulsos: arriba más de 4,5 V, abajo menos de 1 V',
   44: 'En ralentí, 0,5 a 4,5 V (ejemplo: 1,43 V)', 56: 'En ralentí, onda alterna de más de 1 V', 57: 'En reposo 2 a 3 V; al comunicar sube a 2,75 a 4,5 V', 79: 'En reposo 2 a 3 V; al comunicar baja a 0,5 a 2,25 V', 66: O2, 87: O2, 67: 'Suelto, 0,2 a 0,7 V. A fondo, 1,2 a 2,4 V', 69: 'Suelto, 0,2 a 0,7 V. A fondo, 1,2 a 2,4 V', 80: 'Al dar contacto, pulsos: arriba más de 8,5 V, abajo menos de 3,5 V', 92: PUL, 93: PUL,
   27: 'En ralentí, menos de 2 V mientras carga y un salto de 300 a 400 V al dar chispa: usa osciloscopio con atenuador, no el tester', 28: 'En ralentí, menos de 2 V mientras carga y un salto de 300 a 400 V al dar chispa: usa osciloscopio con atenuador, no el tester',
 };
@@ -60,7 +61,7 @@ const BAT = { id: 'bat', tipo: 'bateria', nombre: 'Batería' }, ECU = { id: 'ecu
 const F26 = fus('f26', 'MOT', 10, 'Fusible del contacto del computador', PANEL), F16 = fus('f16', 'ECU1', 30, 'Fusible del relé de control del motor'), F27 = fus('f27', 'SENSOR1', 10, 'Fusible de sensores y válvulas'), F32 = fus('f32', 'INYECTOR', 10, 'Fusible de inyectores');
 const REL = { id: 'rel', tipo: 'rele', nombre: 'Relé de control del motor' }, tierra = nombre => ({ id: 'masa', tipo: 'masa', nombre });
 // alimentación del computador: contacto por el pin 18 y masa por el pin 3
-const NUCLEO = [['bat.+', 'f26.entrada', 'potencia'], ['f26.salida', 'ecu.18', 'potencia', 'W'], ['ecu.3', 'masa.masa', 'masa', 'B'], ['masa.masa', 'bat.-', 'masa']];
+const NUCLEO = [['bat.+', 'f26.entrada', 'potencia'], ['f26.salida', 'ecu.18', 'potencia', 'R/O'], ['ecu.3', 'masa.masa', 'masa', 'B'], ['masa.masa', 'bat.-', 'masa']];
 // relé de control del motor: lo cierra el computador por el pin 30 y alimenta los fusibles que van después
 const RELE = [['bat.+', 'f16.entrada', 'potencia'], ['f16.salida', 'rel.30', 'potencia'], ['f16.salida', 'rel.86', 'mando'], ['rel.85', 'ecu.30', 'mando', 'L/O']];
 const llave = { id: 'contacto', txt: 'Contacto' };
@@ -92,20 +93,20 @@ export const CIRCUITOS_AUTO = [
     comps: [BAT, F26, F16, REL, F27, F32, ECU, tierra('Masas GE102 y GE101')],
     cx: [...NUCLEO, ...RELE, ['rel.87', 'f27.entrada', 'potencia'], ['rel.87', 'f32.entrada', 'potencia'], ['f27.salida', 'ecu.5', 'potencia', 'G/B'], ['f32.salida', 'ecu.6', 'potencia', 'G'], ['ecu.4', 'masa.masa', 'masa', 'B'], ['ecu.77', 'masa.masa', 'masa', 'B']],
     vivo: nucleo({ 4: 'gnd', 77: 'gnd', 5: 'carga', 6: 'carga' }, D30),
-    diag: [['Contacto en el computador.', V, 'Pin 18 (blanco)', DADO, '12 V', 'Revisa el fusible MOT de 10 A del panel del conductor y la chapa de contacto.', 'ecu.18'], MASA_ECU,
+    diag: [['Contacto en el computador.', V, 'Pin 18 (rojo con línea naranja)', DADO, '12 V', 'Revisa el fusible MOT de 10 A del panel del conductor y la chapa de contacto.', 'ecu.18'], MASA_ECU,
       ['Fusible y alimentación del relé.', V, 'Fusible ECU1 de 30 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Fusible quemado o sin positivo de batería en la caja.', 'f16.salida'],
       ['Mando del relé.', V, 'Pin 30 (azul con línea naranja)', DADO, 'Casi 0 V: el computador lo pone a masa', 'Si marca 12 V, el computador no da la orden: revisa primero el pin 18 y las masas. Si no hay voltaje y el relé no pega, la bobina o el cable está cortado.', 'ecu.30'],
       ['Salida del relé.', V, 'Pin 5 (verde con línea negra) y pin 6 (verde)', DADO, '12 V en los dos', 'Falta en los dos: relé. Falta en uno: su fusible, SENSOR1 o INYECTOR, de 10 A.', 'ecu.5']],
   }),
   circuito({
-    id: 'g4la_inyectores', base: 'inyectores', nombre: 'Inyectores', desc: 'Los cuatro inyectores reciben 12 V por el cable gris. El computador pone a masa cada uno por su propio cable, y ahí abre.',
+    id: 'g4la_inyectores', base: 'inyectores', nombre: 'Inyectores', desc: 'Los cuatro inyectores reciben 12 V por el mismo fusible, cada uno con un cable de distinto color. El computador pone a masa cada uno por su propio cable, y ahí abre.',
     comps: [BAT, F26, F16, REL, F32, ...[1, 2, 3, 4].map(n => ({ id: 'iny' + n, tipo: 'solenoide', nombre: 'Inyector cilindro ' + n, conector: 'E138-' + n, pin: { '+': '1', '-': '2' } })), ECU, tierra('Masa GE102')],
-    cx: [...NUCLEO, ...RELE, ['rel.87', 'f32.entrada', 'potencia'], ...[['1', '9', 'L'], ['2', '8', 'W'], ['3', '51', 'G'], ['4', '74', 'G']].flatMap(([n, p, c]) => [['f32.salida', `iny${n}.+`, 'potencia', 'Gr'], [`iny${n}.-`, 'ecu.' + p, 'mando', c]])],
+    cx: [...NUCLEO, ...RELE, ['rel.87', 'f32.entrada', 'potencia'], ...[['1', '9', 'L', 'Gr'], ['2', '8', 'W', 'Y'], ['3', '51', 'Br', 'P'], ['4', '74', 'G', 'O']].flatMap(([n, p, c, m]) => [['f32.salida', `iny${n}.+`, 'potencia', m], [`iny${n}.-`, 'ecu.' + p, 'mando', c]])],
     vivo: { ...nucleo({}, { ...D30, 9: ['masa', 'orden'], 8: ['masa', 'orden'], 51: ['masa', 'orden'], 74: ['masa', 'orden'] }), controles: [{ id: 'orden', txt: 'Motor girando: el computador da los pulsos' }], pulso: ['iny1', 'iny2', 'iny3', 'iny4'] },
     donde: { iny1: 'motor', iny2: 'motor', iny3: 'motor', iny4: 'motor' },
-    diag: [['Positivo de los inyectores.', V, 'Pin 1 (gris) de cada inyector', SUELTO, '12 V', 'Falta en los cuatro: fusible INYECTOR de 10 A o relé de control del motor. Falta en uno: cable gris cortado.', 'iny1.+'],
+    diag: [['Positivo de los inyectores.', V, 'Pin 1 de cada inyector (1: gris; 2: amarillo; 3: rosado; 4: naranjo)', SUELTO, '12 V', 'Falta en los cuatro: fusible INYECTOR de 10 A o relé de control del motor. Falta en uno: su cable cortado.', 'iny1.+'],
       ['Bobina del inyector.', R, 'Entre los pines 1 y 2 del inyector', CORTADO, 'El mismo valor en los cuatro', 'Si uno marca abierto o muy distinto de los demás, ese inyector está malo.', 'iny1.+'],
-      ['Pulso del computador.', V, 'Pin 2 del inyector, con lámpara de LED o noid', 'Motor girando', 'Parpadea', 'Sin pulso en uno: mide continuidad de su cable hasta el computador (1: pin 9; 2: pin 8; 3: pin 51; 4: pin 74).', 'iny1.-'], MASA_ECU],
+      ['Pulso del computador.', V, 'Pin 2 del inyector, con lámpara de LED o noid', 'Motor girando', 'Parpadea', 'Sin pulso en uno: mide continuidad de su cable hasta el computador (1: azul al pin 9; 2: blanco al pin 8; 3: café al pin 51; 4: verde al pin 74).', 'iny1.-'], MASA_ECU],
   }),
   circuito({
     id: 'g4la_encendido', base: 'encendido', nombre: 'Bobina de encendido', desc: 'Una sola bobina atiende a los cuatro cilindros: una mitad da chispa a los cilindros 1 y 4, y la otra a los cilindros 2 y 3. Por eso las fallas aparecen de a pares.',
@@ -118,19 +119,19 @@ export const CIRCUITOS_AUTO = [
       ['Señal del cigüeñal.', V, 'Dato de RPM en el escáner', 'Dando partida', 'Marca unas 200 RPM o más', 'Sin RPM el computador no da chispa: revisa el sensor de cigüeñal.', null]].map(x => x[6] === null ? x.slice(0, 6) : x),
   }),
   circuito({
-    id: 'g4la_sondas', base: 'sonda_oxigeno', nombre: 'Sensores de oxígeno', desc: 'El superior va antes del catalizador y ajusta la mezcla. El inferior va después y vigila el catalizador. Los dos comparten el cable de masa que llega al pin 86.',
+    id: 'g4la_sondas', base: 'sonda_oxigeno', nombre: 'Sensores de oxígeno', desc: 'El superior va antes del catalizador y ajusta la mezcla. El inferior va después y vigila el catalizador. Cada uno tiene su propio cable de masa hasta el computador.',
     comps: [BAT, F26, F16, REL, F27, { id: 'sup', tipo: 'sonda_o2', nombre: 'Sensor superior', conector: 'E116-1', pin: { señal: '1', 'masa señal': '2', 'calef +': '3', 'calef -': '4' } }, { id: 'inf', tipo: 'sonda_o2', nombre: 'Sensor inferior', conector: 'E116-2', pin: { señal: '1', 'masa señal': '2', 'calef +': '3', 'calef -': '4' } }, ECU, tierra('Masa GE102')],
-    cx: [...NUCLEO, ...RELE, ['rel.87', 'f27.entrada', 'potencia'], ['f27.salida', 'sup.calef +', 'potencia', 'W'], ['f27.salida', 'inf.calef +', 'potencia', 'W'], ['sup.calef -', 'ecu.7', 'mando', 'W/B'], ['sup.señal', 'ecu.87', 'mando', 'L'], ['sup.masa señal', 'ecu.86', 'mando', 'G/B'], ['inf.calef -', 'ecu.71', 'mando', 'L'], ['inf.señal', 'ecu.66', 'mando', 'O'], ['inf.masa señal', 'ecu.86', 'mando', 'Br/B']],
-    vivo: { ...nucleo({ 86: 'gnd', 87: 'alta', 66: 'alta' }, { ...D30, 7: ['masa', 'pin:18'], 71: ['masa', 'pin:18'] }), senal: true, controles: [{ id: 'mezcla', pos: [[0.1, 'Mezcla pobre'], [0.9, 'Mezcla rica']] }] }, donde: { sup: 'escape', inf: 'escape' },
+    cx: [...NUCLEO, ...RELE, ['rel.87', 'f27.entrada', 'potencia'], ['f27.salida', 'sup.calef +', 'potencia', 'W'], ['f27.salida', 'inf.calef +', 'potencia', 'W'], ['sup.calef -', 'ecu.7', 'mando', 'W/B'], ['sup.señal', 'ecu.87', 'mando', 'L'], ['sup.masa señal', 'ecu.86', 'mando', 'G/B'], ['inf.calef -', 'ecu.71', 'mando', 'L'], ['inf.señal', 'ecu.66', 'mando', 'O'], ['inf.masa señal', 'ecu.84', 'mando', 'Br/B']],
+    vivo: { ...nucleo({ 86: 'gnd', 84: 'gnd', 87: 'alta', 66: 'alta' }, { ...D30, 7: ['masa', 'pin:18'], 71: ['masa', 'pin:18'] }), senal: true, controles: [{ id: 'mezcla', pos: [[0.1, 'Mezcla pobre'], [0.9, 'Mezcla rica']] }] }, donde: { sup: 'escape', inf: 'escape' },
     diag: [['Positivo del calefactor.', V, 'Pin 3 (blanco) de cada sensor', SUELTO, '12 V', 'Fusible SENSOR1 de 10 A o relé de control del motor.', 'sup.calef +'],
       ['Calefactor.', R, 'Entre los pines 3 y 4 del sensor', CORTADO, 'Unos pocos ohms', 'Abierto: calefactor quemado, cambia el sensor.', 'sup.calef -'],
       ['Cable del calefactor al computador.', R, 'Superior: pin 4 (blanco con línea negra) al pin 7. Inferior: pin 4 (azul) al pin 71', CORTADO, 'Continuidad', 'Cable cortado, muchas veces rozado con el escape.', 'ecu.7'],
       ['Señal del superior.', V, 'Pin 1 (azul) del E116-1', 'Motor caliente en marcha', 'Cambia rápido entre 0,1 y 0,9 V', 'Fija abajo: mezcla pobre o entrada de aire. Fija arriba: mezcla rica. Sin cambio alguno: sensor.', 'sup.señal'],
-      ['Masa de los sensores.', CD, 'Pin 2 de cada sensor a negativo de batería', DADO, 'Casi 0 V', 'Cable al pin 86 del computador cortado.', 'sup.masa señal']],
+      ['Masa de los sensores.', CD, 'Pin 2 de cada sensor a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta el computador (superior: verde con línea negra al pin 86; inferior: café con línea negra al pin 84).', 'sup.masa señal']],
   }),
   circuito({
     id: 'g4la_levas', base: 'sensor_5v', nombre: 'Sensores de levas', desc: 'Dos sensores de efecto Hall, uno por eje de levas. Reciben 12 V por el fusible SENSOR1 y su señal baja a 0 V cada vez que pasa un diente.',
-    comps: [BAT, F26, F16, REL, F27, { id: 'adm', tipo: 'sensor_hall', nombre: 'Sensor de levas de admisión', conector: 'E112-1', pin: { '+': '1', señal: '2', masa: '3' } }, { id: 'esc', tipo: 'sensor_hall', nombre: 'Sensor de levas de escape', conector: 'E112-2', pin: { '+': '1', señal: '2', masa: '3' } }, ECU, tierra('Masa GE102')],
+    comps: [BAT, F26, F16, REL, F27, { id: 'adm', tipo: 'sensor_hall', nombre: 'Sensor de levas de admisión', conector: 'E113-1', pin: { '+': '1', señal: '2', masa: '3' } }, { id: 'esc', tipo: 'sensor_hall', nombre: 'Sensor de levas de escape', conector: 'E113-2', pin: { '+': '1', señal: '2', masa: '3' } }, ECU, tierra('Masa GE102')],
     cx: [...NUCLEO, ...RELE, ['rel.87', 'f27.entrada', 'potencia'], ['f27.salida', 'adm.+', 'potencia', 'G/B'], ['f27.salida', 'esc.+', 'potencia', 'G/B'], ['adm.señal', 'ecu.17', 'mando', 'L'], ['adm.masa', 'ecu.26', 'mando', 'Br/B'], ['esc.señal', 'ecu.16', 'mando', 'O'], ['esc.masa', 'ecu.48', 'mando', 'G']],
     vivo: { ...nucleo({ 17: 'tira5', 16: 'tira5', 26: 'gnd', 48: 'gnd' }, D30), senal: true, controles: [{ id: 'diente', pos: [[0, 'Sin diente'], [1, 'Diente al frente']] }] }, donde: { adm: 'motor', esc: 'motor' },
     diag: [['Positivo del sensor.', V, 'Pin 1 (verde con línea negra)', SUELTO, '12 V', 'Fusible SENSOR1 de 10 A o relé de control del motor.', 'adm.+'],
@@ -194,9 +195,9 @@ export const CIRCUITOS_AUTO = [
   circuito({
     id: 'g4la_pedal', base: 'sensor_5v', nombre: 'Pedal del acelerador', desc: 'Dos sensores separados, cada uno con su propia alimentación de 3,3 V y su masa. Las dos señales suben juntas al pisar. El computador las compara: si no calzan, limita la potencia.',
     comps: [BAT, F26, ECU, { id: 'ped', tipo: 'pedal', nombre: 'Pedal del acelerador', volt: '3,3V', conector: 'E144', pin: { 'señal 2': '1', '5V 2': '2', '5V 1': '3', 'señal 1': '4', 'masa 1': '5', 'masa 2': '6' } }, tierra('Masa GE102')],
-    cx: [...NUCLEO, ['ecu.43', 'ped.5V 1', 'mando', 'R'], ['ped.señal 1', 'ecu.67', 'mando', 'Br'], ['ped.masa 1', 'ecu.41', 'mando', 'B'], ['ecu.19', 'ped.5V 2', 'mando', 'P'], ['ped.señal 2', 'ecu.69', 'mando', 'Y'], ['ped.masa 2', 'ecu.65', 'mando', 'L/O']],
+    cx: [...NUCLEO, ['ecu.43', 'ped.5V 1', 'mando', 'R'], ['ped.señal 1', 'ecu.67', 'mando', 'Br'], ['ped.masa 1', 'ecu.41', 'mando', 'B'], ['ecu.19', 'ped.5V 2', 'mando', 'P/B'], ['ped.señal 2', 'ecu.69', 'mando', 'Y'], ['ped.masa 2', 'ecu.65', 'mando', 'L/O']],
     vivo: { ...nucleo({ 43: '3V3', 19: '3V3', 67: 'alta', 69: 'alta', 41: 'gnd', 65: 'gnd' }), cincoV: true, controles: [{ id: 'giro', pos: [[0.15, 'Suelto'], [0.4, 'A la mitad'], [0.64, 'A fondo']], ini: 0.15 }] }, donde: { ped: 'pedales' },
-    diag: [['Las dos alimentaciones.', V, 'Pin 3 (rojo) y pin 2 (rosado) del E144', SUELTO, 'Entre 3,2 y 3,4 V en los dos', 'Falta uno: cable al computador (rojo al pin 43, rosado al pin 19).', 'ped.5V 1'],
+    diag: [['Las dos alimentaciones.', V, 'Pin 3 (rojo) y pin 2 (rosado con línea negra) del E144', SUELTO, 'Entre 3,2 y 3,4 V en los dos', 'Falta uno: cable al computador (rojo al pin 43, rosado con línea negra al pin 19).', 'ped.5V 1'],
       ['Las dos masas.', CD, 'Pin 5 (negro) y pin 6 (azul con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta los pines 41 y 65.', 'ped.masa 1'],
       ['Las dos señales.', V, 'Pin 4 (café) y pin 1 (amarillo)', 'Contacto dado, pisando despacio', 'Suelto: 0,2 a 0,7 V. A fondo: 1,2 a 2,4 V. Suben juntas, sin saltos', 'Salto en una: cambia el pedal. Señales buenas en el pedal y malas en el escáner: cables a los pines 67 y 69.', 'ped.señal 1']],
     notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.'],
@@ -221,7 +222,7 @@ export const CIRCUITOS_AUTO = [
       ['Fusible de la bomba.', V, 'Fusible BOMBA DE COMBUSTIBLE de 15 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Quemado: antes de cambiarlo mide si la bomba está trabada o el cable rosado está a masa.', 'f17.salida'],
       ['Mando del relé.', V, 'Pin 52 del computador (amarillo con línea naranja)', 'Al dar contacto', 'Baja a casi 0 V por unos segundos', 'Se queda en 12 V: el computador no da la orden, revisa la señal de cigüeñal y el inmovilizador. Sin voltaje: bobina del relé o cable.', 'ecu.52'],
       ['Relé.', V, 'Borne 87', 'Bomba con orden', '12 V', 'Con mando y fusible buenos: cambia el relé.', 'relb.87']],
-    notas: ['Con llave Smart el mando del relé cambia de lugar: pin 75, cable azul.'],
+    notas: ['Con inmovilizador o botón de partida el mando del relé cambia de lugar: pin 75, cable azul. Lo trae si en el tablero se prende un auto con una llave al dar contacto.'],
   }),
   circuito({
     id: 'g4la_presion_ac', base: 'sensor_5v', nombre: 'Sensor de presión del A/C', desc: 'Mide la presión del gas. Sin una lectura correcta el computador no conecta el compresor. Comparte los 5 V con el sensor MAP.',
@@ -234,7 +235,7 @@ export const CIRCUITOS_AUTO = [
   circuito({
     id: 'g4la_5v', base: 'sensor_5v', nombre: 'Líneas de 5 V y 3,3 V de los sensores', desc: 'El computador alimenta sus sensores por cuatro pines: 5 V por el 42, y 3,3 V por el 20, el 43 y el 19. Un solo sensor o cable a masa tumba su línea y aparecen códigos de varios sensores a la vez.',
     comps: [BAT, F26, ECU, { id: 'map', tipo: 'sensor_5v', nombre: 'Sensor MAP', conector: 'E125', pin: { '5V': '2', masa: '4' } }, { id: 'apt', tipo: 'sensor_5v', nombre: 'Presión del A/C', conector: 'E129', pin: { '5V': '3', masa: '1' } }, { id: 'mar', tipo: 'sensor_5v', nombre: 'Sensor de mariposa', volt: '3,3V', conector: 'E122', pin: { '5V': '2', masa: '1' } }, { id: 'pd1', tipo: 'sensor_5v', nombre: 'Pedal, pista 1', volt: '3,3V', conector: 'E144', pin: { '5V': '3', masa: '5' } }, { id: 'pd2', tipo: 'sensor_5v', nombre: 'Pedal, pista 2', volt: '3,3V', conector: 'E144', pin: { '5V': '2', masa: '6' } }, tierra('Masa GE102')],
-    cx: [...NUCLEO, ...[['map', '42', 'P', '83', 'O'], ['apt', '42', 'P', '40', 'W'], ['mar', '20', 'Y', '85', 'W/B'], ['pd1', '43', 'R', '41', 'B'], ['pd2', '19', 'P', '65', 'L/O']].flatMap(([k, a, ca, m, cm]) => [['ecu.' + a, k + '.5V', 'mando', ca], [k + '.masa', 'ecu.' + m, 'mando', cm]])],
+    cx: [...NUCLEO, ...[['map', '42', 'P', '83', 'O'], ['apt', '42', 'P', '40', 'W'], ['mar', '20', 'Y', '85', 'W/B'], ['pd1', '43', 'R', '41', 'B'], ['pd2', '19', 'P/B', '65', 'L/O']].flatMap(([k, a, ca, m, cm]) => [['ecu.' + a, k + '.5V', 'mando', ca], [k + '.masa', 'ecu.' + m, 'mando', cm]])],
     vivo: { ...nucleo({ 42: '5V', 20: '3V3', 43: '3V3', 19: '3V3', 83: 'gnd', 40: 'gnd', 85: 'gnd', 41: 'gnd', 65: 'gnd' }), cincoV: true, controles: [] }, donde: { map: 'motor', apt: 'radiador', mar: 'motor', pd1: 'pedales', pd2: 'pedales' },
     diag: [['Cuál línea cayó.', V, 'Pines 42, 20, 43 y 19 del computador', DADO, '5 V en el 42, y entre 3,2 y 3,4 V en los otros tres', 'La que marca menos es la del corto: 42 (MAP y A/C), 20 (mariposa), 43 y 19 (pedal).', 'ecu.42'],
       ['Desenchufar de a uno.', V, 'La línea que cayó', 'Contacto dado, desenchufando sus sensores uno por uno', 'El voltaje vuelve al soltar el culpable', 'Si no vuelve con todo desenchufado: cable a masa.', 'map.5V'],
@@ -255,14 +256,12 @@ export const CIRCUITOS_AUTO = [
     diag: [['¿Tiene ABS?', V, 'Testigo de ABS en el tablero al dar contacto', DADO, 'Si enciende, tiene ABS', 'Con ABS: lee primero los códigos del módulo ABS y revisa el cable café del pin 39. Sin ABS: sigue con este sensor.', null], ['Bobina del sensor.', R, 'Entre los pines 1 y 2', CORTADO, 'Una resistencia estable', 'Abierto: cambia el sensor.', 'rue.señal'],
       ['Cables hasta el computador.', R, 'Pin 1 (blanco) al pin 82 y pin 2 (café) al pin 60', CORTADO, 'Suenan los dos', 'Cable cortado, muchas veces donde se dobla junto a la rueda.', 'ecu.82'], ['Señal.', V, 'Entre los dos pines, tester en voltaje alterno', 'Girando la rueda a mano', 'Aparece voltaje', 'Sin señal: revisa la distancia y la corona dentada.', 'rue.señal']].map(x => x[6] === null ? x.slice(0, 6) : x),
   }),
-  ...carroceria({ circuito, piezas }),
+  ...carroceria({ circuito, piezas }), ...luces({ circuito, piezas }),
 ];
 
 // ---------- cables conocidos de los demás circuitos ----------
 // Son los que llegan al computador; el resto de esos circuitos no está en el esquema que se tiene.
-export const CABLES = {
-  red_can: { 'ecu.CAN alto>obd.6': ['R', 'pin 57 del computador'], 'ecu.CAN bajo>obd.14': ['L', 'pin 79 del computador'] },
-};
+export const CABLES = {};
 
 // ---------- del código del escáner a la pieza ----------
 // código: [circuito, pieza, punto, qué falla se dibuja, qué significa aquí]
@@ -294,15 +293,18 @@ pon('P0685 P0686 P0688 P0689', 'g4la_alimentacion', 'rel', '85', 'a', 'El relé 
 pon('P0641 P0642 P0643 P0651 P0652 P0653 P0697 P0698 P0699', 'g4la_5v', 'ecu', '42', '', 'Cayó o subió la alimentación de los sensores. El código no dice cuál: mide los pines 42, 20, 43 y 19 y desenchufa de a uno los sensores de la que esté mal.');
 pon('P0530 P0532', 'g4la_presion_ac', 'apt', 'señal', 'a', 'La señal de presión del A/C llega en 0 V. ' + ab + ' También ocurre si no tiene gas.'); pon('P0533', 'g4la_presion_ac', 'apt', 'masa', 'a', 'La señal de presión del A/C se queda arriba. ' + po); pon('P0531', 'g4la_presion_ac', 'apt', 'señal', '', 'La presión que informa el sensor no calza. Compárala con los manómetros.');
 pon('P0704 P0830 P0831 P0832 P0833', 'g4la_embrague', 'emb', 'entrada', 'a', 'El computador no ve el pedal de embrague. ' + ab); pon('P0500 P0501 P0502 P0503', 'g4la_velocidad', 'rue', 'señal', 'a', 'El computador no recibe la velocidad. Si el auto tiene ABS, empieza por el módulo ABS.');
-pon('P0480 P0691 P0692', 'g4la_ventilador', 'relb', '85', 'a', 'El computador no puede manejar el relé de baja del ventilador. Su cable es gris y sale del pin 31.'); pon('P0481 P0693 P0694', 'g4la_ventilador', 'rela', '85', 'a', 'El computador no puede manejar el relé de alta del ventilador. Su cable es blanco y sale del pin 53.'); pon('P0645 P0646 P0647', 'g4la_aire', 'relc', '85', 'a', 'El computador no puede manejar el relé del compresor. Su cable es azul y sale del pin 75 (con llave Smart: pin 52, amarillo con línea naranja).');
+pon('P0480 P0691 P0692', 'g4la_ventilador', 'relb', '85', 'a', 'El computador no puede manejar el relé de baja del ventilador. Su cable es gris y sale del pin 31.'); pon('P0481 P0693 P0694', 'g4la_ventilador', 'rela', '85', 'a', 'El computador no puede manejar el relé de alta del ventilador. Su cable es blanco y sale del pin 53.'); pon('P0645 P0646 P0647', 'g4la_aire', 'relc', '85', 'a', 'El computador no puede manejar el relé del compresor. Su cable es azul y sale del pin 75 (con inmovilizador o botón de partida: pin 52, amarillo con línea naranja).');
 pon('P0504 P0571 P0572 P0573', 'g4la_frenos', 'int', 'salida', 'a', 'El computador compara dos señales del pedal: pin 34 (rojo con línea negra, luces de freno) y pin 38 (blanco con línea negra). Una no cambia al pisar.'); pon('P0562', 'g4la_carga', 'alt', 'B+', '', 'Voltaje bajo: el alternador no carga lo suficiente o hay caída en el cable o los bornes.'); pon('P0563', 'g4la_carga', 'alt', 'B+', '', 'Voltaje alto: el regulador del alternador deja pasar de más.');
 pon('P0615 P0616 P0617', 'g4la_partida', 'rel', '85', 'a', 'El computador no puede manejar el relé de partida. Su cable es negro con línea naranja y sale del pin 76.');
-pon('U0001 U0073 U0100 U0101 U0121', 'red_can', 'ecu', 'CAN alto', 'a', 'Los módulos no se comunican. En el computador la red llega al pin 57 (rojo, alta) y al pin 79 (azul, baja).');
+pon('U0001 U0073', 'g4la_red_can', 'ecu', '57', 'x', 'La red entera está caída: casi siempre uno de sus dos cables toca masa o al otro. En el computador llega al pin 57 (rojo, alta) y al pin 79 (azul, baja).');
+pon('U0100 U0101 U0121', 'g4la_red_can', 'ecu', '57', 'a', 'Un módulo no responde. En el computador la red llega al pin 57 (rojo, alta) y al pin 79 (azul, baja). Un cable cortado aquí no cambia el voltaje: búscalo con continuidad, batería desconectada.');
+
+pon('P0513 P0633', 'g4la_inmovilizador', 'imm', '4', '', 'El computador no reconoce la llave. Prueba con la otra llave y mide la alimentación del módulo del inmovilizador.');
 
 export default {
   slug: 'hyundai-grand-i10', id: '1.2', etiqueta: '1.2, cuatro cilindros', niveles: NIVELES, tabla: 'hyundai-BA-cl', nombre: 'Grand i10 BA, motor 1.2 (G4LA)', motor: '1.2 (G4LA)', conector: 'E100-K',
-  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2017, G 1.2 MPI', pines: PINES, circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
+  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
   cualTengo: 'Si hay una sola bobina con cables hacia las bujías, es el 1.2. Si cada bujía tiene su propia bobina encima, es el 1.0.',
   // circuitos generales que quedan reemplazados por los de este auto
-  reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA },
+  reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA, ...REEMPLAZA_LUCES },
 };

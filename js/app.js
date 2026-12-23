@@ -297,8 +297,10 @@ document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key =
 const cuantosCircuitos = m => { const a = autoReal(slug(m)); return Math.max(...armadosDe(m).map(t => esquemasDe(t).filter(e => !a?.reemplaza[e.id]).length)) + (a?.circuitos.length || 0); };
 function seccionArmados(m) {
   const ts = armadosDe(m), real = autoReal(slug(m)); if (!ts.length) return '';
-  if (real) return `${listaReal(m, real)}${seccionConector(m, real)}<h2 class="grande-2">Otros circuitos, con sus fusibles</h2><p class="sub">Recorrido general con el fusible de este auto. Todavía sin pines ni colores: confírmalos en el auto.</p>
-    <div class="lista dos">${ts.flatMap(t => esquemasDe(t).filter(e => !real.reemplaza[e.id]).map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · ')))).join('')}</div>`;
+  if (real) {
+    const otros = ts.flatMap(t => esquemasDe(t).filter(e => !real.reemplaza[e.id]).map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · ')))).join('');
+    return listaReal(m, real) + seccionConector(m, real) + (otros && `<h2 class="grande-2">Otros circuitos, con sus fusibles</h2><p class="sub">Recorrido general con el fusible de este auto. Todavía sin pines ni colores: confírmalos en el auto.</p><div class="lista dos">${otros}</div>`);
+  }
   return `<h2 class="grande-2">Circuitos con sus fusibles</h2>
     <p class="sub">Recorrido general con el número, el amperaje y la caja de cada fusible según la tabla de esa versión. No indican colores de cables ni pines: confírmalos en el auto.</p>
     ${ts.map(t => { const xs = esquemasDe(t), lista = `<div class="lista dos">${xs.map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · '))).join('')}</div>`;
@@ -1203,7 +1205,7 @@ function vistaCircuito(id, q) {
   const nombreDe = ref => {
     const [cid, pin] = ref.split('.');
     const comp = c.componentes.find(x => x.id === cid);
-    return `${esc(comp ? comp.nombre : cid)} <span class="chip">${esc(comp?.pin?.[pin] ? 'pin ' + comp.pin[pin] : /^\d+$/.test(pin) && c.vivo?.mod?.[cid] ? 'pin ' + pin : pin)}</span>`;
+    return `${esc(comp ? comp.nombre : cid)} <span class="chip">${esc(comp?.pin?.[pin] ? 'pin ' + comp.pin[pin] : /^[A-C]?\d+$/.test(pin) && c.vivo?.mod?.[cid] ? 'pin ' + pin : pin)}</span>`;
   };
   const rolNombre = { potencia: 'Potencia', mando: 'Mando (control)', masa: 'Masa' };
   const autoUrl = propio ? propio.slug : q.get('auto'), m = autoUrl ? todos().find(x => slug(x) === autoUrl) : null;

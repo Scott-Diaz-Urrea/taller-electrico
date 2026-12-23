@@ -1,7 +1,7 @@
 // Hyundai Grand i10 (BA) con motor 1.0 Kappa G3LA, tres cilindros. Parte de los circuitos del 1.2 y cambia lo que es distinto.
-// Control de motor: esquema Hyundai del i10 con este motor (IA 2014, G 1.0 MPI: SD313 y CV20-2, conector E100-K). Todo lo que las
+// Control de motor: esquema Hyundai del BA 2015, G 1.0 MPI (SD313-1 a 8, conector E100-K). Reemplaza al del IA 2014. Todo lo que las
 // láminas del BA 2019 dan para los dos motores (G3LA/G4LA: partida, carga, luces, positivo de inyectores y bobinas, masas) sale de
-// ahí. En el 1.2 el sensor de oxígeno inferior pasó del pin 86 al 84 entre el IA y el BA: aquí se deja el 86 con una nota. Los pines del
+// ahí. Algunos cables cambiaron de color entre 2015 y 2019: se dibuja uno y la nota da el otro. Los pines del
 // 1.0 calzan con la tabla "GSL 1,0 MPI" del manual de taller del Kia Picanto. La tabla de fusibles de Hyundai Chile (BA) separa
 // los motores igual: G3LA, bobinas 1/2/3 e inyectores 1/2/3; G4LA, una bobina e inyectores 1/2/3/4, con los mismos fusibles.
 import BASE, { circuito, piezas } from './grand-i10.js';
@@ -21,16 +21,17 @@ const PROPIOS = [
     diag: [['Positivo de los inyectores.', V, 'Pin 1 de cada inyector (1: gris; 2: rosado; 3: naranjo)', SUELTO, '12 V', 'Falta en los tres: fusible INYECTOR de 10 A o relé de control del motor. Falta en uno: su cable cortado.', 'iny1.+'],
       ['Bobina del inyector.', R, 'Entre los pines 1 y 2 del inyector', CORTADO, 'El mismo valor en los tres', 'Si uno marca abierto o muy distinto de los demás, ese inyector está malo.', 'iny1.+'],
       ['Pulso del computador.', V, 'Pin 2 del inyector, con lámpara de LED o noid', 'Motor girando', 'Parpadea', 'Sin pulso en uno: mide continuidad de su cable hasta el computador (1: azul al pin 9; 2: blanco al pin 51; 3: verde al pin 74).', 'iny1.-'], MASA_ECU],
+    notas: ['En los autos 2015 el positivo es gris en los tres inyectores.'],
   }),
   circuito({
     id: 'g3la_encendido', base: 'encendido', nombre: 'Bobinas de encendido', desc: 'Cada cilindro tiene su propia bobina. Las tres reciben 12 V por el mismo fusible y el computador las maneja por separado: una bobina mala bota un solo cilindro.',
     comps: [BAT, F26, F16, REL, fus('f33', 'BOBINA ENCENDIDO', 15, 'Fusible de las bobinas'), ...[1, 2, 3].map(n => ({ id: 'b' + n, tipo: 'bobina', nombre: 'Bobina cilindro ' + n, conector: 'E118-' + n, pin: { '+': '2', '-': '1' } })), ECU, MASA],
-    cx: [...NUCLEO, ...RELE, ['rel.87', 'f33.entrada', 'potencia'], ...[['1', '28', 'Br'], ['2', '27', 'G'], ['3', '50', 'R']].flatMap(([n, p, c]) => [['f33.salida', `b${n}.+`, 'potencia', 'P'], [`b${n}.-`, 'ecu.' + p, 'mando', c]])],
+    cx: [...NUCLEO, ...RELE, ['rel.87', 'f33.entrada', 'potencia'], ...[['1', '28', 'Y'], ['2', '27', 'W'], ['3', '50', 'B']].flatMap(([n, p, c]) => [['f33.salida', `b${n}.+`, 'potencia', 'P'], [`b${n}.-`, 'ecu.' + p, 'mando', c]])],
     vivo: { ...nucleo({}, { ...D30, 28: ['masa', 'orden'], 27: ['masa', 'orden'], 50: ['masa', 'orden'] }), controles: GIRA, pulso: ['b1', 'b2', 'b3'] }, donde: { b1: 'motor', b2: 'motor', b3: 'motor' },
     notas: ['Prueba rápida: pasa la bobina del cilindro que falla a otro cilindro. Si la falla se va con ella, es la bobina. Si se queda, sigue con la bujía, el cable y el inyector.'],
     diag: [['Positivo de las bobinas.', V, 'Pin 2 (rosado) de cada bobina', SUELTO, '12 V', 'Falta en las tres: fusible BOBINA ENCENDIDO de 15 A o relé de control del motor. Falta en una: su cable rosado cortado.', 'b1.+'],
       ['Bobina.', R, 'Entre los pines 1 y 2 de la bobina', CORTADO, 'El mismo valor en las tres', 'Si una marca abierto o muy distinto, cámbiala.', 'b1.-'],
-      ['Pulso del computador.', V, 'Pin 1 de la bobina, con lámpara de LED', 'Motor girando', 'Parpadea', 'Sin pulso en una: mide continuidad hasta el computador (1: café al pin 28; 2: verde al pin 27; 3: rojo al pin 50).', 'b1.-'], MASA_ECU],
+      ['Pulso del computador.', V, 'Pin 1 de la bobina, con lámpara de LED', 'Motor girando', 'Parpadea', 'Sin pulso en una: mide continuidad hasta el computador (1: amarillo al pin 28; 2: blanco al pin 27; 3: negro al pin 50).', 'b1.-'], MASA_ECU],
   }),
 ];
 const id10 = t => t.replace('g4la', 'g3la'), CAMBIA = [['E114-2', 'E114-1'], ['E113-', 'E112-'], ['Cada uno tiene su propio cable de masa hasta el computador.', 'Los dos comparten el cable de masa que llega al pin 86.'], ['Cable cortado hasta el computador (superior: verde con línea negra al pin 86; inferior: café con línea negra al pin 84).', 'Cable al pin 86 del computador cortado.'], ['alimenta sensores, inyectores y bobina.', 'alimenta sensores, inyectores y bobinas.']], txt = t => CAMBIA.reduce((s, [a, b]) => s.replaceAll(a, b), t);
@@ -49,7 +50,7 @@ const CIRCUITOS_10 = BASE.circuitos.map(c => propio(c.id) || adapta(c));
 const PINES_10 = Object.fromEntries(Object.entries(BASE.pines).filter(([n]) => n !== '8' && n !== '84').map(([n, [col, f, va, circ, id]]) => [n, [col, f, txt(va), circ && id10(circ), id]]));
 Object.assign(PINES_10, {
   9: ['L', 'Inyector 1', 'E124-1 pin 2', 'g3la_inyectores', 'iny1'], 51: ['W', 'Inyector 2', 'E124-2 pin 2', 'g3la_inyectores', 'iny2'], 74: ['G', 'Inyector 3', 'E124-3 pin 2', 'g3la_inyectores', 'iny3'],
-  28: ['Br', 'Bobina del cilindro 1', 'E118-1 pin 1', 'g3la_encendido', 'b1'], 27: ['G', 'Bobina del cilindro 2', 'E118-2 pin 1', 'g3la_encendido', 'b2'], 50: ['R', 'Bobina del cilindro 3', 'E118-3 pin 1', 'g3la_encendido', 'b3'],
+  28: ['Y', 'Bobina del cilindro 1', 'E118-1 pin 1', 'g3la_encendido', 'b1'], 27: ['W', 'Bobina del cilindro 2', 'E118-2 pin 1', 'g3la_encendido', 'b2'], 50: ['B', 'Bobina del cilindro 3', 'E118-3 pin 1', 'g3la_encendido', 'b3'],
 });
 PINES_10[48][0] = 'Gr/B'; PINES_10[58][2] = 'E03 pin 1';
 PINES_10[86] = ['G/B', 'Masa de los sensores de oxígeno', 'E116-1 pin 2 y E116-2 pin 2', 'g3la_sondas', 'sup'];
@@ -63,6 +64,6 @@ pon('P0350', 'b1', '+', 'a', 'Una bobina no recibe positivo o no responde. Mide 
 
 export default {
   ...BASE, id: '1.0', etiqueta: '1.0, tres cilindros', nombre: 'Grand i10 BA, motor 1.0 (G3LA)', motor: '1.0 (G3LA)',
-  aviso: 'Corresponde al motor 1.0 de tres cilindros. Si el tuyo es el 1.2 de cuatro cilindros, cámbialo arriba.', fuente: 'Esquemas de Hyundai 2019 (BA) y 2014 (IA), G 1.0 MPI', pines: PINES_10, circuitos: CIRCUITOS_10, codigos: CODIGOS_10,
+  aviso: 'Corresponde al motor 1.0 de tres cilindros. Si el tuyo es el 1.2 de cuatro cilindros, cámbialo arriba.', fuente: 'Esquemas de Hyundai 2015 y 2019 (BA), G 1.0 MPI', pines: PINES_10, circuitos: CIRCUITOS_10, codigos: CODIGOS_10,
   reemplaza: Object.fromEntries(Object.entries(BASE.reemplaza).map(([k, v]) => [k, id10(v)])),
 };

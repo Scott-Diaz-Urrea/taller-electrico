@@ -554,6 +554,7 @@ img.logo-marca { background: #fff; object-fit: contain; padding: 3px; border: 1p
 .v-sw[aria-checked="true"] { border-color: var(--amarillo); } .v-sw[aria-checked="true"] i { background: var(--amarillo); } .v-sw[aria-checked="true"] i::after { transform: translateX(16px); background: var(--negro); }
 .v-seg { display: inline-flex; } .v-seg button { padding: 6px 14px; margin-left: -1px; } .v-seg button:first-child { border-radius: var(--radio) 0 0 var(--radio); margin: 0; } .v-seg button:last-child { border-radius: 0 var(--radio) var(--radio) 0; } .v-seg button.si { background: var(--amarillo); border-color: var(--amarillo); color: var(--negro); }
 .v-mandos :focus-visible { outline-color: var(--amarillo); }
+@media (max-width: 620px) { .v-mandos { flex-wrap: nowrap; overflow-x: auto; gap: 7px; padding: 10px; scrollbar-width: none; } .v-mandos > * { flex: none; } .v-mandos button { padding-left: 9px; padding-right: 9px; font-size: .92rem; gap: 7px; } }
 .v-hoja { position: relative; min-width: 0; background: #fff radial-gradient(#dfe3e6 1px, transparent 1.2px) 0 0 / 18px 18px; }
 .v-scroll { overflow: auto; touch-action: pan-x pan-y; overscroll-behavior-x: contain; padding-bottom: 6px; }
 .vivo-svg { display: block; margin: 0 auto; user-select: none; -webkit-user-select: none; }

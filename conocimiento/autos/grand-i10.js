@@ -97,6 +97,7 @@ export const CIRCUITOS_AUTO = [
       ['Fusible y alimentación del relé.', V, 'Fusible ECU1 de 30 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Fusible quemado o sin positivo de batería en la caja.', 'f16.salida'],
       ['Mando del relé.', V, 'Pin 30 (azul con línea naranja)', DADO, 'Casi 0 V: el computador lo pone a masa', 'Si marca 12 V, el computador no da la orden: revisa primero el pin 18 y las masas. Si no hay voltaje y el relé no pega, la bobina o el cable está cortado.', 'ecu.30'],
       ['Salida del relé.', V, 'Pin 5 (verde con línea negra) y pin 6 (verde)', DADO, '12 V en los dos', 'Falta en los dos: relé. Falta en uno: su fusible, SENSOR1 o INYECTOR, de 10 A.', 'ecu.5']],
+    notas: ['El cable del pin 18 cambió de color: rojo con línea naranja en los autos 2019 y blanco en los 2015. En los años del medio puede venir cualquiera de los dos: guíate por el número del pin.'],
   }),
   circuito({
     id: 'g4la_inyectores', base: 'inyectores', nombre: 'Inyectores', desc: 'Los cuatro inyectores reciben 12 V por el mismo fusible, cada uno con un cable de distinto color. El computador pone a masa cada uno por su propio cable, y ahí abre.',
@@ -200,7 +201,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['Las dos alimentaciones.', V, 'Pin 3 (rojo) y pin 2 (rosado con línea negra) del E144', SUELTO, 'Entre 3,2 y 3,4 V en los dos', 'Falta uno: cable al computador (rojo al pin 43, rosado con línea negra al pin 19).', 'ped.5V 1'],
       ['Las dos masas.', CD, 'Pin 5 (negro) y pin 6 (azul con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta los pines 41 y 65.', 'ped.masa 1'],
       ['Las dos señales.', V, 'Pin 4 (café) y pin 1 (amarillo)', 'Contacto dado, pisando despacio', 'Suelto: 0,2 a 0,7 V. A fondo: 1,2 a 2,4 V. Suben juntas, sin saltos', 'Salto en una: cambia el pedal. Señales buenas en el pedal y malas en el escáner: cables a los pines 67 y 69.', 'ped.señal 1']],
-    notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.'],
+    notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.', 'El cable del pin 19 es rosado con línea negra en los autos 2019 y rosado entero en los 2015.'],
   }),
   circuito({
     id: 'g4la_valvulas', base: 'inyectores', nombre: 'Válvulas VVT y de purga', desc: 'Las válvulas de aceite mueven los variadores de los dos ejes de levas, y la de purga lleva los vapores de bencina al motor. Las tres reciben 12 V por el fusible SENSOR1 y el computador las pone a masa.',
@@ -303,7 +304,7 @@ pon('P0513 P0633', 'g4la_inmovilizador', 'imm', '4', '', 'El computador no recon
 
 export default {
   slug: 'hyundai-grand-i10', id: '1.2', etiqueta: '1.2, cuatro cilindros', niveles: NIVELES, tabla: 'hyundai-BA-cl', nombre: 'Grand i10 BA, motor 1.2 (G4LA)', motor: '1.2 (G4LA)', conector: 'E100-K',
-  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
+  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, otroColor: { 13: 'L', 18: 'W', 19: 'P' }, circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
   cualTengo: 'Si hay una sola bobina con cables hacia las bujías, es el 1.2. Si cada bujía tiene su propia bobina encima, es el 1.0.',
   // circuitos generales que quedan reemplazados por los de este auto
   reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA, ...REEMPLAZA_LUCES },

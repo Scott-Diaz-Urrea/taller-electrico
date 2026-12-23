@@ -22,7 +22,7 @@ const claro = h => [1, 3, 5].reduce((n, i, j) => n + parseInt(h.slice(i, i + 2),
 
 export function detallePin(auto, n, slug, t) {
   const p = auto.pines[n]; if (!p) return '';
-  return `<p class="cn-d"><b>Pin ${n}</b>${p[0] ? `<span>${cable(p[0])}</span>` : ''}</p><p class="cn-f"><strong>${esc(p[1])}</strong> Va a: ${esc(p[2])}.</p>${auto.niveles?.[n] ? `<p class="cn-n"><strong>Debe marcar</strong> ${esc(auto.niveles[n])}.</p>` : ''}${p[3] ? `<p><a class="boton" href="#/c/${esc(p[3])}?auto=${esc(slug)}&t=${esc(t)}${p[4] ? '&ver=' + esc(p[4]) : ''}">Ver su circuito</a></p>` : ''}`;
+  return `<p class="cn-d"><b>Pin ${n}</b>${p[0] ? `<span>${cable(p[0])}</span>` : ''}</p>${auto.otroColor?.[n] ? `<p class="cn-n"><strong>En autos 2015</strong> ${cable(auto.otroColor[n])}.</p>` : ''}<p class="cn-f"><strong>${esc(p[1])}</strong> Va a: ${esc(p[2])}.</p>${auto.niveles?.[n] ? `<p class="cn-n"><strong>Debe marcar</strong> ${esc(auto.niveles[n])}.</p>` : ''}${p[3] ? `<p><a class="boton" href="#/c/${esc(p[3])}?auto=${esc(slug)}&t=${esc(t)}${p[4] ? '&ver=' + esc(p[4]) : ''}">Ver su circuito</a></p>` : ''}`;
 }
 // Lista de los pines de una pieza dentro del circuito: número, color y a dónde va cada uno.
 export function tablaPines(c, k, pin) {

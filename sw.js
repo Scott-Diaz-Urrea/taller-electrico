@@ -1,7 +1,7 @@
 // Service worker de Taller Eléctrico: la app abre siempre desde la copia guardada en el equipo, completa y
 // de una sola versión, sin esperar a la red. Una versión nueva se baja entera aparte y espera a que
 // js/app.js la active (al abrir, o cuando el mecánico toca "Actualizar"): nunca se mezclan dos versiones.
-const VERSION = 'te-v76';
+const VERSION = 'te-v77';
 const LETRAS = 'te-letras'; // aparte, para no perderlas en cada versión
 const CORE = [
   './', 'index.html', 'app.css', 'manifest.webmanifest', 'js/app.js',

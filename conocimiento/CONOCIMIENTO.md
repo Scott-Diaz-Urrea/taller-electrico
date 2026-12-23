@@ -350,6 +350,78 @@ Recibe 5 V y masa del computador y devuelve una señal variable.
 
 **Fallas típicas:** Conector sulfatado; Pista gastada; Cable de señal cortado.
 
+### Sensor de presión del múltiple con temperatura
+
+Mide el vacío del múltiple y la temperatura del aire en una sola pieza.
+
+**Cómo probar:**
+- 5 V y masa en el conector.
+- La señal de presión baja en ralentí y sube al acelerar.
+
+**Fallas típicas:** Conector sulfatado; Manguera o sello con fuga; Sensor sucio con aceite.
+
+### Cuerpo de aceleración electrónico
+
+Un motor abre la mariposa y dos sensores informan cuánto abrió.
+
+**Cómo probar:**
+- 5 V y masa en el conector.
+- Las dos señales cambian sin saltos y al revés una de la otra.
+- Motor: pocos ohms entre sus dos pines.
+
+**Fallas típicas:** Carbón en la mariposa; Pista gastada; Falta de adaptación después de limpiar.
+
+### Pedal del acelerador electrónico
+
+Dos sensores separados informan cuánto se pisa.
+
+**Cómo probar:**
+- 5 V y masa en los dos sensores.
+- Las dos señales suben parejo al pisar.
+
+**Fallas típicas:** Pista gastada; Conector flojo.
+
+### Sensor de posición de efecto Hall
+
+Entrega una señal que sube y baja con cada diente.
+
+**Cómo probar:**
+- Alimentación y masa en el conector.
+- La señal cambia con el motor girando.
+
+**Fallas típicas:** Aceite en el conector; Falla en caliente; Cable de señal cortado.
+
+### Sensor magnético de dos cables
+
+Genera voltaje alterno cuando pasan los dientes. No recibe alimentación.
+
+**Cómo probar:**
+- Resistencia entre sus dos pines, en frío y en caliente.
+- Voltaje alterno con la rueda girando.
+
+**Fallas típicas:** Bobina cortada en caliente; Limadura en la punta; Distancia incorrecta.
+
+### Sensor de detonación
+
+Un cristal que genera una señal pequeña con cada golpe del motor.
+
+**Cómo probar:**
+- No debe haber continuidad entre sus dos pines.
+- Aparece señal al golpear suave el block.
+
+**Fallas típicas:** Apriete incorrecto; Malla del cable cortada.
+
+### Bobina de encendido de dos salidas
+
+Dos bobinas en una pieza. Cada una da chispa a dos cilindros a la vez.
+
+**Cómo probar:**
+- 12 V en su positivo con contacto.
+- Las dos mitades marcan la misma resistencia.
+- Pulso en cada mando con el motor girando.
+
+**Fallas típicas:** Una mitad cortada; Carcasa trizada; Cables de bujía viejos.
+
 ### Sensor de velocidad de rueda
 
 Lee el giro de la rueda en una pista magnética o corona dentada.

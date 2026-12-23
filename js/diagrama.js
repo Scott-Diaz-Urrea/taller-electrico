@@ -38,10 +38,10 @@ const PIST = 11;         // separación entre pistas de cables
 const M = 46;            // margen interior del marco
 
 const MEDIDAS = { H, SLOT, COL, PIST, M, TEXTO: 118 };
-const DEVUELVE = new Set(['sensor_5v', 'sensor_temperatura', 'sensor_rueda']); // su señal vuelve al módulo que los alimenta
+const DEVUELVE = new Set(['sensor_5v', 'sensor_temperatura', 'sensor_rueda', 'sensor_map', 'mariposa', 'pedal']); // su señal vuelve al módulo que los alimenta
 
-const LETRA = { fusible: 'F', interruptor: 'S', conmutador: 'S', empalme: 'X', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V', computador: 'A', bobina: 'T', resistencia: 'R', terminador: 'R', motor_limpia: 'M', toma: 'X', sonda_o2: 'B', sensor_5v: 'B', sensor_temperatura: 'B', sensor_rueda: 'B', modulo_abs: 'A', nodo_can: 'A', obd: 'X' };
-const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo', 'conmutador', 'computador', 'motor_limpia', 'sonda_o2', 'sensor_5v', 'modulo_abs', 'nodo_can', 'obd']);
+const LETRA = { fusible: 'F', interruptor: 'S', conmutador: 'S', empalme: 'X', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V', computador: 'A', bobina: 'T', resistencia: 'R', terminador: 'R', motor_limpia: 'M', toma: 'X', sonda_o2: 'B', sensor_5v: 'B', sensor_temperatura: 'B', sensor_rueda: 'B', modulo_abs: 'A', nodo_can: 'A', obd: 'X', sensor_map: 'B', mariposa: 'M', pedal: 'B', sensor_hall: 'B', sensor_inductivo: 'B', sensor_picado: 'B', bobina_doble: 'T' };
+const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo', 'conmutador', 'computador', 'motor_limpia', 'sonda_o2', 'sensor_5v', 'modulo_abs', 'nodo_can', 'obd', 'sensor_map', 'mariposa', 'pedal', 'sensor_hall', 'sensor_inductivo', 'sensor_picado', 'bobina_doble']);
 const INTERNO = {
   fusible: [['entrada', 'salida']], interruptor: [['entrada', 'salida']], conmutador: [['C', '1'], ['C', '2']], empalme: [['entradas', 'salidas']], diodo: [['ánodo', 'cátodo']],
   ampolleta: [['+', '-']], led: [['+', '-']], motor: [['+', '-']], bocina: [['+', '-']], solenoide: [['+', '-']],
@@ -80,7 +80,7 @@ export function armar(circuitos, pinesDe, op = {}) {
       if (k.tipo === 'bateria' || k.tipo === 'masa') continue;
       const L = LETRA[k.tipo] || 'X';
       contador[L] = (contador[L] || 0) + 1;
-      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || L + contador[L], amperes: k.amperes, ubicacion: k.ubicacion, reales: k.reales, pines: {} };
+      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || k.conector || L + contador[L], conector: k.conector, pin: k.pin, amperes: k.amperes, ubicacion: k.ubicacion, reales: k.reales, pines: {} };
       comps.push(o); porGid[o.gid] = o;
     }
     c.conexiones.forEach((x, k) => {
@@ -93,7 +93,7 @@ export function armar(circuitos, pinesDe, op = {}) {
         neg.refs.push({ ci, k });
         return;
       }
-      const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota } : null;
+      const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota, cod: x.cod } : null;
       cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos });
     });
   });
@@ -145,6 +145,7 @@ export function armar(circuitos, pinesDe, op = {}) {
     if (c.tipo === 'rele' && PIN_RELE[p]) { c.pines[p] = { lado: PIN_RELE[p][0], col: PIN_RELE[p][1] }; continue; }
     const lado = otro === MASA ? 'abajo' : rangoDe(otro) < c.rango ? 'arriba' : 'abajo';
     c.pines[p] = { lado };
+    (c.orden ||= []).push(p); // un objeto ordena solo sus claves numéricas: aquí queda el orden de los cables
   }
   if (pinesDe) for (const c of comps) {
     const todos = pinesDe(c.tipo), puestos = { ...c.pines };
@@ -161,6 +162,7 @@ export function armar(circuitos, pinesDe, op = {}) {
     const arr = Object.entries(c.pines).filter(([, v]) => v.lado === 'arriba').map(([p]) => p);
     const ab = Object.entries(c.pines).filter(([, v]) => v.lado === 'abajo').map(([p]) => p);
     const deBat = p => cables.some(w => (w.a === c.gid && w.pa === p && w.b === BAT) || (w.b === c.gid && w.pb === p && w.a === BAT));
+    if (c.tipo === 'computador' && c.orden) for (const l of [arr, ab]) l.sort((p, q) => c.orden.indexOf(p) - c.orden.indexOf(q));
     arr.sort((p, q) => deBat(p) - deBat(q));
     arr.forEach((p, i) => { c.pines[p].col = i; });
     ab.forEach((p, i) => { c.pines[p].col = i; });
@@ -193,14 +195,15 @@ export function armar(circuitos, pinesDe, op = {}) {
   }
   // aire bajo cada fila: en vivo cabe ahí el símbolo de masa, y solo donde hay uno
   const conMasa = new Set(cables.filter(w => w.f.masa && !w.neg).map(w => porGid[w.f.de[0]]?.rango));
-  const baseDe = r => op.vivo ? (conMasa.has(r) ? 38 : 14) : 16;
+  const aire = op.aire || 0; // op.aire: lugar para el color de cada cable, sobre la pieza a la que llega
+  const baseDe = r => op.vivo ? (conMasa.has(r) ? (aire ? 50 : 38) : aire ? 20 : 14) : 16;
   const pistas = r => Math.max(0, ...Object.values(pistasCirc).map(a => a[r] || 0));
 
   // ---- alturas de fila (compartidas por todos los circuitos) ----
   const yBus = M + 34;
   const yFila = [];
   let y = yBus + 46;
-  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + (op.vivo ? baseDe(r) + 4 : 34) + pistas(r) * PIST + 16; }
+  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + (op.vivo ? baseDe(r) + 4 : 34) + pistas(r) * PIST + 16 + aire; }
   const yMasa = y + 6;
   comps.forEach(c => { c.y = yFila[c.rango]; });
 
@@ -276,8 +279,8 @@ export function armar(circuitos, pinesDe, op = {}) {
       orden.forEach((k, i) => pistaDe.set(k, i + 1));
     }
     // rectángulos para detectar choques
-    const rects = delC.map(c => op.ancho ? { x1: c.x + (c.caja ? 6 : EJE - 16), x2: c.x + op.ancho(c) - 4, y1: c.y + 4, y2: c.y + H - 4 } : c.caja
-      ? { x1: c.x + 6, x2: c.x + 28 + (c.cols - 1) * COL + 22 + (op.vivo ? TEXTO - 24 : 0), y1: c.y + 4, y2: c.y + H - 4 }
+    const rects = delC.map(c => op.ancho ? { x1: c.x + (c.caja ? (aire ? -6 : 6) : EJE - 16), x2: c.x + op.ancho(c) - 4, y1: c.y + 4, y2: c.y + H - 4 } : c.caja
+      ? { x1: c.x + (aire ? -6 : 6), x2: c.x + 28 + (c.cols - 1) * COL + 22 + (op.vivo ? TEXTO - 24 : 0), y1: c.y + 4, y2: c.y + H - 4 }
       : { x1: c.x + EJE - 16, x2: c.x + (op.vivo ? SLOT - 14 : EJE + 16), y1: c.y + 4, y2: c.y + H - 4 });
     const derecha = Math.max(inicio, ...delC.map(c => c.x + ancho(c)));
     let nCarril = 0;
@@ -307,7 +310,7 @@ export function armar(circuitos, pinesDe, op = {}) {
           w.pts = [...pre, [x0, yP], [t.x, yP], [t.x, t.y]];
         } else {
           const xl = xCarril();
-          const yL = t.y - 14 - (llegadas[rT] = (llegadas[rT] || 0) + 1) * (op.vivo ? 11 : 4);
+          const yL = t.y - 14 - aire - (llegadas[rT] = (llegadas[rT] || 0) + 1) * (op.vivo ? 11 : 4);
           w.pts = [...pre, [x0, yP], [xl, yP], [xl, yL], [t.x, yL], [t.x, t.y]];
         }
         // quitar puntos repetidos

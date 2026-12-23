@@ -7,7 +7,8 @@ import { armar } from './diagrama.js';
 import { COMPONENTES } from '../conocimiento/componentes.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
 import { dibujoPieza } from './piezas.js';
-import { VIVO, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara } from '../conocimiento/simular.js';
+import { tablaPines, nombreColor, muestra, HEX } from './conector.js';
+import { cfgDe, baseDe, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara } from '../conocimiento/simular.js';
 
 // En el teléfono el dibujo se arma más junto para que el circuito entero quepa a lo ancho.
 const AMPLIO = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 }, JUNTO = { ...AMPLIO, COL: 48, PIST: 13 };
@@ -18,12 +19,14 @@ const num = v => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('.', ',');
 const el = (n, at = {}, padre) => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); padre?.append(e); return e; };
 const txt = (g, s, x, y, cls) => { const t = el('text', { x, y, class: cls }, g); t.textContent = s; return t; };
 const PIN = { entrada: 'entrada', salida: 'salida', '+': 'positivo', '-': 'negativo', masa: 'masa', C: 'entrada', alimentación: 'alimentación', salidas: 'salida', entradas: 'entrada', S1: 'salida 1', S2: 'salida 2', S3: 'salida 3', S4: 'salida 4', '5V': 'cable de 5 V', señal: 'cable de señal' };
-const CORTO = { masa: '31', alimentación: '+30', contacto: '+15', salidas: 'OUT', entradas: 'IN', 'masa sensor': 'GND', señal: 'SIG', 'calef +': 'CAL+', 'calef -': 'CAL−', 'masa señal': 'GND', bomba: 'BOMBA', válvulas: 'VÁLV', testigo: 'TEST', 'sensor +': 'S+', 'sensor señal': 'SIG', 'CAN alto': 'CAN H', 'CAN bajo': 'CAN L' };
+const CORTO = { masa: '31', alimentación: '+30', contacto: '+15', salidas: 'OUT', entradas: 'IN', 'masa sensor': 'GND', señal: 'SIG', 'calef +': 'CAL+', 'calef -': 'CAL−', 'masa señal': 'GND', bomba: 'BOMBA', válvulas: 'VÁLV', testigo: 'TEST', 'sensor +': 'S+', 'sensor señal': 'SIG', 'CAN alto': 'CAN H', 'CAN bajo': 'CAN L', temp: 'TEMP', 'señal 1': 'SEÑ1', 'señal 2': 'SEÑ2', '5V 1': '5V', '5V 2': '5V', 'masa 1': 'GND', 'masa 2': 'GND', 'motor +': 'M+', 'motor -': 'M−' };
+// en las piezas con pines conocidos la masa es la del computador, no la carrocería
+const corto = (k, p) => k.pin && p === 'masa' ? 'GND' : CORTO[p] ?? p;
 
 // "Relé del ventilador: borne 87"
 function nombrePunto(c, ref) {
   const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), p = ref.slice(i + 1);
-  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : PIN[p] || p;
+  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
   return `${k.nombre}: ${pin}`;
 }
 function renglones(s, max, tope = 3) {
@@ -110,6 +113,12 @@ function simbolo(g, k, cid) {
     case 'solenoide': case 'bobina':
       patas(20); el('rect', { x: -14, y: -20, width: 28, height: 40, rx: 4, class: 'v-cuerpo' }, g); el('path', { d: 'M0,-20 V-15 q9,3 0,7.500 q9,3 0,7.500 q9,3 0,7.500 q9,3 0,7.500 V20', class: 'v-fina' }, g);
       if (k.tipo === 'bobina') el('path', { d: 'M22,-12 l-6,11 h7 l-5,12', class: 'v-chispa' }, g); else el('path', { d: 'M20,-8 v16 M25,-5 v10', class: 'v-onda' }, g); break;
+    case 'sensor_map': el('path', { d: 'M-17,8 A17,17 0 0 1 17,8', class: 'v-fina' }, g); { const a = L(g, 0, 8, 0, -7, 'v-aguja'); k.mueve = e => a.setAttribute('transform', `rotate(${((e.giro ?? .5) - .5) * 150} 0 8)`); } break;
+    case 'mariposa': el('path', { d: 'M-26,-15 H26 M-26,15 H26', class: 'v-fina' }, g); { const a = L(g, 0, -14, 0, 14, 'v-aguja'); k.mueve = e => a.setAttribute('transform', `rotate(${(e.giro ?? .1) * 85})`); } el('circle', { cx: 0, cy: 0, r: 3.4, class: 'lleno' }, g); break;
+    case 'pedal': el('path', { d: 'M-24,16 H24', class: 'v-fina' }, g); { const a = L(g, -16, 15, 12, -14, 'v-aguja'); k.mueve = e => a.setAttribute('transform', `rotate(${(e.giro ?? 0) * 38} -16 15)`); } break;
+    case 'sensor_hall': case 'sensor_inductivo': { el('rect', { x: -26, y: -7, width: 20, height: 14, rx: 2, class: 'v-cuerpo' }, g); const a = el('g', { transform: 'translate(12,0)' }, g), r = el('g', { class: 'v-rueda' }, a); el('path', { d: Array.from({ length: 8 }, (_, i) => { const t = i * Math.PI / 4, q = (r, d) => `${(Math.cos(t + d) * r).toFixed(1)},${(Math.sin(t + d) * r).toFixed(1)}`; return `${i ? 'L' : 'M'}${q(10, -.36)} L${q(14, -.2)} L${q(14, .2)} L${q(10, .36)}`; }).join(' ') + ' Z', class: 'v-fina' }, r); k.mueve = e => { r.classList.toggle('gira', !!e.gira); if (e.diente !== undefined) r.setAttribute('transform', `rotate(${e.diente ? 0 : 22.5})`); }; break; }
+    case 'sensor_picado': el('circle', { cx: 0, cy: 0, r: 13, class: 'v-cuerpo' }, g); el('circle', { cx: 0, cy: 0, r: 5, class: 'v-fina' }, g); { const o = el('path', { d: 'M17,-9 l5,5 -5,4 5,5 M-17,-9 l-5,5 5,4 -5,5', class: 'v-golpe' }, g); k.mueve = e => { o.style.opacity = e.golpe ? 1 : 0; }; } break;
+    case 'bobina_doble': for (const x of [-16, 16]) { el('rect', { x: x - 10, y: -16, width: 20, height: 26, rx: 3, class: 'v-cuerpo' }, g); el('path', { d: `M${x},-16 q8,3 0,6.500 q8,3 0,6.500 q8,3 0,6.500 q8,3 0,6.500`, class: 'v-fina' }, g); } el('path', { d: 'M0,-14 l-4,9 h6 l-4,9', class: 'v-chispa' }, g); break;
     case 'alternador': el('circle', { cx: 0, cy: 0, r: 20, class: 'v-cuerpo' }, g); txt(g, 'G', 0, 1, 'v-letra'); el('path', { d: 'M-7,10 q3.500,-5 7,0 t7,0', class: 'v-fina' }, g); break;
     default: patas(14); el('rect', { x: -14, y: -14, width: 28, height: 28, rx: 4, class: 'v-cuerpo' }, g);
   }
@@ -121,7 +130,7 @@ function caja(g, k, cid, dentro) {
   for (const [p, v] of Object.entries(k.pines)) {
     const x = px(v.col ?? 0), arriba = v.lado === 'arriba';
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
-    if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, CORTO[p] ?? p, k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
+    if (k.pin?.[p]) { txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num'); txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio'); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, CORTO[p] ?? p, k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
     const a = px(0), b = px(1);
@@ -138,26 +147,26 @@ function caja(g, k, cid, dentro) {
   } else if (mod) {
     if (dentro) return w; // en su lugar va el nombre
     const cx = w / 2; el('path', { d: k.tipo === 'obd' ? `M${cx - 20},${H / 2 - 9} h40 l-4,18 h-32 z` : `M${cx - 10},${H / 2 - 10} h20 v20 h-20 z M${cx - 5},${H / 2 - 10} v-4 M${cx + 5},${H / 2 - 10} v-4 M${cx - 5},${H / 2 + 10} v4 M${cx + 5},${H / 2 + 10} v4`, class: 'v-chip' }, g);
-  } else if (['sonda_o2', 'sensor_5v'].includes(k.tipo)) el('path', { d: `M${w / 2 - 16},${H / 2 + 5} q8,-18 16,-4 t16,-4`, class: 'v-fina' }, g);
-  else simbolo(el('g', { transform: `translate(${w / 2},${H / 2})` }, g), k, cid);
+  } else if (['sonda_o2', 'sensor_5v'].includes(k.tipo)) el('path', { d: `M${(k.pin && k.tipo === 'sonda_o2' ? w - 40 : w / 2) - 16},${k.pin && k.tipo === 'sonda_o2' ? 34 : H / 2 + (k.pin ? 19 : 5)} q8,-18 16,-4 t16,-4`, class: 'v-fina' }, g);
+  else { const ab = Object.values(k.pines).some(v => v.lado === 'abajo'), ar = Object.values(k.pines).some(v => v.lado === 'arriba'); simbolo(el('g', { transform: `translate(${w / 2},${H / 2 + (!k.pin || ab === ar ? 0 : ab ? -14 : 16)})` }, g), k, cid); }
   return w;
 }
 
 export function crearVivo(cont, c, op = {}) {
   const angosto = op.angosto ?? (cont.clientWidth > 0 && cont.clientWidth < 620);
   MED = angosto ? JUNTO : AMPLIO;
-  const cfg = VIVO[c.id], bat = c.componentes.find(k => k.tipo === 'bateria').id, idMasa = c.componentes.find(k => k.tipo === 'masa').id;
-  const mod = armar([c], null, { vivo: true, medidas: MED, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : {}) }), { comps, cables, xBat, yBat, yBus } = mod;
+  const cfg = cfgDe(c), base = baseDe(c), conColor = c.conexiones.some(x => x.cod), culpa = op.culpa, bat = c.componentes.find(k => k.tipo === 'bateria').id, idMasa = c.componentes.find(k => k.tipo === 'masa').id;
+  const mod = armar([c], null, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : {}) }), { comps, cables, xBat, yBat, yBus } = mod;
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
   const FALLAS = fallasDe(c), PULSO = new Set(cfg.pulso || []);
-  const st = { e: estadoInicial(c.id), falla: null, punto: null, negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
+  const st = { e: { ...estadoInicial(c), ...culpa?.estado }, falla: culpa?.f || null, punto: culpa?.ref || null, colores: false, negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
   let sol = null, lee = null, ruta = [], CORTOS = null, aMasa = new Set(); // aMasa: puntos unidos a la masa por cables y contactos cerrados
 
   // ---------- hoja ----------
   const x0 = angosto ? 6 : -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (angosto ? rotulo(k, true).ancho : k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : MED.SLOT + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
   const abajo = Math.max(...comps.map(k => k.y + H + 44 + (k.bajo && angosto ? 14 + rotulo(k, true).ls.length * 14 : 0))), W = derecha - x0, A = abajo - y0;
   const svg = el('svg', { viewBox: `${x0} ${y0} ${W} ${A}`, class: 'vivo-svg', role: 'group', 'aria-label': 'Circuito en vivo: ' + c.nombre });
-  const capaC = el('g', {}, svg), capaK = el('g', {}, svg), capaV = el('g', { class: 'v-voltios' }, svg);
+  const capaC = el('g', {}, svg), capaT = el('g', {}, svg), capaK = el('g', {}, svg), capaV = el('g', { class: 'v-voltios' }, svg);
   const puntaN = el('g', { class: 'v-punta negra', style: 'display:none' }, svg);
   el('circle', { cx: 0, cy: 0, r: 12, class: 'anillo' }, puntaN); el('path', { d: 'M-3,-3 L-20,-20 l-9,-4 4,9 17,17 z', class: 'mango' }, puntaN); el('circle', { cx: 0, cy: 0, r: 4.500, class: 'pto' }, puntaN);
   const punta = el('g', { class: 'v-punta', style: 'display:none' }, svg);
@@ -183,7 +192,10 @@ export function crearVivo(cont, c, op = {}) {
       el('circle', { cx: pts[0][0], cy: yBus, r: 4.500, class: 'v-nodo' }, g);
       if (cfg.contacto?.includes(w.b.slice(2))) { const t = el('g', { class: 'v-llave', transform: `translate(${pts[0][0]},${yBus + 21})` }, capaC); el('rect', { x: -14, y: -9, width: 28, height: 18, rx: 3 }, t); txt(t, '15', 0, 4.500, 'v-15'); }
     }
-    return { g, w, fl, inverso: w.f.de[0] !== w.a };
+    if (w.datos?.color) { g.style.setProperty('--cable', HEX[w.datos.color]); g.style.setProperty('--franja', HEX[w.datos.franja] || HEX[w.datos.color]); g.dataset.color = 1; el('path', { d, class: 'v-real-c' }, g); if (w.datos.franja) el('path', { d, class: 'v-real-f' }, g); }
+    if (culpa && [w.a, w.b].includes('0:' + culpa.comp)) g.classList.add('de-culpa');
+    if (culpa && (refDe(w.a, w.pa) === culpa.ref || refDe(w.b, w.pb) === culpa.ref)) g.classList.add('culpa');
+    return { g, w, fl, inverso: w.f.de[0] !== w.a, fijas: ['de-culpa', 'culpa'].filter(x => g.classList.contains(x)).join(' ') };
   });
   // empalmes: donde una red se reparte
   const redes = new Map();
@@ -202,12 +214,15 @@ export function crearVivo(cont, c, op = {}) {
   const xN = xBat + 23; el('path', { d: `M${xN},${yBat + 24} V${yBat + 38}`, class: 'v-neg' }, gb); tierra(gb, xN, yBat + 38);
 
   // componentes
+  // el color de cada cable, donde llega a la pieza. Si dos llegan al mismo pin, el segundo lo lleva donde sale.
+  const etiquetaColor = (cod, color, franja, x, y) => { const g = el('g', { class: 'v-tag', transform: `translate(${x},${y})` }, capaT), an = cod.length > 3 ? 42 : cod.length > 1 ? 37 : 28; el('rect', { x: -an / 2, y: -8, width: an, height: 16, rx: 3, class: 'fondo' }, g); el('rect', { x: -an / 2 + 1, y: -7, width: 9, height: 14, style: `fill:${HEX[color]}` }, g); if (franja) el('rect', { x: -an / 2 + 4, y: -7, width: 3, height: 14, style: `fill:${HEX[franja]}` }, g); txt(g, cod, 5, 4, ''); };
+  if (conColor) { const ya = new Set(); for (const h of hilos) { const w = h?.w, q = w?.datos; if (!q?.cod) continue; const f = w.pts[w.pts.length - 1], k = f.join(), i = w.pts[0], sube = w.pts.length > 1 && f[1] < w.pts[w.pts.length - 2][1]; const en = w.tierra ? [i[0], i[1] + 34] : ya.has(k) ? [i[0], i[1] + 11] : [f[0], f[1] + (sube ? 13 : -12)]; ya.add(k); etiquetaColor(q.cod, q.color, q.franja, ...en); } }
   const nodos = { [bat]: { g: gb } }, puntos = { [bat + '.+']: [xBat, yBat - 31], [bat + '.-']: [xN, yBat + 30] };
   for (const k of comps) {
     const g = el('g', { class: `v-comp t-${k.tipo}${PULSO.has(k.id) ? ' pulsa' : ''}`, 'data-comp': k.id, transform: `translate(${k.x},${k.y})`, tabindex: 0, role: 'button', 'aria-label': k.nombre }, capaK);
     const r = rotulo(k, angosto), { xr } = r, s = el('g', { class: 'v-simb' }, g);
-    if (k.caja) { const w = caja(s, k, c.id, r.dentro); el('rect', { x: 0, y: 0, width: r.dentro ? w : w + 8, height: H, class: 'v-hit' }, g); }
-    else { s.setAttribute('transform', `translate(28,${H / 2})`); simbolo(s, k, c.id); el('rect', { x: -2, y: 6, width: angosto ? r.ancho : MED.SLOT - 14, height: H - 12, class: 'v-hit' }, g); }
+    if (k.caja) { const w = caja(s, k, base, r.dentro); el('rect', { x: 0, y: 0, width: r.dentro ? w : w + 8, height: H, class: 'v-hit' }, g); }
+    else { s.setAttribute('transform', `translate(28,${H / 2})`); simbolo(s, k, base); el('rect', { x: -2, y: 6, width: angosto ? r.ancho : MED.SLOT - 14, height: H - 12, class: 'v-hit' }, g); }
     // el manual puede dar un fusible por lado o por versión: se escribe cada uno en su línea
     if (r.dentro) { const x = (56 + (k.cols - 1) * MED.COL) / 2; r.ls.forEach((t, i) => txt(g, t, x, H / 2 + 4.500 + (i - (r.ls.length - 1) / 2) * 14, 'v-nom dentro')); }
     else if (r.bajo) {
@@ -219,6 +234,8 @@ export function crearVivo(cont, c, op = {}) {
       if (r.rs && k.tipo === 'fusible') el('path', { d: 'M46,31 h4 v34 h-4', class: 'v-llaveta' }, g);
       r.ls.forEach(t => txt(g, t, xr, y += 14, 'v-nom')); r.ub.forEach((t, i) => txt(g, t, xr, y += i ? 12 : 13.500, 'v-ub'));
     }
+    if (k.pin && !k.caja) for (const [p, v] of Object.entries(k.pines)) if (k.pin[p]) txt(g, k.pin[p], 35, v.lado === 'arriba' ? 16 : H - 8, 'v-pin num');
+    if (culpa?.comp === k.id) { const w = k.caja ? 56 + (k.cols - 1) * MED.COL : 56, an = culpa.cod.length * 9 + 12, q = el('g', { class: 'v-sello', transform: `translate(${k.caja ? `${Math.max(an / 2, Math.min(200, w - an / 2 + 14))},${H - 8}` : r.bajo ? `${an / 2 + 40},${H / 2}` : `${an / 2 + 50},${H / 2 - 38}`})` }, g); g.classList.add('culpa'); s.prepend(el('rect', { x: k.caja ? -7 : -28, y: k.caja ? 1 : -H / 2 + 8, width: k.caja ? w + 14 : 56, height: H - (k.caja ? 2 : 16), rx: 10, class: 'v-halo' })); el('rect', { x: -an / 2, y: -11, width: an, height: 22, rx: 4 }, q); txt(q, culpa.cod, 0, 5, ''); }
     nodos[k.id] = { g, k };
     for (const [p, v] of Object.entries(k.pines)) puntos[k.id + '.' + p] = [k.x + (k.caja ? px(v.col ?? 0) : 28), v.lado === 'arriba' ? k.y : k.y + H];
   }
@@ -229,10 +246,10 @@ export function crearVivo(cont, c, op = {}) {
     ? `<div class="v-seg" role="group">${k.pos.map(([v, t]) => `<button type="button" data-ctl="${esc(k.id)}" data-v="${esc(v)}">${esc(t)}</button>`).join('')}</div>`
     : `<button type="button" class="v-sw" role="switch" data-ctl="${esc(k.id)}"><i></i>${esc(k.txt)}</button>`;
   cont.className = W > 780 ? 'vivo ancho' : 'vivo'; // un circuito largo ocupa toda la fila, con el tester debajo
-  cont.innerHTML = `${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
+  cont.innerHTML = `${culpa?.f ? `<div class="v-culpa" role="group" aria-label="Ver el circuito"><button type="button" data-culpa="mal">Con la falla</button><button type="button" data-culpa="bien">Como debe estar</button></div>` : ''}${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
     <div class="v-hoja"><div class="v-scroll"></div>
-      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : c.id === 'ventilador_interior' ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
-      <div class="v-herr"><button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
+      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : c.id === 'ventilador_interior' ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
+      <div class="v-herr">${conColor ? '<button type="button" class="ancho-b" data-z="c" aria-pressed="false" title="Pintar cada cable con su color real">Color</button>' : ''}<button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
     <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['ruta', 'Recorrido'], ['guia', 'Buscar falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
   const sc = cont.querySelector('.v-scroll'), cuerpo = cont.querySelector('.v-cuerpo'); sc.append(svg);
 
@@ -251,7 +268,7 @@ export function crearVivo(cont, c, op = {}) {
       const v = corta ? V[x.desde] : Math.max(V[x.desde], V[x.hasta]), fluye = Math.abs(I[i]) > 0.02;
       const t = color(x.desde, v, V, h.w.f.masa || fluye || /masa/.test(x.desde + x.hasta));
       if (!corta) tono[x.desde] = tono[x.hasta] = t + (h.w.rol === 'mando' ? (fluye ? '' : ' fina') : fluye ? (h.w.rol === 'potencia' ? ' gruesa' : ' media') : '');
-      h.g.setAttribute('class', `v-hilo ${t}${fluye ? ' fluye' : ''}${corta ? ' cortado' : ''}${st.falla?.cable === i && st.falla.tipo !== 'abierta' ? ' malo' : ''}`);
+      h.g.setAttribute('class', `v-hilo ${h.fijas} ${t}${fluye ? ' fluye' : ''}${corta ? ' cortado' : ''}${st.falla?.cable === i && st.falla.tipo !== 'abierta' ? ' malo' : ''}`);
       h.g.dataset.cx = i;
       h.fl.classList.toggle('inv', (I[i] < 0) !== h.inverso);
     }
@@ -263,6 +280,8 @@ export function crearVivo(cont, c, op = {}) {
       for (const [p, l] of k.patas || []) { const r = id + '.' + p; if (r in V) l.setAttribute('class', 'v-pata ' + (tono[r] || color(r, V[r], V, /masa/.test(p)))); }
     }
     for (const q of etqs) { const v = V[q.ref]; q.t.textContent = num(v); q.g.setAttribute('class', v > 7 ? 'pos' : v > 1 ? 'sen' : ''); }
+    svg.classList.toggle('con-color', st.colores); cont.querySelector('[data-z="c"]')?.setAttribute('aria-pressed', st.colores); for (const k of comps) k.mueve?.(st.e);
+    cont.querySelectorAll('[data-culpa]').forEach(b => { const si = !!st.falla === (b.dataset.culpa === 'mal'); b.classList.toggle('si', si); b.setAttribute('aria-pressed', si); });
     svg.classList.toggle('con-voltios', st.voltios); cont.querySelector('[data-z="v"]').setAttribute('aria-pressed', st.voltios);
     cont.querySelectorAll('[data-ctl]').forEach(b => { const v = st.e[b.dataset.ctl]; if (b.dataset.v !== undefined) { b.classList.toggle('si', String(v) === b.dataset.v); b.setAttribute('aria-pressed', String(v) === b.dataset.v); } else b.setAttribute('aria-checked', !!v); });
     cont.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('si', b.dataset.modo === st.modo); b.setAttribute('aria-selected', b.dataset.modo === st.modo); });
@@ -280,7 +299,7 @@ export function crearVivo(cont, c, op = {}) {
     const p = act && puntos[act.ref]; punta.style.display = p ? '' : 'none'; if (p) { punta.setAttribute('transform', `translate(${p})`); lectura(act.ref, sol.V[act.ref]); }
   }
   // color de un punto: 12 V, señal (menos de 7 V), masa o suelto. Sin voltaje es masa solo si está unido a ella.
-  const color = (ref, v, V, masa) => v > (cfg.cincoV ? 6 : 7) ? 'pos' : v > 1 || (c.id === 'sonda_oxigeno' && v > .05 && /señal$/.test(ref) && !/masa/.test(ref)) ? 'sen' : masa || conMasa(ref, V) ? 'mas' : 'sin';
+  const color = (ref, v, V, masa) => v > (cfg.cincoV ? 6 : 7) ? 'pos' : v > 1 || ((c.id === 'sonda_oxigeno' || cfg.mod) && v > .05 && /señal( \d)?$/.test(ref) && !/masa/.test(ref)) ? 'sen' : masa || conMasa(ref, V) ? 'mas' : 'sin';
   function conMasa(ref, V) { return aMasa.has(ref) && Math.abs(V[ref]) < 1 || c.conexiones.some(x => (x.desde === ref || x.hasta === ref) && /masa\.masa/.test(x.hasta)) || Math.abs(V[ref]) < 1 && c.componentes.some(k => ref.startsWith(k.id + '.') && ['modulo', 'computador', 'modulo_abs'].includes(k.tipo)); }
   const con = () => { const t = cfg.controles.map(k => k.pos ? k.pos.find(([v]) => String(v) === String(st.e[k.id]))?.[1] : `${k.txt}: ${st.e[k.id] ? 'sí' : 'no'}`); return t.length ? t.join(' · ') : ''; };
   const pantalla = (v, sub) => `<div class="v-tester"><b>${v}<small>V</small></b><span>${sub}</span></div>`;
@@ -320,6 +339,13 @@ export function crearVivo(cont, c, op = {}) {
   // botones de la punta negra (voltaje y continuidad) o de la pinza (lámpara)
   const apoyo = () => st.util === 'lamp' ? `<p class="v-negra"><button type="button" class="boton chico" data-pinza>Pasar la pinza al ${st.pinza === '-' ? 'positivo, para buscar masa' : 'negativo, para buscar positivo'}</button></p>`
     : `<p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>`;
+  // el cable del punto elegido: su color y de qué pin a qué pin va
+  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (/^\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
+  function cableDe(r) {
+    const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) return '';
+    const cortado = st.falla?.tipo === 'abierta' && c.conexiones[st.falla.cable], otro = cortado && xs.includes(cortado) ? (cortado.desde === r ? cortado.hasta : cortado.desde) : null;
+    return `${otro && !lee ? `<p class="v-caida">Al otro lado del corte, en ${esc(punta1(otro))}, marca <b>${num(sol.V[otro])} V</b>.</p>` : ''}<div class="v-cable">${xs.map(x => `<p>${muestra(x.color, x.franja)}<span><b>Cable ${esc(nombreColor(x.color, x.franja))}</b>${esc(punta1(x.desde))} → ${esc(punta1(x.hasta))}${x.nota ? '. ' + esc(x.nota) : ''}</span></p>`).join('')}</div>`;
+  }
   function panel() {
     if (st.modo === 'medir') {
       const r = st.punto, k = r && c.componentes.find(x => x.id === r.slice(0, r.indexOf('.'))), t = k && COMPONENTES.find(x => x.id === k.tipo);
@@ -328,7 +354,7 @@ export function crearVivo(cont, c, op = {}) {
           ${lee ? `<p class="v-caida${lee.no ? ' alto' : ''}">${esc(lee.exp)}</p>` : st.negra ? `<p class="v-caida">${esc(caida(r))}</p>` : ''}
           ${apoyo()}
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
-          ${dibujoPieza(c.id, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
+          ${cableDe(r)}${tablaPines(c, k, r.slice(r.indexOf('.') + 1)) || dibujoPieza(base, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
           ${t ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">${PIDE[st.util]}</p>`);
     } else if (st.modo === 'ruta') {
@@ -392,7 +418,8 @@ export function crearVivo(cont, c, op = {}) {
     else if ((b = q('[data-util]'))) { st.util = b.dataset.util; st.poneNegra = false; resolverYPintar(); cuerpo.querySelector('.v-util .si')?.focus({ preventScroll: true }); }
     else if (q('[data-pinza]')) { st.pinza = st.pinza === '-' ? '+' : '-'; resolverYPintar(); }
     else if ((b = q('[data-negra]'))) { st.poneNegra = b.dataset.negra === 'si'; if (b.dataset.negra === 'bat') st.negra = null; resolverYPintar(); if (st.poneNegra) hoja(); }
-    else if ((b = q('[data-z]'))) { const z = b.dataset.z; if (z === 'v') { st.voltios = !st.voltios; resolverYPintar(); } else if (z === 't') { cont.classList.toggle('total'); ajustar(); } else escalar(esc1 * (z === '+' ? 1.3 : 1 / 1.3)); }
+    else if ((b = q('[data-z]'))) { const z = b.dataset.z; if (z === 'c') { st.colores = !st.colores; resolverYPintar(); } else if (z === 'v') { st.voltios = !st.voltios; resolverYPintar(); } else if (z === 't') { cont.classList.toggle('total'); ajustar(); } else escalar(esc1 * (z === '+' ? 1.3 : 1 / 1.3)); }
+    else if ((b = q('[data-culpa]'))) { st.falla = b.dataset.culpa === 'mal' ? culpa.f : null; st.modo = 'medir'; st.punto = culpa.ref; st.negra = null; st.util = 'volt'; resolverYPintar(); centrar(culpa.ref); }
     else if ((b = q('[data-ir]'))) { st.punto = b.dataset.ir; resolverYPintar(); centrar(st.punto); }
     else if ((b = q('[data-g]'))) { if (b.dataset.g === 'empezar') { st.guia = { m: [] }; st.falla = null; st.negra = null; } else { st.guia.m.pop(); st.guia.sig = undefined; } st.punto = null; resolverYPintar(); encuadrar(); }
     else if ((b = q('[data-nivel]'))) { st.guia.m.push({ ref: st.guia.sig.ref, estado: st.e, nivel: +b.dataset.nivel }); st.guia.sig = undefined; resolverYPintar(); }
@@ -421,14 +448,15 @@ export function crearVivo(cont, c, op = {}) {
   sc.addEventListener('pointermove', ev => { if (!dedos.has(ev.pointerId)) return; dedos.set(ev.pointerId, ev); if (pz && dedos.size === 2) { const [a, b] = [...dedos.values()]; escalar(pz.e * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pz.d, (a.clientX + b.clientX) / 2 - sc.getBoundingClientRect().left); } });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) sc.addEventListener(t, ev => { dedos.delete(ev.pointerId); pz = null; });
   let ancho = 0;
-  const ro = new ResizeObserver(() => { if (sc.clientWidth !== ancho) { ancho = sc.clientWidth; ajustar(); } }); ro.observe(sc);
+  const ro = new ResizeObserver(() => { if (sc.clientWidth !== ancho) { const primera = !ancho; ancho = sc.clientWidth; ajustar(); const p = primera && puntos[culpa?.ref || op.ver]; if (p) sc.scrollLeft = (p[0] - x0) * esc1 - sc.clientWidth / 2; } }); ro.observe(sc);
 
-  if (op.modo) { st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }
+  if (op.ver && puntos[op.ver]) st.punto = op.ver;
+  if (op.modo) { if (op.modo === 'guia') st.falla = null; st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }
   resolverYPintar();
   return {
     pieza(id) { const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
       const k = c.componentes.find(k => k.id === id); if (!k) return; // la masa no es un punto del dibujo: cada pieza lleva la suya
-      st.punto = null; st.modo = 'medir'; resolverYPintar(); cuerpo.innerHTML = `<h3>${esc(k.nombre)}</h3>${dibujoPieza(c.id, k, '')}`; cont.querySelector('.v-panel').scrollIntoView({ block: 'center', behavior: 'smooth' }); },
+      st.punto = null; st.modo = 'medir'; resolverYPintar(); cuerpo.innerHTML = `<h3>${esc(k.nombre)}</h3>${dibujoPieza(base, k, '')}`; cont.querySelector('.v-panel').scrollIntoView({ block: 'center', behavior: 'smooth' }); },
     ir(ref) { if (!puntos[ref]) return; poner(ref, 'medir'); centrar(ref); hoja(); },
     buscar() { st.modo = 'guia'; st.guia = { m: [] }; st.falla = null; resolverYPintar(); hoja(); },
   };

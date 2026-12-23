@@ -135,7 +135,7 @@ export function dondeEsta(c) {
   const zs = new Map();
   for (const k of c.componentes) {
     const real = k.tipo === 'fusible' && k.ubicacion && !/no lo identifica/.test(k.ubicacion);
-    let z = EN[c.id]?.[k.id] || (k.tipo === 'bateria' ? 'bateria' : k.tipo === 'fusible' || k.tipo === 'rele' ? 'cajas' : k.tipo === 'masa' ? null : 'tablero'), t = null;
+    let z = c.donde?.[k.id] || EN[c.id]?.[k.id] || (k.tipo === 'bateria' ? 'bateria' : k.tipo === 'fusible' || k.tipo === 'rele' ? 'cajas' : k.tipo === 'masa' ? null : 'tablero'), t = null;
     if (real) { z = /bater/i.test(k.ubicacion) ? 'bateria' : /motor|capot|vano/i.test(k.ubicacion) ? 'caja_motor' : /tablero|panel|habit|interior|instrument|guantera|copiloto|pasajero/i.test(k.ubicacion) ? 'caja_tablero' : 'cajas'; t = k.ubicacion; }
     if (!z || !ZONA[z]) continue;
     const cl = z + (t || ''); if (!zs.has(cl)) zs.set(cl, { z, t: t || ZONA[z][0], real: !!t, ks: [] }); zs.get(cl).ks.push(k);

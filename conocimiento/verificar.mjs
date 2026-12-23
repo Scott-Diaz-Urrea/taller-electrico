@@ -6,6 +6,7 @@ import * as N from './normas.js';
 import { COMPONENTES, CATEGORIAS } from './componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from './mediciones.js';
 import { CIRCUITOS } from './circuitos.js';
+import { AUTOS, circuitoPorId, fallaDeCodigo } from './autos.js';
 import { MARCAS, MARCAS_NOTA } from './marcas.js';
 import { MODELOS_TOP, ESTADOS_MANUAL, MODELOS_NOTA } from './modelos.js';
 
@@ -69,7 +70,7 @@ for (const c of COMPONENTES) {
 // Circuitos: tipos y pines deben existir; cada componente debe estar conectado.
 const catalogo = Object.fromEntries(COMPONENTES.map(c => [c.id, c]));
 const pruebas = new Set(PRUEBAS.map(p => p.id));
-for (const cir of CIRCUITOS) {
+for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
   const comps = Object.fromEntries(cir.componentes.map(c => [c.id, c]));
   for (const c of cir.componentes) if (!catalogo[c.tipo]) err(`${cir.id}: tipo desconocido ${c.tipo}`);
   const usados = new Set();
@@ -80,12 +81,32 @@ for (const cir of CIRCUITOS) {
       if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
       usados.add(cid);
       const pines = catalogo[comp.tipo]?.pines || [];
-      if (!pines.includes(pin)) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+      if (cir.vivo?.mod?.[cid] ? !/^\d+$/.test(pin) : !pines.includes(pin)) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
     }
     if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
   }
   for (const c of cir.componentes) if (!usados.has(c.id)) err(`${cir.id}: ${c.id} sin conexiones`);
   for (const p of cir.diagnostico) if (p.medir && !pruebas.has(p.medir.prueba)) err(`${cir.id}: prueba ${p.medir.prueba}`);
+}
+
+// Autos con pines propios: cada cable llega al pin del computador con el color que dice la lista de pines, los códigos apuntan a piezas que existen.
+for (const a of AUTOS) {
+  for (const c of a.circuitos) {
+    for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
+      const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);
+      if (!p) err(`${c.id}: el pin ${r} no está en la lista`);
+      else if (p[0] !== x.cod && !(r === 'ecu.86' && x.cod === 'Br/B')) err(`${c.id}: ${r} es ${p[0]} en la lista y ${x.cod} en el cable`);
+      else if (k.conector && !(p[2].includes(`${k.conector} pin ${k.pin[otro.slice(otro.indexOf('.') + 1)]}`))) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.conector} pin ${k.pin[otro.slice(otro.indexOf('.') + 1)]} en el circuito`);
+    }
+    for (const p of c.diagnostico) if (p.ver && !c.conexiones.some(x => x.desde === p.ver || x.hasta === p.ver)) err(`${c.id}: el paso "${p.paso}" apunta a ${p.ver}`);
+  }
+  for (const [n, p] of Object.entries(a.pines)) if (p[3] && !circuitoPorId(p[3])) err(`${a.slug}: pin ${n} apunta a ${p[3]}`);
+  for (const [cod, q] of Object.entries(a.codigos)) {
+    const c = circuitoPorId(q.circ);
+    if (!c?.conexiones.some(x => x.desde === q.ref || x.hasta === q.ref)) err(`${a.slug} ${cod}: ${q.circ} no tiene ${q.ref}`);
+    else if (q.falla && !fallaDeCodigo(c, q)) err(`${a.slug} ${cod}: falla sin cable`);
+  }
+  for (const id of [...Object.keys(a.reemplaza), ...Object.values(a.reemplaza)]) if (!circuitoPorId(id)) err(`${a.slug}: circuito ${id}`);
 }
 
 const idsMarca = new Set();

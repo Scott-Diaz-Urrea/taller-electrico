@@ -166,6 +166,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Hoja impresa:** `js/imprimir.js` (se carga solo al usarla) arma `#impreso` y lo borra al terminar. Los estilos van en `@media print` de `app.css`.
 - Generadores: `manuales/scripts/te66m.py` (lee el HTML de Mazda), `te66.py` (tablas) y `te66d.py` (integración, repetible).
 
+## Autos con pines y colores propios: Hyundai Grand i10 (2026-12-22, te-v73)
+- **Pedido del dueño (el cliente no quedó conforme):** los códigos OBD2 deben mostrar en el dibujo dónde está la falla, y los diagramas deben ser interactivos como los tipo, no imágenes de manual, con datos de cada marca, modelo y año. Se parte solo por el Grand i10; cuando quede al 100 % se replica en el resto y se dejan de mostrar las imágenes.
+- **`conocimiento/autos/<modelo>.js`:** `pines` (conector del computador), `circuitos` (con `base`: circuito general del que toma ícono, escala y dibujos; `vivo`: su simulación), `cables` (los pocos cables conocidos de un circuito general), `codigos` (código → circuito, pieza, punto y falla que se dibuja) y `reemplaza` (circuitos generales que ya no se usan en ese auto). Se registra en `conocimiento/autos.js`, y va en CORE de sw.js y en la precarga de index.html.
+- **Para agregar un modelo:** copiar la forma de `grand-i10.js`. En los circuitos los pines del computador van por su número (`ecu.42`) y `vivo.mod.ecu.pines` dice qué hace cada uno por dentro: `5V`, `gnd`, `alta` (entrada), `tira5`/`tira12` (entrada con voltaje propio), `carga`. `verificar.mjs` cruza cada cable con la lista de pines: número, color y conector.
+- **Fuentes del i10:** esquema Hyundai 2017 G 1.2 MPI SD313-10 (pines, colores, conectores) y Kia 2015 SD313-17 a 25 (función de cada pin, mismo motor y computador). PDF en `manuales/hyundai/i10-esquemas/`, no se publican.
+- **Límites:** solo control del motor 1.2 (G4LA). El 1.0 (G3LA) cambia. Partida, carga, luces, A/C, ABS y carrocería siguen con el circuito general y su fusible real: falta la fuente con pines y colores. No se inventan.
+
 ## Modelos sin ninguna tabla: por tandas, de más a menos común (2026-12-22, te-v70 a te-v72)
 - **Pedido del dueño:** «parte por los más comunes, los necesito todos con diagramas». Se parte de los 712 nombres de `modelos-chile.json` que no tenían nada, ordenados por autos inscritos.
 - **Fuente:** Opinautos, una tabla por cada versión distinta (los años salen de comparar las páginas de cada modelo). Todo va en un solo archivo, `manuales/datos-te70.lst`, que `armar-datos.mjs` suma a los JSON de `manuales/datos/`.

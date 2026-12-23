@@ -83,7 +83,8 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
   c.conexiones.forEach(x => { nodo(x.desde); nodo(x.hasta); });
   nodo(bat + '.+'); nodo(bat + '.-');
   const hay = r => N.has(r), exclusivo = cfg.controles.find(k => k.exclusivo);
-  const cerrado = k => { const ct = cfg.controles.find(x => x.comp === k); return ct ? estado[ct.id] : exclusivo?.exclusivo.includes(k) ? (estado[exclusivo.id] === k ? 2 : cfg.reposo) : 1; };
+  // abre: contacto que se abre al accionar el mando · con: otro mando que debe estar puesto
+  const cerrado = k => { const inv = cfg.controles.find(x => x.abre === k); if (inv) return estado[inv.id] ? 0 : 1; const ct = cfg.controles.find(x => x.comp === k); return ct ? (ct.con && !estado[ct.con] ? 0 : estado[ct.id]) : exclusivo?.exclusivo.includes(k) ? (estado[exclusivo.id] === k ? 2 : cfg.reposo) : 1; };
   const rota = id => falla?.comp === id && falla.tipo;
   let reles = {}, V = {}, I = [], arranca = {}, R = [], S = [];
   const quemados = new Set(op.quemados);
@@ -138,7 +139,7 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
           if (hay(p('entradas'))) res(p('entradas'), m, 10000);
           const vivo = !mal && (!positivos.length || positivos.some(n => manda1.includes(n) && (V[p(n)] ?? 0) - (V[m] ?? 0) > 6));
           for (const [pin, [a, cond]] of Object.entries(cfg.orden?.[k.id] || {})) {
-            const manda = cond.split('&').every(o => o === 'siempre' ? true : o.startsWith('pin:') ? (V[p(o.slice(4))] ?? 0) - (V[m] ?? 0) > 6 : !!estado[o]);
+            const manda = cond.split('&').every(o => o === 'siempre' ? true : o.startsWith('pin:') ? (V[p(o.slice(4))] ?? 0) - (V[m] ?? 0) > 6 : o.includes('=') ? String(estado[o.split('=')[0]]) === o.split('=')[1] : !!estado[o]);
             if (vivo && manda) a === 'masa' ? res(p(pin), m, 0.05) : res(p(q ? q.alim[0] : 'alimentación'), p(pin), 0.02);
           }
           if (q) {
@@ -248,8 +249,9 @@ export function recorrido(c, estado = estadoInicial(c)) {
   const mod = cfgDe(c).mod || {}, pinMasa = id => mod[id]?.masa || 'masa';
   const sol = resolver(c, estado), { V, activo, R, S } = sol, comp = Object.fromEntries(c.componentes.map(k => [k.id, k]));
   const bat = c.componentes.find(k => k.tipo === 'bateria').id, POS = bat + '.+', NEG = bat + '.-', T = k => comp[k]?.tipo, MOD = ['modulo', 'computador', 'modulo_abs', 'nodo_can', 'obd'];
+  const serie = ['ventilador_interior', 'electroventilador'].includes(baseDe(c)); // resistencia que solo baja la velocidad
   const vec = new Map(), une = (a, b, cable, pieza) => { for (const [x, y] of [[a, b], [b, a]]) (vec.get(x) || vec.set(x, []).get(x)).push({ a: y, cable, pieza }); };
-  for (const [a, b, o, cable, pieza] of R) if (cable !== undefined || o <= 0.06 || (T(pieza) === 'resistencia' && c.id === 'ventilador_interior') || (MOD.includes(T(pieza)) && o === 120)) une(a, b, cable, pieza);
+  for (const [a, b, o, cable, pieza] of R) if (cable !== undefined || o <= 0.06 || (T(pieza) === 'resistencia' && serie) || (MOD.includes(T(pieza)) && o === 120)) une(a, b, cable, pieza);
   const fuentes = new Set([POS, ...S.map(s => s[0])]);
   // camino más corto sin que el voltaje suba (dir 1: hacia la masa) o baje (dir -1: hacia el positivo)
   function camino(ini, fin, dir, veto) {
@@ -260,7 +262,7 @@ export function recorrido(c, estado = estadoInicial(c)) {
     }
     return null;
   }
-  const FEM = /^(luz|c[aá]mara|pantalla|bocina|bomba|resistencia|bobina|buj|sonda|toma|delantera|trasera|tercera|v[aá]lvula|palanca|bater)/i;
+  const FEM = /^(luz|c[aá]mara|pantalla|bocina|bomba|resistencia|bobina|buj|sonda|toma|delantera|trasera|tercera|v[aá]lvula|palanca|luneta|bater)/i;
   const min = s => /^[A-ZÁÉÍÓÚ]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1), el = id => { const s = comp[id].nombre; return /^otro/i.test(s) ? min(s) : (FEM.test(s) ? 'la ' : /^luces\b/i.test(s) ? 'las ' : /^\S+(es|os)\b/.test(s) ? 'los ' : 'el ') + min(s); };
   const de = (p, s) => (p + ' ' + s).replace(/^(a|de) el /, '$1l ').replace(/^(a|de)l /, m => m.trim() + ' ');
   const nombre = id => comp[id].nombre, fus = k => { const a = k.amperes ? ` de ${String(k.amperes).replace('.', ',')} A` : ''; return k.codigo && !/\?/.test(k.codigo) ? ` (${k.codigo}${a})` : ''; };
@@ -278,7 +280,7 @@ export function recorrido(c, estado = estadoInicial(c)) {
     }
     if (k.tipo === 'alternador' || (['sensor_map', 'sensor_hall', 'sensor_5v', 'sensor_temperatura', 'sensor_rueda'].includes(k.tipo) ? !(V[`${k.id}.${PAR[k.tipo][0]}`] > .05) : !(activo[k.id] > 0.2))) continue;
     let [i, o] = PAR[k.tipo] || ['+', '-']; i = `${k.id}.${i}`; o = `${k.id}.${o}`;
-    if (!(i in V) || !(o in V) || ['fusible', 'interruptor', 'conmutador', 'terminador'].includes(k.tipo)) continue;
+    if (!(i in V) || !(o in V) || ['fusible', 'interruptor', 'conmutador', 'terminador'].includes(k.tipo) || (serie && k.tipo === 'resistencia')) continue;
     if (V[o] > V[i]) [i, o] = [o, i];
     dest.push({ k, i, o });
     if (k.tipo === 'motor_partida') dest.push({ k, i: k.id + '.30', o: k.id + '.masa', potencia: true });
@@ -303,7 +305,7 @@ export function recorrido(c, estado = estadoInicial(c)) {
       if (e.pieza === undefined || e.pieza === null) { tramo.push(e); continue; }
       const k = comp[e.pieza], p = e.y.slice(k.id.length + 1);
       const t = k.tipo === 'fusible' ? `Pasa por ${el(k.id)}${fus(k)}. Si está bueno, marca lo mismo en los dos lados.`
-        : k.tipo === 'interruptor' ? `${nombre(k.id)}: está cerrado y deja pasar la corriente.`
+        : k.tipo === 'interruptor' ? `${nombre(k.id)}: está ${/^(palanca|chapa)/i.test(nombre(k.id)) ? 'cerrada' : 'cerrado'} y deja pasar la corriente.`
         : k.tipo === 'conmutador' ? `${nombre(k.id)}: une ${p === 'C' ? `la salida ${e.x.slice(k.id.length + 1)} con C` : `C con la salida ${p}`}.`
         : k.tipo === 'rele' ? `${nombre(k.id)}: el contacto está cerrado. Entra por el ${e.x.slice(k.id.length + 1)} y sale por el ${p}.`
         : k.tipo === 'resistencia' ? `${nombre(k.id)}: parte del voltaje se queda aquí, por eso gira más lento.`

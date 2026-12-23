@@ -130,7 +130,8 @@ function caja(g, k, cid, dentro) {
   for (const [p, v] of Object.entries(k.pines)) {
     const x = px(v.col ?? 0), arriba = v.lado === 'arriba';
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
-    if (k.pin?.[p]) { txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num'); txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio'); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
+    if (k.pin?.[p] && k.tipo === 'conmutador') txt(g, k.pin[p], x + 7, arriba ? 24 : H - 15, 'v-pin num');
+    else if (k.pin?.[p]) { txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num'); txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio'); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
     const a = px(0), b = px(1);
@@ -141,7 +142,7 @@ function caja(g, k, cid, dentro) {
     const y0 = k.pines.C?.lado === 'abajo' ? H - 8 : 8, y1 = H - y0, s = y0 < y1 ? 1 : -1, xc = px(k.pines.C?.col ?? 0);
     pata(g, k, 'C', xc, y0, xc, y0 + 20 * s); el('circle', { cx: xc, cy: y0 + 22 * s, r: 3.200, class: 'lleno' }, g);
     const fin = {};
-    for (const p of ['1', '2']) if (k.pines[p]) { const x = px(k.pines[p].col ?? 0), y = k.pines[p].lado === 'arriba' ? 8 : H - 8, t = y === 8 ? 1 : -1; pata(g, k, p, x, y, x, y + 20 * t); el('circle', { cx: x, cy: y + 22 * t, r: 3.200, class: 'lleno' }, g); fin[p] = [x, y + 22 * t]; }
+    for (const p of ['1', '2', '3', '4']) if (k.pines[p]) { const x = px(k.pines[p].col ?? 0), y = k.pines[p].lado === 'arriba' ? 8 : H - 8, t = y === 8 ? 1 : -1; pata(g, k, p, x, y, x, y + 20 * t); el('circle', { cx: x, cy: y + 22 * t, r: 3.200, class: 'lleno' }, g); fin[p] = [x, y + 22 * t]; }
     const pal = L(g, xc, y0 + 22 * s, xc, y1 - 22 * s, 'v-selector');
     k.selector = v => { const [x, y] = fin[v] || [(xc + w) / 2 + 8, H / 2]; pal.setAttribute('x2', x); pal.setAttribute('y2', y); };
   } else if (mod) {
@@ -164,7 +165,7 @@ export function crearVivo(cont, c, op = {}) {
 
   // ---------- hoja ----------
   const x0 = angosto ? 6 : -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (angosto ? rotulo(k, true).ancho : k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : MED.SLOT + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
-  const abajo = Math.max(...comps.map(k => k.y + H + 44 + (k.bajo && angosto ? 14 + rotulo(k, true).ls.length * 14 : 0))), W = derecha - x0, A = abajo - y0;
+  const abajo = Math.max(...comps.map(k => k.y + H + 44 + (k.bajo && angosto ? (c.real ? 25 : 14) + rotulo(k, true).ls.length * 14 : 0))), W = derecha - x0, A = abajo - y0;
   const svg = el('svg', { viewBox: `${x0} ${y0} ${W} ${A}`, class: 'vivo-svg', role: 'group', 'aria-label': 'Circuito en vivo: ' + c.nombre });
   const capaC = el('g', {}, svg), capaT = el('g', {}, svg), capaK = el('g', {}, svg), capaV = el('g', { class: 'v-voltios' }, svg);
   const puntaN = el('g', { class: 'v-punta negra', style: 'display:none' }, svg);
@@ -226,7 +227,7 @@ export function crearVivo(cont, c, op = {}) {
     // el manual puede dar un fusible por lado o por versión: se escribe cada uno en su línea
     if (r.dentro) { const x = (56 + (k.cols - 1) * MED.COL) / 2; r.ls.forEach((t, i) => txt(g, t, x, H / 2 + 4.500 + (i - (r.ls.length - 1) / 2) * 14, 'v-nom dentro')); }
     else if (r.bajo) {
-      const x = k.caja ? (56 + (k.cols - 1) * MED.COL) / 2 : 28; let y = H + (Object.values(k.pines).some(v => v.lado === 'abajo') ? 40 : 10);
+      const x = k.caja ? (56 + (k.cols - 1) * MED.COL) / 2 : 28; let y = H + (Object.values(k.pines).some(v => v.lado === 'abajo') ? (c.real ? 51 : 40) : 10);
       r.cods.forEach(t => txt(g, t, x, y += 14, (r.real ? 'v-cod real' : 'v-cod') + ' centro')); r.ls.forEach(t => txt(g, t, x, y += 14, 'v-nom centro'));
     } else {
       let y = H / 2 - (r.cods.length * 14.500 + r.ls.length * 14 + r.ub.length * 12) / 2 + 11;
@@ -248,7 +249,7 @@ export function crearVivo(cont, c, op = {}) {
   cont.className = W > 780 ? 'vivo ancho' : 'vivo'; // un circuito largo ocupa toda la fila, con el tester debajo
   cont.innerHTML = `${culpa?.f ? `<div class="v-culpa" role="group" aria-label="Ver el circuito"><button type="button" data-culpa="mal">Con la falla</button><button type="button" data-culpa="bien">Como debe estar</button></div>` : ''}${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
     <div class="v-hoja"><div class="v-scroll"></div>
-      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : c.id === 'ventilador_interior' ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
+      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : baseDe(c) === 'ventilador_interior' || c.id.endsWith('_ventilador') ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
       <div class="v-herr">${conColor ? '<button type="button" class="ancho-b" data-z="c" aria-pressed="false" title="Pintar cada cable con su color real">Color</button>' : ''}<button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
     <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['ruta', 'Recorrido'], ['guia', 'Buscar falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
   const sc = cont.querySelector('.v-scroll'), cuerpo = cont.querySelector('.v-cuerpo'); sc.append(svg);

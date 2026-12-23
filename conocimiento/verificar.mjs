@@ -7,6 +7,7 @@ import { COMPONENTES, CATEGORIAS } from './componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from './mediciones.js';
 import { CIRCUITOS } from './circuitos.js';
 import { AUTOS, circuitoPorId, fallaDeCodigo } from './autos.js';
+import { desempacar } from './empaque.js';
 import { MARCAS, MARCAS_NOTA } from './marcas.js';
 import { MODELOS_TOP, ESTADOS_MANUAL, MODELOS_NOTA } from './modelos.js';
 
@@ -81,7 +82,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
       if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
       usados.add(cid);
       const pines = catalogo[comp.tipo]?.pines || [];
-      if (cir.vivo?.mod?.[cid] ? !/^\d+$/.test(pin) : !pines.includes(pin)) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+      if (cir.vivo?.mod?.[cid] ? !/^\d+$/.test(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
     }
     if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
   }
@@ -90,6 +91,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
 }
 
 // Autos con pines propios: cada cable llega al pin del computador con el color que dice la lista de pines, los códigos apuntan a piezas que existen.
+const FUS = desempacar(JSON.parse(readFileSync(new URL('../datos/fusibles.json', import.meta.url), 'utf8'))), tablaAuto = a => FUS.find(t => t.id === a.tabla).cajas.flatMap(c => c.fusibles);
 for (const a of AUTOS) {
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
@@ -97,8 +99,11 @@ for (const a of AUTOS) {
       if (!p) err(`${c.id}: el pin ${r} no está en la lista`);
       else if (a.sinColor) { const n = k.pin?.[otro.slice(otro.indexOf('.') + 1)]; if (x.cod || p[0]) err(`${c.id}: ${r} lleva color y en este motor no se conoce`); if (n && !/dos sensores/.test(p[2]) && !p[2].toLowerCase().includes(`${k.nombre.toLowerCase().replace(', pista', '')}, pin ${n}`) && !['g3la_5v'].includes(c.id)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.nombre} pin ${n} en el circuito`); }
       else if (p[0] !== x.cod && !(r === 'ecu.86' && x.cod === 'Br/B')) err(`${c.id}: ${r} es ${p[0]} en la lista y ${x.cod} en el cable`);
-      else if (k.conector && !(p[2].includes(`${k.conector} pin ${k.pin[otro.slice(otro.indexOf('.') + 1)]}`))) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.conector} pin ${k.pin[otro.slice(otro.indexOf('.') + 1)]} en el circuito`);
+      else if (k.conector) { const n = otro.slice(otro.indexOf('.') + 1), pin = c.vivo.mod?.[k.id] ? n : k.pin[n]; if (!p[2].includes(`${k.conector} pin ${pin}`)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.conector} pin ${pin} en el circuito`); }
     }
+    // cada fusible existe en la tabla de este auto con ese amperaje
+    for (const k of c.componentes) if (k.tipo === 'fusible') { const { pos, amp, usa } = k.reales[0], n = tablaAuto(a).filter(f => f.pos === pos && f.amp === amp && (!usa || f.circ.includes(usa))).length; if (n !== 1) err(`${c.id}: el fusible ${pos} ${amp} A aparece ${n} veces en ${a.tabla}`); }
+    for (const k of [...Object.keys(c.donde), ...c.vivo.controles.flatMap(x => [x.comp, x.abre]).filter(Boolean)]) if (k !== 'ecu' && k !== 'masa' && !c.componentes.some(x => x.id === k)) err(`${c.id}: ${k} no es una pieza`);
     for (const p of c.diagnostico) if (p.ver && !c.conexiones.some(x => x.desde === p.ver || x.hasta === p.ver)) err(`${c.id}: el paso "${p.paso}" apunta a ${p.ver}`);
   }
   // sin colores conocidos no puede quedar un color ni un conector del otro motor en los textos

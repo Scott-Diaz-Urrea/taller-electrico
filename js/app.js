@@ -1203,7 +1203,7 @@ function vistaCircuito(id, q) {
   const nombreDe = ref => {
     const [cid, pin] = ref.split('.');
     const comp = c.componentes.find(x => x.id === cid);
-    return `${esc(comp ? comp.nombre : cid)} <span class="chip">${esc(comp?.pin?.[pin] ? 'pin ' + comp.pin[pin] : /^\d+$/.test(pin) && c.real && cid === 'ecu' ? 'pin ' + pin : pin)}</span>`;
+    return `${esc(comp ? comp.nombre : cid)} <span class="chip">${esc(comp?.pin?.[pin] ? 'pin ' + comp.pin[pin] : /^\d+$/.test(pin) && c.vivo?.mod?.[cid] ? 'pin ' + pin : pin)}</span>`;
   };
   const rolNombre = { potencia: 'Potencia', mando: 'Mando (control)', masa: 'Masa' };
   const autoUrl = propio ? propio.slug : q.get('auto'), m = autoUrl ? todos().find(x => slug(x) === autoUrl) : null;
@@ -1212,7 +1212,7 @@ function vistaCircuito(id, q) {
   const arm = armados.find(x => x.t.id === q.get('t')) || (armados.length === 1 && !enCatalogo(m) && armadosDe(m).length === 1 ? armados[0] : null);
   const cod = leerCodigos(q.get('cod') || '')[0], otros = armados.filter(x => x !== arm), volverCod = cod ? `#/codigos/${cod}${m ? '?auto=' + slug(m) : ''}` : '';
   const dib = conCables(a, arm ? { ...arm.e.circuito } : c), cr = cod && codigoReal(cod, m), culpa = cr?.q.circ === id ? culpaDe(cod, cr) : null;
-  const fusReal = c.real ? c.componentes.filter(k => k.tipo === 'fusible').map(k => { const pos = k.reales[0].pos, t = tablasDe(m).find(x => x.id === propio.tabla), cj = t?.cajas.find(x => x.fusibles.some(f => f.pos === pos)), f = cj?.fusibles.find(f => f.pos === pos); return f ? { ...f, caja: cj.nombre } : { pos, amp: k.amperes, circ: k.nombre, caja: k.ubicacion }; }) : null;
+  const fusReal = c.real ? c.componentes.filter(k => k.tipo === 'fusible').map(k => { const { pos, amp, usa } = k.reales[0], es = f => f.pos === pos && f.amp === amp && (!usa || f.circ.includes(usa)), t = tablasDe(m).find(x => x.id === propio.tabla), cj = t?.cajas.find(x => x.fusibles.some(es)), f = cj?.fusibles.find(es); return f ? { ...f, caja: cj.nombre } : { pos, amp: k.amperes, circ: k.nombre, caja: k.ubicacion }; }) : null;
   app.innerHTML = `
     ${m ? bandaAuto(m, 'falla') + subtitulo(volverCod || `#/m/${slug(m)}/falla`, cod ? 'Código ' + cod : 'Todos los sistemas', esc(c.nombre)) : banda({ volver: cod ? [volverCod, 'Código ' + cod] : ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
@@ -1230,7 +1230,7 @@ function vistaCircuito(id, q) {
     <details class="tarjeta"><summary>Lista de conexiones</summary>
       ${dib.conexiones.map(x => `<div class="cx"><span class="linea rol-${esc(x.rol)}" title="${esc(rolNombre[x.rol] || x.rol)}"></span>${nombreDe(x.desde)} → ${nombreDe(x.hasta)}${x.color ? ` <span class="cx-c">${muestra(x.color, x.franja)}${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>`).join('')}
     </details>
-    ${c.real ? `<p class="fuente">${propio.sinColor ? 'Pines' : 'Pines, colores y conectores'}: ${esc(propio.fuente)}. ${propio.sinColor ? 'Fusibles: tabla de Hyundai Chile.' : esc(propio.aviso)} Los voltajes son los de un circuito en buen estado con 12,6 V de batería; los de las señales de sensores son un ejemplo.</p>` : `<p class="fuente">${arm ? 'Dibujo general con los fusibles de esta versión según su tabla.' : 'Dibujo general, sin datos de un auto en particular.'} Los colores de cable, los pines y los relés cambian en cada modelo: confírmalos en el auto. Los voltajes son los de un circuito en buen estado con 12,6 V de batería.</p>
+    ${c.real ? `<p class="fuente">${propio.sinColor ? 'Pines' : 'Pines, colores y conectores'}: ${esc(c.fuente || propio.fuente)}. ${propio.sinColor ? 'Fusibles: tabla de Hyundai Chile.' : esc(propio.aviso)} Los voltajes son los de un circuito en buen estado con 12,6 V de batería; los de las señales de sensores son un ejemplo.</p>` : `<p class="fuente">${arm ? 'Dibujo general con los fusibles de esta versión según su tabla.' : 'Dibujo general, sin datos de un auto en particular.'} Los colores de cable, los pines y los relés cambian en cada modelo: confírmalos en el auto. Los voltajes son los de un circuito en buen estado con 12,6 V de batería.</p>
     <div class="grandes">${grande(`#/mis/nuevo?desde=${esc(c.id)}${m ? '&modelo=' + slug(m) : ''}`, 'lapiz', 'Dibujar este circuito para un vehículo', 'Parte de este esquema y se corrige con lo medido')}</div>`}`;
   document.getElementById('version-c')?.addEventListener('change', ev => { if (ev.target.value) location.replace(`#/c/${id}?auto=${slug(m)}&t=${ev.target.value}${cod ? '&cod=' + cod : ''}`); });
   document.getElementById('cods-c').addEventListener('toggle', async ev => {

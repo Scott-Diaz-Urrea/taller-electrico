@@ -11,6 +11,7 @@ const T = [
   ['E125', '4 3 2 1', 'r'], ['E134 E135', '1 2', 'm'], ['E136 E149 M17', '1/2'], ['E139 R03', '4 3 2 1'], ['E141', tres], ['E144', baja(6, 1), 'r'], ['E148 E158', '2 1/3', 'r'],
   ['F09', '3 2 1/5 4', 'r'], ['F14 F15 M15', macho6, 'm'], ['F23 F24', '1 2', 'm'], ['M01-A', baja(20, 1) + '/' + baja(40, 21)], ['M02-R', baja(6, 1) + '/' + baja(12, 7)], ['M05-B', baja(12, 1) + '/' + baja(24, 13)],
   ['M14 M16', seis], ['M18', baja(5, 1) + '/' + baja(10, 6)], ['M19', baja(8, 1) + '/' + baja(16, 9)], ['M20', '2 1/4 3'], ['M22', baja(6, 1)], ['M25 R05', dos], ['M29', ocho],
+  ['D06', baja(6, 1) + '/' + baja(12, 7)], ['D11 D31 D41', '3 2 _ _ 1/8 7 6 5 4'], ['D05 D15 D35 D45', dos, 'r'], ['D09 D19 D39 D49', '1/2'], ['R11-L R11-CL R11-CR R11-R', baja(6, 1)], ['M05-A', baja(9, 1) + '/' + baja(18, 10)], ['M01-B', baja(12, 1) + '/' + baja(24, 13)],
   ['D03L', baja(9, 1) + '/' + baja(18, 10)], ['D07 D17', ocho], ['D08 D18 D38 D48', baja(6, 1), 'r'],
 ];
 export const ENCHUFES = Object.fromEntries(T.flatMap(([cods, filas, forma = '']) => cods.split(' ').map(c => [c, { filas: filas.split('/').map(f => f.split(' ')), redondo: forma === 'r', macho: forma === 'm' }])));

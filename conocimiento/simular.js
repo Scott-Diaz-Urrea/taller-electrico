@@ -138,7 +138,7 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
           positivos.forEach(n => res(p(n), m, 80));
           if (hay(p('entradas'))) res(p('entradas'), m, 10000);
           const vivo = !mal && (!positivos.length || positivos.some(n => manda1.includes(n) && (V[p(n)] ?? 0) - (V[m] ?? 0) > 6));
-          for (const [pin, [a, cond]] of Object.entries(cfg.orden?.[k.id] || {})) {
+          for (const [pin, [a, cond]] of Object.entries(cfg.orden?.[k.id] || {}).flatMap(([n, o]) => Array.isArray(o[0]) ? o.map(x => [n, x]) : [[n, o]])) { // una salida puede tener dos órdenes: + o masa
             const manda = cond.split('|').some(g => g.split('&').every(o => o === 'siempre' ? true : o.startsWith('bajo:') ? (V[p(o.slice(5))] ?? 9) - (V[m] ?? 0) < 3 : o.startsWith('pin:') ? (V[p(o.slice(4))] ?? 0) - (V[m] ?? 0) > 6 : o.includes('=') ? String(estado[o.split('=')[0]]) === o.split('=')[1] : !!estado[o]));
             if (vivo && manda) a === 'masa' ? res(p(pin), m, 0.05) : res(p(q ? q.alim[0] : 'alimentación'), p(pin), 0.02);
           }

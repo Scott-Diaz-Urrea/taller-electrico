@@ -6,6 +6,7 @@
 // Un dato que el esquema no da (posición de una pieza, voltaje exacto de un sensor) no se inventa: se dice.
 import { carroceria, REEMPLAZA } from './grand-i10-carroceria.js';
 import { luces, REEMPLAZA_LUCES } from './grand-i10-luces.js';
+import { mas, REEMPLAZA_MAS } from './grand-i10-mas.js';
 import { ENCHUFES } from './grand-i10-enchufes.js';
 
 const COL = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
@@ -260,7 +261,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['¿Tiene ABS?', V, 'Testigo de ABS en el tablero al dar contacto', DADO, 'Si enciende, tiene ABS', 'Con ABS: lee primero los códigos del módulo ABS y revisa el cable café del pin 39. Sin ABS: sigue con este sensor.', null], ['Bobina del sensor.', R, 'Entre los pines 1 y 2', CORTADO, 'Una resistencia estable', 'Abierto: cambia el sensor.', 'rue.señal'],
       ['Cables hasta el computador.', R, 'Pin 1 (blanco) al pin 82 y pin 2 (café) al pin 60', CORTADO, 'Suenan los dos', 'Cable cortado, muchas veces donde se dobla junto a la rueda.', 'ecu.82'], ['Señal.', V, 'Entre los dos pines, tester en voltaje alterno', 'Girando la rueda a mano', 'Aparece voltaje', 'Sin señal: revisa la distancia y la corona dentada.', 'rue.señal']].map(x => x[6] === null ? x.slice(0, 6) : x),
   }),
-  ...carroceria({ circuito, piezas }), ...luces({ circuito, piezas }),
+  ...carroceria({ circuito, piezas }), ...luces({ circuito, piezas }), ...mas({ circuito, piezas }),
 ];
 
 // ---------- cables conocidos de los demás circuitos ----------
@@ -327,5 +328,5 @@ export default {
   aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, otroColor: { 13: 'L', 18: 'W', 19: 'P', 51: 'G' }, sinUsoAntes: [15, 32, 36, 58, 84, 89], circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
   cualTengo: 'Si hay una sola bobina con cables hacia las bujías, es el 1.2. Si cada bujía tiene su propia bobina encima, es el 1.0.',
   // circuitos generales que quedan reemplazados por los de este auto
-  reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA, ...REEMPLAZA_LUCES },
+  reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA, ...REEMPLAZA_LUCES, ...REEMPLAZA_MAS },
 };

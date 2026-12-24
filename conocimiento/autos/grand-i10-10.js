@@ -7,6 +7,7 @@
 import BASE, { circuito, piezas } from './grand-i10.js';
 import { carroceria } from './grand-i10-carroceria.js';
 import { luces } from './grand-i10-luces.js';
+import { mas } from './grand-i10-mas.js';
 
 const { BAT, F26, F16, F32, REL, ECU, NUCLEO, RELE, D30, MASA_ECU, V, R, CORTADO, SUELTO, fus, tierra, nucleo } = piezas;
 const GIRA = [{ id: 'orden', txt: 'Motor girando: el computador da los pulsos' }], MASA = tierra('Masas GE102 y GE101');
@@ -43,7 +44,7 @@ const adapta = c => ({
   ...c, id: id10(c.id), desc: txt(c.desc), variantes: [...c.variantes, ...(NOTAS[c.id] || [])], componentes: c.componentes.map(k => k.conector ? { ...k, conector: txt(k.conector) } : k), conexiones: c.conexiones.map(colorea),
   diagnostico: c.diagnostico.map(p => ({ ...p, medir: { ...p.medir, punto: txt(p.medir.punto) }, siNo: txt(p.siNo) })),
 });
-const DE_CARROCERIA = [...carroceria({ circuito, piezas, tres: true }), ...luces({ circuito, piezas, tres: true })], propio = id => [...PROPIOS, ...DE_CARROCERIA].find(p => p.id === id10(id));
+const DE_CARROCERIA = [...carroceria({ circuito, piezas, tres: true }), ...luces({ circuito, piezas, tres: true }), ...mas({ circuito, piezas, tres: true })], propio = id => [...PROPIOS, ...DE_CARROCERIA].find(p => p.id === id10(id));
 const CIRCUITOS_10 = BASE.circuitos.map(c => propio(c.id) || adapta(c));
 
 // ---------- pines del computador ----------

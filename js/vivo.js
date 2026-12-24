@@ -47,9 +47,10 @@ function rotulo(k, angosto) {
   const w = 56 + (k.cols - 1) * MED.COL, dentro = angosto && MODULOS.includes(k.tipo) && k.cols > 1, bajo = angosto && !dentro && k.bajo;
   const max = angosto ? (dentro ? Math.floor((w - 12) / 6.6) : 11) : k.tipo === 'conmutador' ? 14 : k.caja ? 19 : 17;
   const ls = renglones(angosto ? String(k.nombre).replace(/cilindro (?=\d)/, 'cil.\u00a0') : k.nombre, max, dentro ? 3 : angosto ? 4 : real && !sinDato ? 2 : 3);
-  const ub = rs ? [] : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : real && k.ubicacion ? renglones(k.ubicacion, angosto ? 14 : max + 4, 2) : [];
+  const lugar = angosto && k.ubicacion?.length > 27 ? k.ubicacion.replace(/ *\(.*\)/, '') : k.ubicacion; // el lugar completo se lee al tocar el fusible
+  const ub = rs ? [] : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : real && lugar ? renglones(lugar, angosto ? 14 : max + 4, 2) : [];
   const xr = k.caja ? w + 10 : k.tipo === 'bocina' || k.tipo === 'solenoide' ? 64 : 54;
-  const tw = Math.max(...cods.map(t => largo(t, 14.5)), ...ls.map(t => largo(t, 13)), ...ub.map(t => largo(t, 11)));
+  const tw = Math.max(...cods.map(t => largo(t, 14.5)), ...ls.map(t => largo(t, 13)), ...ub.map(t => largo(t, 12)));
   return { real, rs, cods, ls, ub, dentro, bajo, xr, ancho: dentro ? w + 4 : bajo ? Math.ceil(k.caja ? Math.max(w + 2, w / 2 + tw / 2 + 4) : 28 + Math.max(tw / 2, 24) + 2) : Math.ceil(xr + 6 + tw) };
 }
 // camino con esquinas redondeadas
@@ -158,11 +159,32 @@ function caja(g, k, cid, dentro) {
   return w;
 }
 
+// Camino de una falla: la pieza del código, de dónde le llega el positivo, por dónde vuelve a masa y el módulo que la
+// maneja con su propia alimentación. Nada si es casi todo el circuito.
+function caminoFalla(c, culpa) {
+  const X = c.conexiones, com = r => r.slice(0, r.indexOf('.')), tipo = id => c.componentes.find(k => k.id === id)?.tipo, mod = cfgDe(c).mod || {}, xs = new Set(), ks = new Set(c.componentes.filter(k => ['bateria', 'masa'].includes(k.tipo)).map(k => k.id));
+  const esMod = id => ['modulo', 'computador', 'modulo_abs'].includes(tipo(id)), pone = (i, otro) => { xs.add(i); sube(otro); };
+  const vive = id => { const m = mod[id], pines = m ? [m.alim, m.masa].flat().map(String) : ['alimentación', 'contacto', 'masa']; X.forEach((x, i) => { for (const [a, b] of [[x.desde, x.hasta], [x.hasta, x.desde]]) if (com(a) === id && pines.includes(a.slice(id.length + 1))) pone(i, com(b)); }); };
+  function sube(id) {
+    if (ks.has(id)) return; ks.add(id);
+    if (esMod(id)) { vive(id); return; }
+    X.forEach((x, i) => { const d = com(x.desde), h = com(x.hasta); if (h === id) pone(i, d); else if (d === id && tipo(id) !== 'fusible' && (tipo(h) === 'masa' || esMod(h))) pone(i, h); });
+  }
+  ks.add(culpa.comp);
+  X.forEach((x, i) => { for (const [a, b] of [[x.desde, x.hasta], [x.hasta, x.desde]]) if (esMod(culpa.comp) ? a === culpa.ref : com(a) === culpa.comp) pone(i, com(b)); });
+  if (esMod(culpa.comp)) vive(culpa.comp);
+  if (culpa.f?.cable !== undefined) { const x = X[culpa.f.cable]; xs.add(culpa.f.cable); sube(com(x.desde)); sube(com(x.hasta)); }
+  X.forEach((x, i) => { if (['bateria', 'masa'].includes(tipo(com(x.desde))) && ['bateria', 'masa'].includes(tipo(com(x.hasta)))) xs.add(i); });
+  return ks.size > c.componentes.length - 2 ? null : { xs: [...xs].sort((a, b) => a - b), ks };
+}
+
 export function crearVivo(cont, c, op = {}) {
   const angosto = op.angosto ?? (cont.clientWidth > 0 && cont.clientWidth < 620);
   MED = angosto ? JUNTO : AMPLIO;
   const cfg = cfgDe(c), base = baseDe(c), conColor = c.conexiones.some(x => x.cod), culpa = op.culpa, bat = c.componentes.find(k => k.tipo === 'bateria').id, idMasa = c.componentes.find(k => k.tipo === 'masa').id;
-  const mod = armar([c], null, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : { holgura: k => k.tipo === 'fusible' ? rotulo(k, false).ancho : 0 }) }), { comps, cables, xBat, yBat, yBus } = mod;
+  const parte = culpa && caminoFalla(c, culpa), solo = !op.completo && op.modo !== 'guia' && parte; // al abrir un código se dibuja solo su camino
+  const mod = armar([solo ? { ...c, componentes: c.componentes.filter(k => solo.ks.has(k.id)), conexiones: solo.xs.map(i => c.conexiones[i]) } : c], null, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : { holgura: k => k.tipo === 'fusible' ? rotulo(k, false).ancho : 0 }) }), { comps, cables, xBat, yBat, yBus } = mod;
+  if (solo) for (const w of cables) for (const r of w.refs) r.k = solo.xs[r.k];
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
   const FALLAS = fallasDe(c), PULSO = new Set(cfg.pulso || []);
   const st = { e: { ...estadoInicial(c), ...culpa?.estado }, falla: culpa?.f || null, punto: culpa?.ref || null, colores: false, negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
@@ -253,7 +275,7 @@ export function crearVivo(cont, c, op = {}) {
     : `<button type="button" class="v-sw" role="switch" data-ctl="${esc(k.id)}"><i></i>${esc(k.txt)}</button>`;
   cont.className = W > 780 ? 'vivo ancho' : 'vivo'; // un circuito largo ocupa toda la fila, con el tester debajo
   cont.innerHTML = `${culpa?.f ? `<div class="v-culpa" role="group" aria-label="Ver el circuito"><button type="button" data-culpa="mal">Con la falla</button><button type="button" data-culpa="bien">Como debe estar</button></div>` : ''}${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
-    <div class="v-hoja"><div class="v-scroll"></div>
+    <div class="v-hoja">${parte ? `<p class="v-solo"><span>${solo ? '<b>Camino de la falla</b>' : '<b>Circuito completo</b>'}${solo ? parte.ks.size - 2 : c.componentes.length - 2} de ${c.componentes.length - 2} piezas</span><button type="button" class="boton chico" data-solo>${solo ? 'Ver completo' : 'Ver solo la falla'}</button></p>` : ''}<div class="v-scroll"></div>
       <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : baseDe(c) === 'ventilador_interior' || c.id.endsWith('_ventilador') ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
       <div class="v-herr">${conColor ? '<button type="button" class="ancho-b" data-z="c" aria-pressed="false" title="Pintar cada cable con su color real">Color</button>' : ''}<button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
     <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['ruta', 'Recorrido'], ['guia', 'Buscar falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
@@ -416,8 +438,13 @@ export function crearVivo(cont, c, op = {}) {
   const escalar = (n, cx = sc.clientWidth / 2) => { const v = Math.max(.4, Math.min(2.6, n)), k = v / esc1, x = (sc.scrollLeft + cx) * k - cx; esc1 = v; svg.style.width = W * v + 'px'; sc.scrollLeft = x; };
   const ajustar = () => { if (!sc.clientWidth) return; const f = (sc.clientWidth - 2) / W, total = cont.classList.contains('total'); esc1 = 1; escalar(total ? Math.max(.62, Math.min(f, (sc.clientHeight - 8) / A, 1.7)) : angosto && f >= .63 ? Math.min(f, 1.15) : Math.max(.74, Math.min(f, 1.15))); };
   function centrar(ref) { const p = puntos[ref]; if (!p) return; sc.scrollTo({ left: (p[0] - x0) * esc1 - sc.clientWidth / 2, top: (p[1] - y0) * esc1 - sc.clientHeight / 2, behavior: 'smooth' }); }
+  // cambia entre el camino de la falla y el circuito completo, en un contenedor nuevo y con los mandos como estaban
+  let otro = null;
+  const redibujar = (completo, modo) => { ro.disconnect(); const n = cont.cloneNode(false); cont.replaceWith(n); otro = crearVivo(n, c, { ...op, completo, modo, estado: st.e, falla: st.falla }); return otro; };
   cont.addEventListener('click', ev => {
     const q = s => ev.target.closest(s); let b;
+    if (q('[data-solo]')) { const n = redibujar(!!solo); n.foco(); return; }
+    if (solo && (b = q('[data-modo]')) && b.dataset.modo !== 'medir') { redibujar(true, b.dataset.modo).encuadrar(); return; } // recorrido, guía y fallas usan todo el circuito
     if ((b = q('[data-ctl]'))) { const k = cfg.controles.find(x => x.id === b.dataset.ctl); st.e = { ...st.e, [k.id]: k.pos ? k.pos.find(([v]) => String(v) === b.dataset.v)[0] : st.e[k.id] ? 0 : 1 }; if (st.guia) st.guia.sig = undefined; resolverYPintar(); }
     else if ((b = q('[data-modo]'))) { st.modo = b.dataset.modo; st.poneNegra = false; if (st.modo === 'ruta') { st.paso = 0; st.punto = null; } if (st.modo !== 'fallas' && st.falla) st.falla = null; resolverYPintar(); if (st.modo === 'ruta') { encuadrar(); if (ruta[0]) centrar(ruta[0].ref); } }
     else if ((b = q('[data-paso]'))) { st.paso = +b.dataset.paso > 0 && st.paso >= ruta.length - 1 ? 0 : st.paso + +b.dataset.paso; resolverYPintar(); encuadrar(); if (ruta[st.paso]) centrar(ruta[st.paso].ref); cuerpo.querySelector(`[data-paso="${b.dataset.paso}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
@@ -456,14 +483,16 @@ export function crearVivo(cont, c, op = {}) {
   let ancho = 0;
   const ro = new ResizeObserver(() => { if (sc.clientWidth !== ancho) { const primera = !ancho; ancho = sc.clientWidth; ajustar(); const p = primera && puntos[culpa?.ref || op.ver]; if (p) sc.scrollLeft = (p[0] - x0) * esc1 - sc.clientWidth / 2; const q = primera && svg.querySelector('.v-sello')?.getBoundingClientRect(), z = q && sc.getBoundingClientRect(); if (q) sc.scrollLeft += Math.min(0, q.left - z.left - 8) || Math.max(0, q.right - z.right + 8); } }); ro.observe(sc);
 
+  if (op.estado) { st.e = { ...op.estado }; st.falla = op.falla; }
   if (op.ver && puntos[op.ver]) st.punto = op.ver;
-  if (op.modo) { if (op.modo === 'guia') st.falla = null; st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }
+  if (op.modo) { if (op.modo !== 'medir') st.falla = null; if (op.modo === 'ruta' || op.modo === 'fallas') st.punto = null; st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }
   resolverYPintar();
   return {
-    pieza(id) { const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
+    foco() { cont.querySelector('[data-solo]')?.focus({ preventScroll: true }); }, encuadrar,
+    pieza(id) { if (otro) return otro.pieza(id); if (solo && !solo.ks.has(id)) return redibujar(true).pieza(id); const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
       const k = c.componentes.find(k => k.id === id); if (!k) return; // la masa no es un punto del dibujo: cada pieza lleva la suya
       st.punto = null; st.modo = 'medir'; resolverYPintar(); cuerpo.innerHTML = `<h3>${esc(k.nombre)}</h3>${dibujoPieza(base, k, '')}`; cont.querySelector('.v-panel').scrollIntoView({ block: 'center', behavior: 'smooth' }); },
-    ir(ref) { if (!puntos[ref]) return; poner(ref, 'medir'); centrar(ref); hoja(); },
-    buscar() { st.modo = 'guia'; st.guia = { m: [] }; st.falla = null; resolverYPintar(); hoja(); },
+    ir(ref) { if (otro) return otro.ir(ref); if (solo && !puntos[ref]) return redibujar(true).ir(ref); if (!puntos[ref]) return; poner(ref, 'medir'); centrar(ref); hoja(); },
+    buscar() { if (otro) return otro.buscar(); if (solo) return redibujar(true, 'guia').encuadrar(); st.modo = 'guia'; st.guia = { m: [] }; st.falla = null; resolverYPintar(); hoja(); },
   };
 }

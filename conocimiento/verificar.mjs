@@ -104,6 +104,8 @@ for (const a of AUTOS) {
     // cada fusible existe en la tabla de este auto con ese amperaje
     for (const k of c.componentes) if (k.tipo === 'fusible' && !k.delEsquema) { const { pos, amp, usa } = k.reales[0], n = tablaAuto(a).filter(f => f.pos === pos && f.amp === amp && (!usa || f.circ.includes(usa))).length; if (n !== 1) err(`${c.id}: el fusible ${pos} ${amp} A aparece ${n} veces en ${a.tabla}`); }
     for (const k of [...Object.keys(c.donde), ...c.vivo.controles.flatMap(x => [x.comp, x.abre]).filter(Boolean)]) if (k !== 'ecu' && k !== 'masa' && !c.componentes.some(x => x.id === k)) err(`${c.id}: ${k} no es una pieza`);
+    // si se conoce la cara de un enchufe, cada pin que usa la pieza está en ella
+    for (const k of c.componentes) for (const n of Object.values(k.pin || {})) { const [, e, m] = /^([A-Z]\d+)-(\d+)$/.exec(n) || [0, k.conector, n], f = a.enchufes?.[e]; if (f && !f.filas.flat().includes(m)) err(`${c.id}: el enchufe ${e} no tiene el pin ${m}`); }
     for (const p of c.diagnostico) if (p.ver && !c.conexiones.some(x => x.desde === p.ver || x.hasta === p.ver)) err(`${c.id}: el paso "${p.paso}" apunta a ${p.ver}`);
   }
   // sin colores conocidos no puede quedar un color ni un conector del otro motor en los textos

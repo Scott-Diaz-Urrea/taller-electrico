@@ -978,13 +978,13 @@ const culpaDe = (c, r) => ({ cod: c, ...r.q, f: fallaDeCodigo(r.circ, r.q) });
 function dondeReal(c, m, r) {
   const { a, q, circ } = r, k = circ.componentes.find(x => x.id === q.comp), url = `#/c/${q.circ}?auto=${slug(m)}&t=${a.tabla}&cod=${c}`;
   const quien = ref => { const i = ref.indexOf('.'), x = circ.componentes.find(y => y.id === ref.slice(0, i)), p = ref.slice(i + 1), n = x.pin?.[p] || (/^\d+$/.test(p) ? p : ''); return `${esc(x.nombre)}${n ? `, <b>pin ${n}</b>` : ''}`; };
-  const visto = x => x.color || (a.sinColor && (x.pinDesde || x.pinHasta || x.nota)), xs = circ.conexiones.filter(x => visto(x) && [x.desde, x.hasta].some(z => z === q.ref)), otros = circ.conexiones.filter(x => visto(x) && !xs.includes(x) && [x.desde, x.hasta].some(z => z.startsWith(q.comp + '.')));
+  const visto = x => x.color || (a.sinColor && (x.pinDesde || x.pinHasta || x.nota)), xs = circ.conexiones.filter(x => visto(x) && [x.desde, x.hasta].some(z => z === q.ref));
   const fila = x => !x.color ? `<li><span>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>` : `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>`;
   // la prueba que le toca: la que indica el código, la de ese pin, la de una pieza igual (otra rueda, otro solenoide) o la de esa pieza
   const pin = q.ref.slice(q.comp.length + 1), igual = p => { const i = p.ver?.indexOf('.'); return i > 0 && p.ver.slice(i + 1) === pin && circ.componentes.find(x => x.id === p.ver.slice(0, i))?.tipo === k.tipo; };
   const paso = circ.diagnostico[q.paso] || circ.diagnostico.find(p => p.ver === q.ref) || circ.diagnostico.find(igual) || circ.diagnostico.find(p => p.ver?.startsWith(q.comp + '.')) || circ.diagnostico[0];
   return `${selectorMotor(a, conMotor)}<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
-      ${xs.length && k.tipo !== 'computador' ? `<h4>${q.falla ? 'Cable que acusa' : 'Cable que mirar'}</h4><ul class="cables-f">${xs.slice(0, 3).map(fila).join('')}</ul>` : ''}${otros.length && k.tipo !== 'computador' ? `<details><summary>Los otros cables de la pieza</summary><ul class="cables-f">${otros.map(fila).join('')}</ul></details>` : ''}
+      ${xs.length && k.tipo !== 'computador' ? `<h4>${q.falla ? 'Cable que acusa' : 'Cable que mirar'}</h4><ul class="cables-f">${xs.slice(0, 3).map(fila).join('')}</ul>` : ''}
       ${paso?.medir ? `<h4>Mide primero</h4><p>${esc(paso.medir.punto)}. ${esc(paso.medir.condicion)}. Debe dar: <b>${esc(paso.esperado)}</b>.</p>` : ''}</section>
     <div id="vivo-cod" data-cod="${esc(c)}"></div>
     <div class="grandes dos">${grande(url + '&buscar=1', 'medidor', 'Buscar la falla con el tester', 'Te dice dónde medir y va descartando', 'principal')}${grande(url, 'esquema', 'Todas las pruebas del circuito', esc(circ.nombre))}</div>

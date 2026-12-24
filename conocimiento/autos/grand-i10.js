@@ -6,6 +6,7 @@
 // Un dato que el esquema no da (posición de una pieza, voltaje exacto de un sensor) no se inventa: se dice.
 import { carroceria, REEMPLAZA } from './grand-i10-carroceria.js';
 import { luces, REEMPLAZA_LUCES } from './grand-i10-luces.js';
+import { ENCHUFES } from './grand-i10-enchufes.js';
 
 const COL = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
 export const colores = cod => cod.split('/').map(c => COL[c]);
@@ -322,7 +323,7 @@ for (const [paso, cods] of [[3, 'P0750 P0753 P0755 P0758 P0760 P0763 P0765 P0768
 }));
 
 export default {
-  slug: 'hyundai-grand-i10', id: '1.2', etiqueta: '1.2, cuatro cilindros', niveles: NIVELES, tabla: 'hyundai-BA-cl', nombre: 'Grand i10 BA, motor 1.2 (G4LA)', motor: '1.2 (G4LA)', conector: 'E100-K',
+  slug: 'hyundai-grand-i10', id: '1.2', etiqueta: '1.2, cuatro cilindros', niveles: NIVELES, tabla: 'hyundai-BA-cl', nombre: 'Grand i10 BA, motor 1.2 (G4LA)', motor: '1.2 (G4LA)', conector: 'E100-K', enchufes: ENCHUFES,
   aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, otroColor: { 13: 'L', 18: 'W', 19: 'P', 51: 'G' }, sinUsoAntes: [15, 32, 36, 58, 84, 89], circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
   cualTengo: 'Si hay una sola bobina con cables hacia las bujías, es el 1.2. Si cada bujía tiene su propia bobina encima, es el 1.0.',
   // circuitos generales que quedan reemplazados por los de este auto

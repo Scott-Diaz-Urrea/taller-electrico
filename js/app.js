@@ -717,7 +717,7 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       : `<p>${tablasError ? 'Las tablas de fusibles no están cargadas en este equipo.' : fusDiag.length ? 'No hay tabla de fusibles del manual del propietario. Usa la hoja del manual de abajo y confírmala con la tapa de la caja.' : 'No hay una tabla de fusibles disponible para este modelo. Usa la información de la tapa de la caja.'}</p>
       <div class="grandes">${grande('#/subir?modelo=' + slug(m), 'camara', 'Adjuntar una foto de la tapa', 'Queda en los diagramas de este vehículo')}</div>`) + fusManual(),
     ficha: () => accesosAuto(m) + '<div id="ficha-auto"></div>',
-    falla: () => `<div class="grandes">${grande('#/codigos?auto=' + slug(m), 'codigo', 'Buscar un código del escáner', 'Significado y qué revisar', 'principal')}</div>
+    falla: () => `<div class="grandes">${grande('#/codigos?auto=' + slug(m), 'codigo', 'Buscar un código del escáner', 'Significado y qué revisar', 'principal')}${EN_3D.has(s) && autoReal(s) ? grande(url3d(autoReal(s).circuitos.find(c => /_partida$/.test(c.id)) || autoReal(s).circuitos[0]), ICONO_3D, 'Recorrer el auto en 3D', 'Busca la falla pieza por pieza, o practica') : ''}</div>
       ${circuitos.length ? `<h2 class="grande-2">Circuitos de este vehículo</h2>
       <div class="lista dos">${circuitos.map(c => itemLevantado(c, true)).join('')}</div>
       <h2 class="grande-2">Circuitos generales</h2>` : autoReal(s) ? '' : '<h2 class="grande-2">¿Qué sistema falla?</h2>'}${autoReal(s) ? listaReal(m, autoReal(s)) + '<h2 class="grande-2">Otros sistemas</h2>' : ''}
@@ -990,7 +990,7 @@ function dondeReal(c, m, r) {
   // la prueba que le toca: la que indica el código, la de ese pin, la de una pieza igual (otra rueda, otro solenoide) o la de esa pieza
   const pin = q.ref.slice(q.comp.length + 1), igual = p => { const i = p.ver?.indexOf('.'); return i > 0 && p.ver.slice(i + 1) === pin && circ.componentes.find(x => x.id === p.ver.slice(0, i))?.tipo === k.tipo; };
   const paso = circ.diagnostico[q.paso] || circ.diagnostico.find(p => p.ver === q.ref) || circ.diagnostico.find(igual) || circ.diagnostico.find(p => p.ver?.startsWith(q.comp + '.')) || circ.diagnostico[0];
-  return `${selectorAnio(a)}${selectorMotor(a, conMotor)}${estadoAnio(a, circuitoPorId(q.circ))}<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
+  return `${selectorAnio(a)}${selectorMotor(a, conMotor)}${estadoAnio(a, circuitoPorId(q.circ))}<h2>Dónde está la falla</h2>${circ.real && EN_3D.has(slug(m)) ? `<div class="grandes">${grande(url3d(circ, 'cod=' + c), ICONO_3D, 'Ver la falla en el auto en 3D', 'La cámara viaja hasta la pieza y te dice qué medir', 'principal')}</div>` : ''}<section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
       ${xs.length && k.tipo !== 'computador' ? `<h4>${q.falla ? 'Cable que acusa' : 'Cable que mirar'}</h4><ul class="cables-f">${xs.slice(0, 3).map(fila).join('')}</ul>` : ''}
       ${paso?.medir ? `<h4>Mide primero</h4><p>${esc(paso.medir.punto)}. ${esc(paso.medir.condicion)}. Debe dar: <b>${esc(paso.esperado)}</b>.</p>` : ''}</section>
     <div id="vivo-cod" data-cod="${esc(c)}"></div>
@@ -1230,7 +1230,7 @@ function vistaCircuito(id, q) {
     ${m ? bandaAuto(m, 'falla') + subtitulo(volverCod || `#/m/${slug(m)}/falla`, cod ? 'Código ' + cod : 'Todos los sistemas', esc(c.nombre)) : banda({ volver: cod ? [volverCod, 'Código ' + cod] : ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
     ${!c.real && a?.anio && m ? selectorAnio(a) + `<p class="aviso estado-anio"><b>${esc(a.anio.etiqueta)}.</b> Este dibujo muestra cómo funciona el circuito. No trae los pines ni los colores de cable de estos años.</p>` : ''}${c.real ? `${selectorAnio(propio)}${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>${estadoAnio(propio, c)}` : ''}
-    <div id="vivo"></div>
+    ${c.real && EN_3D.has(propio.slug) ? `<div class="grandes">${grande(url3d(c, cod ? 'cod=' + cod : ''), ICONO_3D, 'Recorrerlo en el auto en 3D', 'La cámara te lleva pieza por pieza, o practica con una falla escondida', 'principal')}</div>` : ''}<div id="vivo"></div>
     ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
     <h2>Paso a paso con el tester</h2>
@@ -1654,6 +1654,24 @@ async function partesDe(sec) {
   const faltan = (NECESITA[sec] || []).filter(p => !listas.has(p)); if (!faltan.length) return;
   await esperar(Promise.all(faltan.map(p => PARTES[p]().then(() => listas.add(p)))), 'Abriendo');
 }
+// El viaje en 3D: solo para los autos que tienen modelo dibujado
+const EN_3D = new Set(['hyundai-grand-i10']);
+const ICONO_3D = 'auto', url3d = (c, extra = '') => `#/viaje/${c.id}${extra ? '?' + extra : ''}`;
+let viaje = null;
+async function vistaViaje(id, q) {
+  const a = autoDeCircuito(id) || autoReal(q.get('auto') || [...EN_3D][0]); if (!a || !EN_3D.has(a.slug) || !(autoDeCircuito(id) || generalDe(id) || a.reemplaza[id])) return noEncontrado();
+  if (!autoDeCircuito(id)) id = a.reemplaza[generalDe(id) || id] || id;
+  const falta = !a.circuitos.some(c => c.id === id), c = falta ? a.circuitos.find(c => /_partida$/.test(c.id)) || a.circuitos[0] : circuitoPorId(id); // un sistema que no existe en los años elegidos
+  elegirMotor(a.slug, a.id); const m = todos().find(x => slug(x) === a.slug), cod = leerCodigos(q.get('cod') || '')[0], r = cod && codigoReal(cod, m), culpa = r?.q.circ === c.id ? culpaDe(cod, r) : null;
+  app.innerHTML = `${bandaAuto(m, 'falla')}${subtitulo(`#/c/${c.id}${cod ? '?auto=' + a.slug + '&cod=' + cod : ''}`, 'Ver el dibujo del circuito', esc(c.nombre) + ' en 3D')}
+    <div class="vj-auto">${selectorAnio(a)}${selectorMotor(a, x => `#/viaje/${x.circuitos.find(y => y.id.slice(4) === c.id.slice(4))?.id || x.circuitos[0].id}`)}</div>${falta ? '<p class="aviso">Ese sistema no tiene dibujo propio en estos años. Se muestra la partida: elige otro en la lista.</p>' : ''}
+    <label class="campo">Sistema<select id="viaje-c">${[...a.circuitos].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')).map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+    <div id="viaje"><p class="sub">Preparando el auto en 3D…</p></div>
+    <p class="fuente">El auto es un dibujo propio, con las medidas generales del Grand i10. La posición de cada pieza es aproximada y sale de las vistas de arnés de Hyundai: sirve para saber dónde mirar.${c.estado?.nivel === 'no' || c.estado?.nivel === 'parte' ? ' ' + esc(c.estado.txt) : ''}</p>`;
+  document.getElementById('viaje-c').addEventListener('change', ev => { location.hash = `#/viaje/${ev.target.value}`; });
+  const d = document.getElementById('viaje'), donde = location.hash, { crearViaje } = await esperar(import('./viaje.js'), 'Preparando el auto en 3D');
+  if (location.hash !== donde || !d.isConnected) return; const v = await crearViaje(d, c, { culpa }); if (location.hash !== donde || !d.isConnected) v.soltar(); else viaje = v;
+}
 async function ruta() {
   const motor = location.hash.match(/[?&]motor=([\d.]+)/), deAuto = location.hash.match(/(?:^#\/m\/|[?&]auto=)([^/?&]+)/);
   if (motor && deAuto) elegirMotor(deAuto[1], motor[1]);
@@ -1663,11 +1681,11 @@ async function ruta() {
   const seccionNueva = location.hash.replace(/^#/, '').split('/')[1] || '', antesDe = location.hash;
   try { await partesDe(seccionNueva.split('?')[0]); } catch { return noEncontrado('No se pudo cargar esta pantalla. Revisa la conexión y prueba de nuevo.'); }
   if (location.hash !== antesDe) return; // cambió de pantalla mientras cargaba
-  soltarArchivos();
+  soltarArchivos(); viaje?.soltar(); viaje = null;
   document.body.classList.remove('editando');
   const [h, qs] = (location.hash.replace(/^#/, '') || '/').split('?');
   const partes = h.split('/').map(decodeURIComponent), [, sec, arg, sub] = h.split('/');
-  const seccion = sec === 'c' && /(^|&)auto=/.test(qs || '') ? 'vehiculos' : ['codigos', 'clientes'].includes(sec) ? sec : ['biblioteca', 'c', 'esquema'].includes(sec) ? 'biblioteca' : ['mis', 'subir', 'diag'].includes(sec) ? 'mis' : 'vehiculos';
+  const seccion = sec === 'viaje' || (sec === 'c' && /(^|&)auto=/.test(qs || '')) ? 'vehiculos' : ['codigos', 'clientes'].includes(sec) ? sec : ['biblioteca', 'c', 'esquema'].includes(sec) ? 'biblioteca' : ['mis', 'subir', 'diag'].includes(sec) ? 'mis' : 'vehiculos';
   document.querySelectorAll('.abajo a').forEach(a => a.classList.toggle('activa', a.dataset.sec === seccion));
   if (!sec) vistaInicio();
   else if (sec === 'm') vistaModelo(decodeURIComponent(arg || ''), sub, new URLSearchParams(qs || ''));
@@ -1680,6 +1698,7 @@ async function ruta() {
   else if (sec === 'codigos') await vistaCodigos(decodeURIComponent(arg || ''), new URLSearchParams(qs || ''));
   else if (sec === 'biblioteca') vistaBiblioteca(arg);
   else if (sec === 'c') vistaCircuito(decodeURIComponent(arg || ''), new URLSearchParams(qs || ''));
+  else if (sec === 'viaje') await vistaViaje(decodeURIComponent(arg || ''), new URLSearchParams(qs || ''));
   else if (sec === 'esquema') vistaEsquema(decodeURIComponent(arg || ''));
   else if (sec === 'subir') vistaSubir(new URLSearchParams(qs || ''));
   else if (sec === 'diag') vistaDiagrama(decodeURIComponent(arg || ''), sub === 'editar', new URLSearchParams(qs || ''));

@@ -1,0 +1,6 @@
+three.js 0.188.0 (MIT, https://threejs.org), armado con esbuild solo con lo que usa js/auto3d.js.
+Entrada: Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial,
+MeshBasicMaterial, DirectionalLight, HemisphereLight, CatmullRomCurve3, TubeGeometry, BoxGeometry, CylinderGeometry, SphereGeometry,
+TorusGeometry, CircleGeometry, Vector3, Vector2, Color, Raycaster, DoubleSide, PMREMGenerator, CanvasTexture, ACESFilmicToneMapping,
+SRGBColorSpace, RoundedBoxGeometry, RoomEnvironment y OrbitControls.
+esbuild entrada.js --bundle --minify --format=esm --target=es2020 --legal-comments=inline --outfile=three.js

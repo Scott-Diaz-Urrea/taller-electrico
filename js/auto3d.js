@@ -1,0 +1,242 @@
+// Grand i10 en 3D, dibujado por código: carrocería, vano motor, interior, arnés y una cámara que viaja de pieza en pieza.
+// No usa modelos ni imágenes de terceros. Medidas generales del auto: 3,765 m de largo, 1,66 de ancho, 1,52 de alto, 2,425 entre ejes.
+import * as T from '../vendor/three/three.js';
+import { SITIO, NUDOS, TRAMOS, MIRA } from '../conocimiento/autos/grand-i10-3d.js';
+import { hexColor } from './colores.js';
+
+const V3 = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, corta = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+// curva suave que pasa por los puntos de una tabla [[x, y], …]
+function curva(t) {
+  t = [...t].sort((a, b) => a[0] - b[0]); const n = t.length, d = t.map((p, i) => { const a = t[Math.max(0, i - 1)], b = t[Math.min(n - 1, i + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); });
+  return x => { if (x <= t[0][0]) return t[0][1]; if (x >= t[n - 1][0]) return t[n - 1][1]; let i = 0; while (x > t[i + 1][0]) i++; const h = t[i + 1][0] - t[i][0], s = (x - t[i][0]) / h, q = s * s, c = q * s; return (2 * c - 3 * q + 1) * t[i][1] + (c - 2 * q + s) * h * d[i] + (3 * q - 2 * c) * t[i + 1][1] + (c - q) * h * d[i + 1]; };
+}
+const EJE = 1.2125, ARCO = .345;
+const linea = curva([[-1.72, .97], [-1.2, 1], [-.2, .965], [.7, .935], [1.02, .93], [1.4, .895], [1.7, .815]]); // borde superior del costado
+const ancho = curva([[-1.78, .66], [-1.6, .765], [-1.2, .815], [-.3, .825], [.6, .825], [1.2, .825], [1.5, .79], [1.7, .715], [1.82, .62]]);
+const panza = curva([[0, .945], [.25, .995], [.55, 1], [.74, .992], [.86, .965], [1, .93]]);
+const riel = curva([[-1.42, 1.365], [-1.1, 1.42], [-.6, 1.455], [-.1, 1.455], [.34, 1.395]]), anchoTecho = curva([[-1.42, .55], [-.6, .6], [-.1, .6], [.34, .575]]);
+const abajo = x => { let y = .21; for (const e of [EJE, -EJE]) { const d = Math.abs(x - e); if (d < ARCO) y = Math.max(y, .30 + Math.sqrt(ARCO * ARCO - d * d)); } return y; };
+const costado = (x, y) => { const f = corta((y - .21) / (linea(x) - .21)); let z = ancho(x) * panza(f); for (const e of [EJE, -EJE]) z += .014 * Math.exp(-(((x - e) / .36) ** 2)) * (1 - f); return z; };
+const vidrioAd = t => lerp(1.0, .34, t ** .95), vidrioAt = t => lerp(-1.56, -1.36, t);
+const lateral = (x, t) => [x, lerp(linea(x), riel(corta(x, -1.42, .34)), t), lerp(.93 * ancho(x), anchoTecho(corta(x, -1.42, .34)), t + .16 * t * (1 - t))];
+
+function malla(f, nu, nv, mat) { // superficie de f(u, v), con u y v de 0 a 1
+  const p = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push(...f(i / nu, j / nv));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; ix.push(a, c, b, b, c, d); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return new T.Mesh(g, mat);
+}
+
+function armarAuto() {
+  const M = (color, metalness = 0, roughness = .6, mas = {}) => new T.MeshStandardMaterial({ color, metalness, roughness, side: T.DoubleSide, ...mas });
+  const m = { pintura: M('#c9ced3', .55, .32, { transparent: true }), negro: M('#141416', .1, .6, { transparent: true }), vidrio: M('#20282e', .2, .08, { transparent: true, opacity: .42, depthWrite: false }), dentro: M('#1b1c1f', 0, .9, { transparent: true }), goma: M('#101011', 0, .92), llanta: M('#aab0b6', .8, .32), cromo: M('#dfe3e6', .9, .2, { transparent: true }), faro: M('#cfdbe3', .2, .06, { transparent: true, opacity: .38, depthWrite: false }), rojo: M('#a3121a', .1, .22, { transparent: true, opacity: .92, emissive: '#5a0006', emissiveIntensity: .6 }), ambar: M('#d9822b', .1, .3, { transparent: true }),
+    metal: M('#8d9296', .7, .42), hierro: M('#5c6064', .6, .5), plastico: M('#26282b', .05, .7), bateria: M('#1a1a1b', 0, .5), tela: M('#3a3d42', 0, .95), panel: M('#2b2d31', 0, .8, { transparent: true }), tablero: M('#4a4d53', 0, .8, { transparent: true }), frontal: M('#2c2f34', .1, .5, { transparent: true }), tapa: M('#33363a', .1, .6), blanco: M('#d9dbd8', 0, .6), cobre: M('#a08050', .7, .4) };
+  const auto = new T.Group(), capo = new T.Group(), puerta = new T.Group(), porton = new T.Group();
+  capo.position.set(1.02, .95, 0); puerta.position.set(.80, 0, -.80); porton.position.set(-1.42, 1.42, 0);
+  const pon = (g, ...ms) => { for (const o of ms) { o.position.sub(g.position); g.add(o); } }; auto.add(capo, puerta, porton);
+
+  // costados: guardabarros, puertas y parte trasera, con 6 mm de separación
+  const pano = (s, x0, x1, y0, mat, n = 26) => malla((u, v) => { const x = lerp(x0, x1, u), a = Math.max(abajo(x), y0), y = lerp(a, linea(x), v); return [x, y, s * costado(x, y)]; }, n, 14, mat);
+  const ventana = (s, a, b, t0, t1, mat, k = 1) => malla((u, v) => { const t = lerp(t0, t1, v), x = lerp(a(t), b(t), u), q = lateral(x, t); return [q[0], q[1], s * q[2] * k]; }, 18, 10, mat);
+  const B = -.20, C = t => lerp(-1.03, -.96, t);
+  for (const s of [-1, 1]) {
+    auto.add(pano(s, .803, 1.70, 0, m.pintura, 40), pano(s, -1.60, -1.043, 0, m.pintura, 34), pano(s, -1.037, B - .003, .27, m.pintura));
+    auto.add(malla((u, v) => { const x = lerp(-.86, .86, u), y = lerp(.19, .264, v); return [x, y, s * (costado(x, y) - .012)]; }, 20, 2, m.negro));
+    const pd = [pano(s, B + .003, .797, .27, m.pintura), ventana(s, t => Math.min(.80, vidrioAd(t) - .055), () => B + .035, .03, .93, m.vidrio), ventana(s, t => vidrioAd(t) - .02, t => vidrioAd(t) - .06, 0, 1, m.negro, 1.004), ventana(s, t => Math.min(.80, vidrioAd(t) - .03), () => B, .92, 1, m.pintura, 1.003), ventana(s, () => .80, () => B, -.012, .035, m.negro, 1.004), ventana(s, () => B + .045, () => B - .045, 0, .97, m.negro, 1.004)];
+    pd.push(malla((u, v) => { const x = lerp(B + .02, .78, u), y = lerp(.29, linea(x) - .01, v); return [x, y, s * (costado(x, y) - .075 - .03 * Math.exp(-(((v - .72) / .1) ** 2)))]; }, 20, 12, m.panel)); // tapiz de la puerta
+    if (s < 0) pon(puerta, ...pd); else auto.add(...pd);
+    auto.add(ventana(s, () => B - .055, C, .03, .93, m.vidrio), ventana(s, () => B, C, .92, 1, m.pintura, 1.003), ventana(s, () => B - .03, C, -.012, .035, m.negro, 1.004), ventana(s, t => C(t) + .02, t => C(t) - .05, 0, .97, m.negro, 1.004), ventana(s, t => C(t) - .05, vidrioAt, 0, 1, m.pintura));
+    auto.add(ventana(s, t => vidrioAd(t) + .012, t => vidrioAd(t) - .03, 0, 1, m.pintura, 1.006));
+    // manillas y espejos
+    for (const [x, g] of [[-.10, s < 0 ? puerta : auto], [-.93, auto]]) { const h = new T.Mesh(new T.RoundedBoxGeometry(.17, .026, .03, 3, .012), m.pintura); h.position.set(x, .83, s * (costado(x, .83) + .012)); g === auto ? auto.add(h) : pon(g, h); }
+    const es = new T.Mesh(new T.SphereGeometry(1, 20, 14), m.pintura); es.scale.set(.07, .065, .105); es.position.set(.72, 1.0, s * .90); const br = new T.Mesh(new T.RoundedBoxGeometry(.06, .03, .1, 2, .01), m.negro); br.position.set(.73, .955, s * .82); s < 0 ? pon(puerta, es, br) : auto.add(es, br);
+    // borde de la rueda
+    for (const e of [EJE, -EJE]) auto.add(malla((u, v) => { const a = lerp(-.12, Math.PI + .12, u), x = e + Math.cos(a) * ARCO, y = .30 + Math.sin(a) * ARCO; return [x, y, s * lerp(costado(x, y), .56, v)]; }, 26, 3, m.dentro));
+    // guardabarros por arriba, hasta el capó
+    auto.add(malla((u, v) => { const x = lerp(1.0, 1.70, u), a = [x, linea(x), s * .93 * ancho(x)], b = filo(u, s); return [lerp(a[0], b[0], v), lerp(a[1], b[1], v) + .012 * Math.sin(Math.PI * v), lerp(a[2], b[2], v)]; }, 20, 6, m.pintura));
+  }
+  // capó: borde del parabrisas atrás, borde de la máscara adelante
+  function filo(s, w) { const q = 1 - w * w, a = [1.02 + .13 * q, .93 + .055 * q, .69 * w], b = [1.70 + .125 * q, .80 + .035 * q, .605 * w]; return [lerp(a[0], b[0], s), lerp(a[1], b[1], s) + .055 * Math.sin(Math.PI * s) * (.45 + .55 * q), lerp(a[2], b[2], s)]; }
+  pon(capo, malla((u, v) => filo(u, lerp(-.985, .985, v)), 24, 26, m.pintura), malla((u, v) => { const p = filo(lerp(.03, .97, u), lerp(-.94, .94, v)); p[1] -= .022; return p; }, 12, 12, m.negro));
+  // frente
+  const fondo = curva([[0, .10], [.12, .20], [.42, .255], [.62, .225], [.85, .165], [1, .125]]);
+  const nariz = (u, v, o = 0) => { const q = 1 - Math.abs(u) ** 2.6, y = lerp(.20, lerp(linea(1.70), .835, 1 - u * u), v); return [1.70 + fondo(v) * q + o, y, u * (costado(1.70, y) + o * Math.abs(u) ** 4)]; };
+  auto.add(malla((u, v) => nariz(lerp(-1, 1, u), v), 48, 22, m.pintura));
+  const parche = (sup, u0, u1, v0, v1, mat, o = .004) => malla((u, v) => sup(lerp(u0(v), u1(v), u), lerp(v0, v1, v), o), 26, 8, mat);
+  auto.add(parche(nariz, v => -.52 + .10 * v, v => .52 - .10 * v, .16, .50, m.negro), parche(nariz, () => -.34, () => .34, .80, .885, m.negro));
+  for (const v of [.23, .31, .39]) auto.add(parche(nariz, () => -.45, () => .45, v, v + .018, m.cromo, .009));
+  const pat = new T.Mesh(new T.RoundedBoxGeometry(.012, .11, .40, 2, .004), m.blanco); pat.position.set(1.965, .50, 0); auto.add(pat);
+  const contorno = (a, v, s) => a < .62 ? (p => [p[0] + .006, p[1], s * (p[2] + .004)])(nariz(lerp(.50, 1, a / .62), lerp(.70, .97, v), .006)) : (x => { const y = lerp(lerp(.20, linea(1.70), .70), linea(x) * .985, lerp(0, 1, v)); return [x, y, s * (costado(x, y) + .005)]; })(lerp(1.70, 1.45, (a - .62) / .38));
+  for (const s of [-1, 1]) {
+    auto.add(malla((a, v) => contorno(a, lerp(.38 * Math.abs(a - .55) ** 1.4, 1 - .30 * Math.max(0, .35 - a), v), s), 30, 8, m.faro));
+    auto.add(malla((a, v) => { const p = contorno(a, lerp(.38 * Math.abs(a - .55) ** 1.4, 1 - .30 * Math.max(0, .35 - a), v), s); return [p[0] - .002, p[1], p[2] - s * .002]; }, 30, 8, m.negro)); // fondo oscuro del faro
+    const nb = new T.Mesh(new T.SphereGeometry(.05, 18, 12), m.faro); nb.scale.set(.35, 1, 1); const q = nariz(s * .86, .34); nb.position.set(q[0] + .006, q[1], q[2]); auto.add(nb);
+    for (const z of [.40, .52]) { const f = new T.Mesh(new T.SphereGeometry(.052, 20, 14), m.cromo); f.scale.set(.32, 1, 1); const c = nariz(s * (z + .10) / .70, .84); f.position.set(c[0] + .002, c[1], c[2]); auto.add(f); }
+  }
+  // techo, parabrisas
+  auto.add(malla((u, v) => { const x = lerp(.34, -1.42, u), w = lerp(-1, 1, v), q = 1 - w * w; return [x + (u < .04 ? .05 * q : 0), riel(x) + .06 * q ** .8, w * anchoTecho(x)]; }, 36, 24, m.pintura));
+  const parab = (u, t) => { const w = lerp(-1, 1, u), q = 1 - w * w, a = [1.02 + .13 * q, .935 + .05 * q, .70 * w], b = [.34 + .05 * q, 1.397 + .058 * q, .572 * w]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t) + .02 * Math.sin(Math.PI * t), lerp(a[2], b[2], t)]; };
+  auto.add(malla((u, v) => parab(u, v), 24, 14, m.vidrio));
+  for (const z of [-.42, .12]) { const e = new T.Mesh(new T.BoxGeometry(.018, .014, .52), m.negro); e.position.set(1.065, .985, z + .1); e.rotation.x = .02; auto.add(e); }
+  // parte trasera
+  const cola = curva([[.20, -1.70], [.32, -1.775], [.46, -1.785], [.60, -1.765], [.72, -1.725], [.98, -1.665]]), atras = (u, y, o = 0) => [lerp(cola(y), -1.595, Math.abs(u) ** 2.8) - o, y, u * (costado(-1.60, y) + o * .5)];
+  auto.add(malla((u, v) => atras(lerp(-1, 1, u), lerp(.20, .60, v)), 40, 12, m.pintura), malla((u, v) => atras(lerp(-.62, .62, u), lerp(.22, .36, v), .006), 24, 4, m.negro));
+  for (const s of [-1, 1]) auto.add(malla((u, v) => atras(s * lerp(.80, 1, u), lerp(.60, .98, v)), 10, 12, m.pintura), malla((u, v) => atras(s * lerp(.72 + .06 * v, .995, u), lerp(.74, .965, v), .012), 12, 8, m.rojo), malla((u, v) => { const x = lerp(-1.60, -1.50 + .06 * v, u), y = lerp(.77, .965, v); return [x, y, s * (costado(x, y) + .006)]; }, 6, 6, m.rojo), malla((u, v) => atras(s * lerp(.80, .90, u), lerp(.80, .85, v), .016), 4, 3, m.ambar));
+  const luneta = (w, t) => { const q = 1 - w * w; return [lerp(-1.655, -1.435, t) - .035 * q + .02, lerp(.985, 1.365, t) + .058 * q * t, w * lerp(.705, .55, t)]; };
+  pon(porton, malla((u, v) => atras(lerp(-.80, .80, u), lerp(.603, .985, v)), 34, 12, m.pintura), malla((u, v) => luneta(lerp(-.86, .86, u), lerp(.05, .84, v)), 24, 10, m.vidrio), malla((u, v) => luneta(lerp(-1, 1, u), lerp(.84, 1, v)), 24, 3, m.pintura), malla((u, v) => luneta(lerp(-1, 1, u), lerp(-.01, .06, v)), 24, 2, m.negro));
+  for (const s of [-1, 1]) pon(porton, malla((u, v) => luneta(s * lerp(.86, 1, u), v), 4, 10, m.negro));
+  { const p = new T.Mesh(new T.RoundedBoxGeometry(.012, .11, .40, 2, .004), m.blanco); p.position.set(-1.725, .745, 0); const f = new T.Mesh(new T.RoundedBoxGeometry(.02, .02, .3, 2, .006), m.rojo); f.position.set(-1.462, 1.375, 0); const e = new T.Mesh(new T.BoxGeometry(.01, .30, .016), m.negro); e.position.set(-1.63, 1.12, .02); e.rotation.z = -.46; pon(porton, p, f, e); }
+
+  // ruedas
+  for (const x of [EJE, -EJE]) for (const s of [-1, 1]) {
+    const r = new T.Group(); r.position.set(x, .29, s * .715); const t = new T.Mesh(new T.TorusGeometry(.232, .072, 14, 36), m.goma); t.scale.z = 1.25;
+    const d = new T.Mesh(new T.CylinderGeometry(.175, .175, .10, 32), m.llanta); d.rotation.x = Math.PI / 2; const fo = new T.Mesh(new T.CylinderGeometry(.155, .155, .104, 32), m.negro); fo.rotation.x = Math.PI / 2; r.add(t, d, fo);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, y = new T.Mesh(new T.RoundedBoxGeometry(.036, .165, .02, 2, .008), m.llanta); y.position.set(Math.sin(a) * .085, Math.cos(a) * .085, s * .055); y.rotation.z = -a; r.add(y); } auto.add(r);
+  }
+  // ---- lo que hay dentro ----
+  const pieza = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(g, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); auto.add(o); return o; };
+  const caja = (a, b, c, mat, x, y, z, r = .015, ...rot) => pieza(new T.RoundedBoxGeometry(a, b, c, 3, r), mat, x, y, z, ...rot), cil = (r, h, mat, x, y, z, ...rot) => pieza(new T.CylinderGeometry(r, r, h, 24), mat, x, y, z, ...rot), H = Math.PI / 2;
+  pieza(new T.BoxGeometry(2.4, .03, 1.34), m.dentro, -.3, .235, 0); pieza(new T.BoxGeometry(.03, .60, 1.40), m.dentro, .95, .60, 0); // piso y panel cortafuego
+  caja(.06, .10, 1.30, m.hierro, 1.72, .42, 0); caja(.05, .36, .62, m.hierro, 1.68, .55, 0, .01); const vent = pieza(new T.TorusGeometry(.15, .012, 8, 30), m.plastico, 1.635, .55, -.08, 0, H); for (let i = 0; i < 6; i++) { const a = new T.Mesh(new T.BoxGeometry(.13, .045, .012), m.plastico); const w = i * Math.PI / 3; a.position.set(Math.cos(w) * .075, Math.sin(w) * .075, 0); a.rotation.z = w; a.rotation.x = .4; vent.add(a); }
+  // motor atravesado: bloque, culata, tapa, colectores, correa y caja
+  caja(.30, .30, .46, m.metal, 1.36, .56, .12, .03); caja(.24, .13, .47, m.metal, 1.36, .765, .12, .02); caja(.21, .065, .46, m.tapa, 1.35, .86, .12, .025); caja(.34, .10, .40, m.hierro, 1.36, .37, .12, .03); caja(.28, .30, .06, m.tapa, 1.36, .62, .37, .02);
+  for (let i = 0; i < 4; i++) { pieza(new T.TorusGeometry(.075, .021, 10, 18, Math.PI * 1.1), m.plastico, 1.50, .74, .28 - i * .1, 0, 0, -.6); cil(.017, .06, m.plastico, 1.35, .905, .27 - i * .1); } caja(.09, .09, .42, m.plastico, 1.55, .72, .12, .035); cil(.036, .07, m.metal, 1.575, .73, -.12, H);
+  cil(.062, .04, m.hierro, 1.38, .42, .41, H); cil(.05, .035, m.hierro, 1.50, .56, .41, H); cil(.052, .035, m.hierro, 1.54, .37, .41, H); cil(.075, .15, m.metal, 1.51, .56, .30, H); cil(.06, .17, m.metal, 1.54, .37, .30, H); // alternador y compresor
+  caja(.30, .30, .26, m.metal, 1.32, .50, -.22, .07); cil(.045, .19, m.hierro, 1.52, .47, .02, H); cil(.03, .03, m.negro, 1.42, .90, .06); // caja, partida y tapa de aceite
+  for (let i = 0; i < 4; i++) cil(.02, .13, m.cobre, 1.22, .66, .28 - i * .1, 0, 0, .7); cil(.055, .22, m.cobre, 1.16, .50, .10, 0, 0, .15);
+  { const e = new T.CatmullRomCurve3([V3(1.15, .40, .10), V3(1.0, .28, .06), V3(.4, .235, .04), V3(-.8, .24, .06), V3(-1.2, .30, .2), V3(-1.5, .28, .38), V3(-1.76, .25, .42)]); auto.add(new T.Mesh(new T.TubeGeometry(e, 60, .024, 10), m.cobre)); cil(.055, .28, m.cobre, .72, .235, .05, 0, 0, H); cil(.09, .42, m.hierro, -1.5, .30, .36, H); }
+  caja(.19, .19, .25, m.bateria, 1.40, .70, -.36, .012); caja(.192, .035, .252, m.tapa, 1.40, .785, -.36, .01); cil(.012, .03, m.cobre, 1.345, .815, -.44); cil(.012, .03, m.metal, 1.345, .815, -.28); { const t = caja(.04, .02, .05, m.rojo, 1.345, .825, -.44, .006); t.name = 'positivo'; }
+  caja(.25, .12, .17, m.plastico, 1.46, .72, -.56, .02); caja(.255, .03, .175, m.negro, 1.46, .795, -.56, .012); caja(.055, .15, .22, m.metal, 1.20, .77, -.38, .01); // caja de fusibles y computador
+  caja(.24, .16, .24, m.plastico, 1.20, .80, -.08, .03); cil(.12, .05, m.dentro, 1.04, .80, -.30, 0, 0, H); cil(.045, .08, m.blanco, 1.09, .90, -.30); caja(.12, .12, .10, m.metal, 1.12, .70, .42, .012); cil(.045, .08, m.metal, 1.12, .70, .50, H); cil(.055, .10, m.blanco, 1.36, .83, .52); // filtro, servofreno, ABS y agua
+  for (const s of [-1, 1]) { cil(.07, .10, m.hierro, 1.20, .84, s * .58); caja(.20, .24, .14, m.dentro, 1.60, .36, s * .60, .04); cil(.13, .02, m.metal, EJE, .29, s * .64, H); cil(.13, .02, m.metal, -EJE, .29, s * .64, H); }
+  // tablero, volante, consola y asientos
+  auto.add(malla((u, v) => { const z = lerp(-.70, .70, u), a = lerp(-.35, Math.PI * .92, v), cl = .045 * Math.exp(-(((z + .38) / .17) ** 2)); return [.80 - Math.cos(a - .5) * .19 + .02, .77 + Math.sin(a) * (.15 + cl), z]; }, 40, 16, m.tablero));
+  caja(.02, .11, .30, m.frontal, .655, .905, -.38, .01, 0, 0, .3); caja(.02, .13, .25, m.frontal, .625, .845, 0, .01, 0, 0, .15); caja(.02, .09, .23, m.frontal, .620, .69, 0, .01); caja(.30, .32, .22, m.tablero, .72, .55, 0, .03); caja(.95, .16, .17, m.panel, .10, .32, 0, .03); caja(.02, .15, .34, m.frontal, .625, .70, .42, .01); // cuadro, radio, clima, consola y guantera
+  const vol = pieza(new T.TorusGeometry(.175, .015, 12, 40), m.negro, .42, .86, -.38, 0, H, 0); vol.rotation.set(0, H, 0); vol.rotateX(-.42); { const c = new T.Mesh(new T.RoundedBoxGeometry(.13, .11, .04, 3, .02), m.panel); vol.add(c); for (const [w, h, x, y] of [[.14, .026, -.1, 0], [.14, .026, .1, 0], [.026, .13, 0, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, .014), m.panel); b.position.set(x, y, 0); vol.add(b); } }
+  cil(.03, .36, m.panel, .60, .76, -.38, 0, 0, H + .42); for (const s of [-1, 1]) cil(.009, .16, m.negro, .50, .84, -.38 + s * .10, H, 0, s * .12); cil(.012, .13, m.negro, .44, .50, 0, 0, 0, .15); pieza(new T.SphereGeometry(.026, 16, 12), m.negro, .43, .575, 0); caja(.20, .028, .035, m.negro, .06, .44, .0, .012, 0, 0, -.18);
+  caja(.13, .17, .23, m.plastico, .74, .62, -.60, .015); for (const [z, y] of [[-.50, .40], [-.38, .40], [-.26, .37]]) { caja(.012, .07, .055, m.metal, .80, y, z, .005, 0, 0, -.3); caja(.10, .012, .012, m.metal, .845, y + .08, z, .003, 0, 0, -1.1); } // caja del panel y pedales
+  for (const s of [-1, 1]) { caja(.48, .13, .46, m.tela, .02, .46, s * .36, .05); caja(.14, .56, .44, m.tela, -.28, .76, s * .36, .055, 0, 0, .22); caja(.09, .15, .25, m.tela, -.37, 1.12, s * .36, .035, 0, 0, .22); caja(.05, .16, .10, m.negro, .0, .43, s * .12, .01); }
+  caja(.46, .14, 1.18, m.tela, -.80, .47, 0, .05); caja(.13, .52, 1.18, m.tela, -1.08, .78, 0, .05, 0, 0, .25); caja(.50, .16, .86, m.dentro, -.80, .31, 0, .05); cil(.07, .02, m.tapa, -.72, .395, .05); caja(.05, .05, .20, m.negro, .31, 1.34, 0, .02); // banqueta, estanque y espejo
+  // sombra en el suelo
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x2 = cv.getContext('2d'), gr = x2.createRadialGradient(128, 128, 30, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 256, 256);
+  const so = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false })); so.rotation.x = -H; so.scale.set(2.5, 1.5, 1); so.position.y = .004; auto.add(so);
+  return { auto, m, capo, puerta, porton };
+}
+
+// dibujo chico de cada tipo de pieza
+const AMP = { 5: '#c98a4b', 7.5: '#8a5a33', 10: '#d32f2f', 15: '#2f7fd6', 20: '#f2c500', 25: '#e9e9e4', 30: '#2e9b4f', 40: '#e07a1f' };
+function simbolo(k) {
+  const g = new T.Group(), M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .45, metalness: .1, ...o }), caja = (a, b, c, col, r = .004) => new T.Mesh(new T.RoundedBoxGeometry(a, b, c, 2, r), M(col)), cil = (r, h, col) => new T.Mesh(new T.CylinderGeometry(r, r, h, 20), M(col)), en = (o, x, y, z) => (o.position.set(x, y, z), g.add(o), o);
+  const enchufe = () => { en(caja(.022, .018, .03, '#1f5fa8'), 0, -.012, .026); };
+  if (k.tipo === 'fusible') { en(caja(.030, .024, .012, AMP[k.amperes] || '#d32f2f'), 0, .012, 0); en(caja(.006, .018, .003, '#c9ced3', .001), -.009, -.008, 0); en(caja(.006, .018, .003, '#c9ced3', .001), .009, -.008, 0); }
+  else if (k.tipo === 'rele') en(caja(.034, .04, .034, '#2b2d31'), 0, .012, 0);
+  else if (k.tipo === 'ampolleta' || k.tipo === 'led') { const b = en(new T.Mesh(new T.SphereGeometry(.018, 18, 14), M('#ffe9a8', { emissive: '#ffb300', emissiveIntensity: .9 })), 0, .014, 0); b.name = 'luz'; en(cil(.011, .022, '#9aa0a6'), 0, -.008, 0); }
+  else if (k.tipo === 'masa') { const r = en(new T.Mesh(new T.TorusGeometry(.012, .004, 8, 20), M('#c9ced3', { metalness: .8 })), 0, 0, 0); r.rotation.x = Math.PI / 2; en(cil(.005, .02, '#8d9296'), 0, 0, 0); }
+  else if (/motor|alternador|bocina|bomba/.test(k.tipo)) { const c = en(cil(.024, .06, '#8d9296'), 0, 0, 0); c.rotation.x = Math.PI / 2; enchufe(); }
+  else if (/sens|sonda|solenoide|bobina|mariposa|pedal/.test(k.tipo)) { en(cil(.013, .045, '#3b3e43'), 0, 0, 0); enchufe(); }
+  else if (/modulo|computador|obd|nodo/.test(k.tipo)) { en(caja(.075, .05, .03, '#34383d'), 0, 0, 0); en(caja(.05, .02, .014, '#1f5fa8'), 0, -.018, .02); }
+  else if (k.tipo !== 'bateria') { en(caja(.04, .028, .022, '#34383d'), 0, 0, 0); enchufe(); }
+  return g;
+}
+
+// camino de un cable por el arnés, de un sitio a otro
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function camino(a, b) {
+  if (dist(a, b) < .32) return [a, [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + .022, (a[2] + b[2]) / 2], b];
+  const n = Object.keys(NUDOS), D = { }, de = {}, listo = new Set(); for (const k of n) { const d = dist(a, NUDOS[k]); D[k] = d * d * 3 + d; } // entra por el nudo cercano
+  for (;;) { const k = n.filter(x => !listo.has(x)).sort((x, y) => D[x] - D[y])[0]; if (!k) break; listo.add(k); for (const [p, q] of TRAMOS) { const o = p === k ? q : q === k ? p : null; if (o && D[k] + dist(NUDOS[k], NUDOS[o]) < D[o]) { D[o] = D[k] + dist(NUDOS[k], NUDOS[o]); de[o] = k; } } }
+  let f = n.map(k => { const d = dist(b, NUDOS[k]); return [k, D[k] + d * d * 3 + d]; }).sort((x, y) => x[1] - y[1])[0][0]; const r = []; while (f) { r.unshift(NUDOS[f]); f = de[f]; }
+  return [a, ...r, b];
+}
+
+export function crearAuto3d(cont, op = {}) {
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 800 ? 1.6 : 1.8)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; cont.append(R.domElement);
+  R.domElement.setAttribute('aria-hidden', 'true');
+  const S = new T.Scene(); S.background = new T.Color('#1b1c1e'); const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; S.environmentIntensity = .75; pm.dispose();
+  const luz = new T.DirectionalLight('#ffffff', 1.6); luz.position.set(2.5, 5, -3); S.add(luz, new T.HemisphereLight('#ffffff', '#3a3a38', .7));
+  const suelo = new T.Mesh(new T.CircleGeometry(6, 64), new T.MeshStandardMaterial({ color: '#2a2b2d', roughness: .95 })); suelo.rotation.x = -Math.PI / 2; S.add(suelo);
+  const A = armarAuto(); S.add(A.auto); const cam = new T.PerspectiveCamera(42, 1, .02, 40), ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = .22; ctl.maxDistance = 6.5; ctl.maxPolarAngle = Math.PI * .97; ctl.enablePan = false;
+  const lampara = new T.DirectionalLight('#ffffff', 1.3); lampara.position.set(0, .3, 0); lampara.target.position.set(0, 0, -1); cam.add(lampara, lampara.target); S.add(cam); // luz que acompaña a la cámara, para el tablero y el vano motor
+  const capaP = new T.Group(), capaC = new T.Group(); S.add(capaP, capaC);
+  const aro = new T.Group(), roj = new T.Color('#ff2a2a'), ama = new T.Color('#f5dc00'), matA = new T.MeshBasicMaterial({ color: ama, transparent: true, depthTest: false }); // aro que marca la pieza, siempre a la vista
+  { const a = new T.Mesh(new T.TorusGeometry(.05, .0032, 8, 48), matA), b = new T.Mesh(new T.TorusGeometry(.05, .0016, 8, 48), matA); aro.add(a, b); aro.userData.b = b; aro.renderOrder = 30; a.renderOrder = b.renderOrder = 30; aro.visible = false; S.add(aro); }
+
+  // ---- vistas y apertura ----
+  const abre = { capo: 0, puerta: 0, porton: 0, tab: 0 }, meta = { capo: 0, puerta: 0, porton: 0, tab: 0, ver: 1 }; let ver = 1, // tab: el tablero se vuelve transparente cuando la pieza va detrás
+    reposo = 0;
+  const pinta = () => { A.capo.rotation.z = abre.capo * 1.22; A.puerta.rotation.y = -abre.puerta * 1.12; A.porton.rotation.z = -abre.porton * 1.25; const o = ver; capaP.visible = capaC.visible = o < .9 || abre.capo + abre.puerta + abre.porton > .05;
+    A.m.pintura.opacity = o; A.m.pintura.depthWrite = o > .6; for (const k of ['negro', 'cromo', 'ambar', 'dentro', 'panel']) { A.m[k].opacity = lerp(.25, 1, corta((o - .1) / .9)); A.m[k].depthWrite = o > .6; } A.m.faro.opacity = lerp(.15, .38, o); for (const k of ['tablero', 'frontal']) { A.m[k].opacity = Math.min(lerp(.25, 1, corta((o - .1) / .9)), lerp(1, .42, abre.tab)); A.m[k].depthWrite = A.m[k].opacity > .6; } A.m.rojo.opacity = lerp(.25, .92, o); A.m.vidrio.opacity = lerp(.08, .42, o); };
+
+  let piezas = new Map(), cables = [], activa = null, mala = false, viaje = null, vivo = true, sucio = 30, marca = null;
+  const limpia = g => { for (const o of [...g.children]) { o.traverse?.(x => { x.geometry?.dispose(); x.material?.dispose?.(); }); g.remove(o); } };
+
+  // piezas: [{ id, k, sitio }]; hilos: [{ de, a, color, franja, i }]
+  function poner(ps, hilos = []) {
+    limpia(capaP); limpia(capaC); piezas = new Map(); cables = []; const en = new Map();
+    for (const { id, k, sitio } of ps) { const g = simbolo(k), n = en.get(sitio.cod) || 0; en.set(sitio.cod, n + 1); const col = n % 4, fila = n / 4 | 0, junto = /^caja[mp]$/.test(sitio.cod); // varias en la misma caja: una al lado de la otra
+      const p = junto ? sitio.cod === 'cajam' ? [sitio.p[0] + .085 - col * .055, sitio.p[1] + .03, sitio.p[2] - .05 + fila * .055] : [sitio.p[0] - .075, sitio.p[1] + .05 - fila * .05, sitio.p[2] - .075 + col * .048] : [sitio.p[0], sitio.p[1] + n * .035, sitio.p[2] + (n % 2 ? .02 : 0)];
+      g.position.set(...p); if (sitio.cod === 'cajap') g.rotation.y = -Math.PI / 2; g.userData.id = id; g.scale.setScalar(op.explora ? .9 : 1.1); capaP.add(g); piezas.set(id, { g, p, sitio, k }); }
+    hilos.forEach((h, i) => { const a = piezas.get(h.de), b = piezas.get(h.a); if (!a || !b) return; const w = ((i * 37) % 11 - 5) * .0042, pts = camino(a.p, b.p).map((q, j, l) => j && j < l.length - 1 ? V3(q[0] + w, q[1] + w * .8, q[2] + w) : V3(...q)), cv = new T.CatmullRomCurve3(pts, false, 'centripetal'), largo = cv.getLength();
+      const mat = new T.MeshStandardMaterial({ color: h.color ? hexColor(h.color) : h.rol === 'masa' ? '#26282a' : '#c62828', roughness: .5, transparent: true }), t = new T.Mesh(new T.TubeGeometry(cv, Math.max(12, Math.min(160, largo * 46 | 0)), .0042, 7), mat); capaC.add(t); cables.push({ ...h, i: h.i ?? i, t, mat, cv, largo }); });
+    sucio = 30;
+  }
+  // corriente: bolitas que corren por el cable elegido
+  const flujo = new T.Group(); S.add(flujo); let corre = null;
+  function hilo(i, corte) {
+    limpia(flujo); corre = null; for (const c of cables) { const si = c.i === i; c.mat.opacity = i === null || i === undefined ? .95 : si ? 1 : .16; c.mat.depthTest = !si; c.t.renderOrder = si ? 20 : 0; c.mat.emissive.set(si ? c.mat.color : '#000'); c.mat.emissiveIntensity = si ? .55 : 0; c.t.scale.setScalar(1); if (si) corre = c; }
+    if (corre && !corte) for (let j = 0, n = Math.max(3, Math.min(16, corre.largo * 7 | 0)); j < n; j++) { const b = new T.Mesh(new T.SphereGeometry(.0085, 10, 8), new T.MeshBasicMaterial({ color: '#fff4b0', depthTest: false, transparent: true })); b.renderOrder = 25; b.userData.f = j / n; flujo.add(b); }
+  }
+
+  // ---- cámara ----
+  const ang = p => Math.atan2(p.z, p.x), mira0 = V3(.1, .72, 0);
+  function vistaDe(q, cerca = 1) {
+    const s = q.sitio, v = MIRA[s.zona], p = V3(...q.p), lado = p.z < 0 ? -1 : 1, d = V3(v.d[0], v.d[1], v.lado ? v.d[2] * lado : v.d[2]), f = V3(v.fuera[0], v.fuera[1], v.lado ? v.fuera[2] * lado : v.fuera[2]); if (s.zona === 'motor') { d.z = p.z * -.25; if (p.y > .86) d.y = .46; } if (s.zona === 'abajo') f.x = p.x * .6;
+    const k = v.dentro ? 1 : cont.clientWidth < cont.clientHeight ? 1.12 : 1; return { p, cam: p.clone().addScaledVector(d, k * cerca), f, v };
+  }
+  function volar(aCam, aMira, pasos = [], dur = 2200, fin) {
+    if (quieto) { cam.position.copy(aCam); ctl.target.copy(aMira); viaje = null; sucio = 30; fin?.(); return; }
+    const pts = [cam.position.clone(), ...pasos, aCam].filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > .02);
+    viaje = { cv: pts.length > 1 ? new T.CatmullRomCurve3(pts, false, 'centripetal') : null, a: ctl.target.clone(), b: aMira.clone(), aCam: aCam.clone(), t: 0, dur, fin }; ctl.enabled = false;
+  }
+  function rodea(a, b) { // por fuera del auto, siguiendo un arco
+    let x = ang(a), y = ang(b), d = y - x; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; const n = Math.ceil(Math.abs(d) / .55), l = [];
+    for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n), g = x + d * t, r = 3.05 + .25 * Math.sin(Math.PI * t); l.push(V3(Math.cos(g) * r, lerp(a.y, b.y, t) + .18 * Math.sin(Math.PI * t), Math.sin(g) * r)); } return l;
+  }
+  function resalta(q) { for (const x of piezas.values()) x.g.traverse(o => { if (o.material) { o.material.depthTest = x !== q; o.material.transparent = x === q; o.renderOrder = x === q ? 22 : 0; } }); } // la pieza elegida se ve aunque algo la tape
+  function irA(id, { falla = false, cable, corte = false, fin } = {}) {
+    const q = piezas.get(id); if (!q) return; const w = vistaDe(q), antes = marca && piezas.get(marca), misma = antes && antes.sitio.zona === q.sitio.zona && (w.v.lado ? Math.sign(antes.p[2]) === Math.sign(q.p[2]) : true);
+    marca = id; mala = falla; activa = q; aro.visible = true; aro.position.set(...q.p); matA.color.copy(falla ? roj : ama); hilo(cable, corte);
+    for (const k of ['capo', 'puerta', 'porton']) meta[k] = w.v.abre?.includes(k) ? 1 : 0; meta.tab = /^(conductor|acompanante)$/.test(q.sitio.zona) && q.p[0] > .58 && !/^(M01|M05|M07|M15|M14|M16|M22|M23|cajap)$/.test(q.sitio.cod) ? 1 : 0; resalta(q); clearTimeout(reposo); meta.ver = w.v.ver ?? 1; op.dentro?.(meta.ver < .5);
+    const pasos = misma || !antes && cam.position.length() < .1 ? [] : [...(antes ? [vistaDe(antes).f] : []), ...rodea(antes ? vistaDe(antes).f : cam.position, w.f)];
+    volar(w.cam, w.p, pasos, misma ? 1100 : 2000 + pasos.length * 230, fin);
+  }
+  function general(fin, dur = 1800) { marca = null; activa = null; aro.visible = false; hilo(null); for (const k of ['capo', 'puerta', 'porton']) meta[k] = 0; meta.tab = 0; resalta(null); clearTimeout(reposo); if (quieto) meta.ver = .2; else { meta.ver = 1; reposo = setTimeout(() => { meta.ver = .2; }, dur + 300); } op.dentro?.(true); const L = cont.clientWidth < cont.clientHeight * 1.15 ? 1.32 : 1; volar(V3(3.2 * L, 1.75 * L, -2.9 * L), mira0, cam.position.y < 1.2 ? rodea(cam.position, V3(3.2, 1.7, -2.9)).slice(0, -1) : [], dur, fin); }
+
+  // ---- tocar una pieza ----
+  const rayo = new T.Raycaster(), pt = V3(0, 0, 0); let baja = null;
+  R.domElement.addEventListener('pointerdown', e => { baja = [e.clientX, e.clientY]; if (viaje) { const f = viaje.fin; viaje = null; ctl.enabled = true; if (activa) ctl.target.set(...activa.p); f?.(); } });
+  R.domElement.addEventListener('pointerup', e => { if (!baja || Math.hypot(e.clientX - baja[0], e.clientY - baja[1]) > 7) return; const r = R.domElement.getBoundingClientRect(); let mejor = null;
+    if (capaP.visible) for (const [id, q] of piezas) { pt.copy(q.g.position).project(cam); if (pt.z > 1) continue; const d = Math.hypot(r.left + (pt.x + 1) / 2 * r.width - e.clientX, r.top + (1 - pt.y) / 2 * r.height - e.clientY); if (d < 30 && (!mejor || d < mejor[1])) mejor = [id, d]; }
+    if (mejor) op.tocar?.(mejor[0]); });
+  ctl.addEventListener('change', () => { sucio = Math.max(sucio, 2); }); ctl.addEventListener('start', () => { sucio = 90; });
+
+  // ---- cuadro a cuadro ----
+  // Si el equipo no alcanza, baja la resolución; si aun así va lento, deja quieto lo que solo adorna.
+  let antes = 0, reloj = 0, ped = 0, suma = 0, cuadros = 0, lento = 0, ultimo = 0;
+  const ritmo = ms => { suma += ms; if (++cuadros < 14) return; const m = suma / cuadros; suma = cuadros = 0; if (m > 48 && lento < 3) { lento++; R.setPixelRatio(Math.max(.6, R.getPixelRatio() * .72)); R.setSize(cont.clientWidth, cont.clientHeight, false); sucio = 10; } };
+  function cuadro(ahora) {
+    ped = 0; if (!vivo) return; ped = requestAnimationFrame(cuadro); const real = ahora - antes || 16, dt = Math.min(lento > 1 ? 160 : 50, real); antes = ahora; if (document.hidden || !cont.isConnected) return; reloj += dt / 1000;
+    let mueve = false; const paso = quieto ? 1 : 1 - Math.exp(-dt / 260); for (const k of ['capo', 'puerta', 'porton', 'tab']) if (Math.abs(abre[k] - meta[k]) > .001) { abre[k] += (meta[k] - abre[k]) * paso; mueve = true; } if (Math.abs(ver - meta.ver) > .004) { ver += (meta.ver - ver) * paso; mueve = true; } if (mueve) pinta();
+    if (viaje) { const j = viaje; j.t = Math.min(1, j.t + dt / j.dur); const s = j.t * j.t * (3 - 2 * j.t); if (j.cv) cam.position.copy(j.cv.getPoint(s)); ctl.target.lerpVectors(j.a, j.b, corta(s * 1.25)); cam.lookAt(ctl.target); mueve = true; if (j.t >= 1) { viaje = null; ctl.enabled = true; j.fin?.(); } } else ctl.update();
+    const anima = !quieto && lento < 3 && (aro.visible || corre); if (!mueve && sucio-- <= 0 && (!anima || ahora - ultimo < 30)) return; if (ahora - ultimo < 400 && real < 1000) ritmo(real); ultimo = ahora;
+    if (aro.visible) { const d = cam.position.distanceTo(aro.position), e = corta(d * .95, .22, 1.6), w = (reloj % 1.5) / 1.5; aro.quaternion.copy(cam.quaternion); aro.scale.setScalar(e); aro.userData.b.scale.setScalar(1 + w * .9); matA.opacity = 1; }
+    if (corre) for (const b of flujo.children) b.position.copy(corre.cv.getPointAt((b.userData.f + reloj * .35 / Math.max(.4, corre.largo)) % 1));
+    R.render(S, cam); op.cuadro?.(activa && !viaje ? (() => { pt.copy(aro.position).project(cam); return pt.z < 1 ? [(pt.x + 1) / 2 * cont.clientWidth, (1 - pt.y) / 2 * cont.clientHeight] : null; })() : null);
+  }
+  const ro = new ResizeObserver(() => { const w = cont.clientWidth, h = cont.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 50 : 40; cam.updateProjectionMatrix(); sucio = 30; }); ro.observe(cont);
+  cam.position.set(3.4, 1.9, -3.1); ctl.target.copy(mira0); pinta(); ped = requestAnimationFrame(cuadro);
+  return { poner, irA, general, hilo, camara: cam, control: ctl, rayos(si) { clearTimeout(reposo); meta.ver = si ? .16 : 1; sucio = 60; }, falla(si) { mala = si; matA.color.copy(si ? roj : ama); sucio = 10; }, prueba([a, b, c, v]) { Object.assign(meta, { capo: a, puerta: b, porton: c, ver: v }); sucio = 60; }, get mala() { return mala; }, get enViaje() { return !!viaje; },
+    zoom(f) { if (viaje) return; cam.position.sub(ctl.target).multiplyScalar(f).clampLength(ctl.minDistance, ctl.maxDistance).add(ctl.target); sucio = 30; },
+    soltar() { vivo = false; clearTimeout(reposo); cancelAnimationFrame(ped); ro.disconnect(); ctl.dispose(); S.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose(); } }); S.environment?.dispose(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); } };
+}
+export { SITIO };

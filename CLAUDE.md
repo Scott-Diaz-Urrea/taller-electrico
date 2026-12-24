@@ -222,3 +222,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - **Circuitos nuevos:** neblinero_trasero, camara_retroceso, sensores_estacionamiento, tablero_instrumentos, asiento_electrico y espejos_electricos (44 tipos en total).
 - **Tester:** `st.util` elige voltaje, continuidad o lámpara de prueba. `continuidad()` y `lampara()` de `simular.js` usan el mismo `resolver`, con `op.apagada` (batería desconectada) y `op.extra` (la lámpara como resistencia). `sinLampara()` dice dónde no se usa: señales, entradas y salidas de módulos, red de datos, ABS y airbag. En airbag tampoco se mide continuidad.
 - Generadores: `manuales/scripts/te67.py` (tablas) y `te67d.py` (integración, repetible).
+
+## Auto en 3D (te-v85, solo Grand i10)
+
+- `#/viaje/<circuito>?cod=…`: `js/viaje.js` (paradas, práctica, recorrido) sobre `js/auto3d.js` (carrocería, piezas, arnés y cámara, todo dibujado por código). Se cargan solo al entrar; `ruta()` llama a `viaje.soltar()` al salir.
+- `conocimiento/autos/grand-i10-3d.js`: posición de cada enchufe en metros (x frente, y arriba, z acompañante), zona desde donde se mira y tramos del arnés. Un circuito nuevo solo necesita que su conector esté ahí. Son posiciones aproximadas, sacadas de vistas de arnés: la página lo dice.
+- Otro auto: agregar su slug a `EN_3D` en `js/app.js` y separar de `auto3d.js` las medidas de la carrocería.
+- `vendor/three/`: three.js recortado con esbuild (ver LEEME.txt). Si se usa una clase nueva hay que rehacerlo.
+- Las paradas sin `ver` ni conector nombrado muestran el auto completo. Si el equipo va lento baja la resolución solo; sin WebGL se avisa y se manda al dibujo.

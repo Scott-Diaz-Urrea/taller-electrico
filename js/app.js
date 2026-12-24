@@ -290,7 +290,7 @@ const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? ''
   <div class="lista dos">${a.circuitos.map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas'))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
 const seccionConector = (m, a) => `<h2 class="grande-2">Conector del computador</h2><p class="sub">${a.conector ? esc(a.conector) + ', 94' : 'Son 94'} pines. Toca un pin para ver qué hace y a dónde va.</p>
   <section class="tarjeta cn-caja" data-auto="${slug(m)}"><div class="cn-scroll">${caraConector(a)}</div><div class="cn-det" aria-live="polite"><p class="sub">Los pines en gris no se usan o no figuran en el esquema.</p></div></section>
-  <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th>${a.sinColor ? '' : '<th>Cable</th>'}<th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td>${a.sinColor ? '' : `<td>${cable(p[0])}${a.otroColor?.[n] ? `<small>2015: ${cable(a.otroColor[n])}</small>` : ''}</td>`}<td>${esc(p[1])}<small>${esc(p[2])}${a.niveles[n] ? '. Debe marcar: ' + esc(a.niveles[n]) : ''}</small></td></tr>`).join('')}</table></details>`;
+  <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th>${a.sinColor ? '' : '<th>Cable</th>'}<th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td>${a.sinColor ? '' : `<td>${cable(p[0])}${a.otroColor?.[n] ? `<small>2013 a 2017: ${cable(a.otroColor[n])}</small>` : a.sinUsoAntes?.includes(+n) ? '<small>2013 a 2017: vacío</small>' : ''}</td>`}<td>${esc(p[1])}<small>${esc(p[2])}${a.niveles[n] ? '. Debe marcar: ' + esc(a.niveles[n]) : ''}</small></td></tr>`).join('')}</table></details>`;
 const verPin = ev => { const p = ev.target.closest?.('.cn-caja [data-pin]'); if (!p) return; const caja = p.closest('.cn-caja'), a = autoReal(caja.dataset.auto); caja.querySelectorAll('.cn-p.si').forEach(x => x.classList.remove('si')); p.classList.add('si'); caja.querySelector('.cn-det').innerHTML = detallePin(a, p.dataset.pin, caja.dataset.auto, a.tabla); return true; };
 document.addEventListener('click', verPin);
 document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && verPin(ev)) ev.preventDefault(); });
@@ -962,7 +962,9 @@ function vistaBiblioteca(sub) {
 let busquedaCodigo = '';
 const PRIMERO = /^(P056[0-3]|P250[34]|P06[4589][0-3]|P068[5-9]|U)/; // voltaje, referencia de 5 V y comunicación: causan otros códigos
 const urlCodigo = (c, m) => `#/codigos/${c}${m ? '?auto=' + slug(m) : ''}`;
-const itemCodigo = (c, m) => { const k = obtenerCodigo(c); return `<a class="item" href="${urlCodigo(c, m)}"><b class="cod">${esc(c)}</b><div class="txt"><div class="tit">${k.titulo ? esc(k.titulo) : k.generico ? 'No está en la lista de códigos' : 'Código propio de la marca'}</div>${k.ingles ? '<div class="det">Descripción en inglés</div>' : ''}</div></a>`; };
+// código propio de la marca: su nombre lo da el auto, si se conoce
+const codigoDe = (c, m) => { const k = obtenerCodigo(c), t = !k.titulo && m && autoReal(slug(m))?.codigos[c]?.titulo; return t ? { ...k, titulo: t, luz: false, revisar: { pasos: [] } } : k; };
+const itemCodigo = (c, m) => { const k = codigoDe(c, m); return `<a class="item" href="${urlCodigo(c, m)}"><b class="cod">${esc(c)}</b><div class="txt"><div class="tit">${k.titulo ? esc(k.titulo) : k.generico ? 'No está en la lista de códigos' : 'Código propio de la marca'}</div>${k.ingles ? '<div class="det">Descripción en inglés</div>' : ''}</div></a>`; };
 const listaPuntos = l => `<ul class="limpia">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 
 // ----- del código al auto: qué fusible, qué circuito y dónde medir -----
@@ -978,7 +980,9 @@ function dondeReal(c, m, r) {
   const quien = ref => { const i = ref.indexOf('.'), x = circ.componentes.find(y => y.id === ref.slice(0, i)), p = ref.slice(i + 1), n = x.pin?.[p] || (/^\d+$/.test(p) ? p : ''); return `${esc(x.nombre)}${n ? `, <b>pin ${n}</b>` : ''}`; };
   const visto = x => x.color || (a.sinColor && (x.pinDesde || x.pinHasta || x.nota)), xs = circ.conexiones.filter(x => visto(x) && [x.desde, x.hasta].some(z => z === q.ref)), otros = circ.conexiones.filter(x => visto(x) && !xs.includes(x) && [x.desde, x.hasta].some(z => z.startsWith(q.comp + '.')));
   const fila = x => !x.color ? `<li><span>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>` : `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${quien(x.desde)} → ${quien(x.hasta)}${x.nota ? '. ' + esc(x.nota) : ''}</span></li>`;
-  const paso = circ.diagnostico.find(p => p.ver === q.ref) || circ.diagnostico.find(p => p.ver?.startsWith(q.comp + '.')) || circ.diagnostico[0];
+  // la prueba que le toca: la que indica el código, la de ese pin, la de una pieza igual (otra rueda, otro solenoide) o la de esa pieza
+  const pin = q.ref.slice(q.comp.length + 1), igual = p => { const i = p.ver?.indexOf('.'); return i > 0 && p.ver.slice(i + 1) === pin && circ.componentes.find(x => x.id === p.ver.slice(0, i))?.tipo === k.tipo; };
+  const paso = circ.diagnostico[q.paso] || circ.diagnostico.find(p => p.ver === q.ref) || circ.diagnostico.find(igual) || circ.diagnostico.find(p => p.ver?.startsWith(q.comp + '.')) || circ.diagnostico[0];
   return `${selectorMotor(a, conMotor)}<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
       ${xs.length && k.tipo !== 'computador' ? `<h4>${q.falla ? 'Cable que acusa' : 'Cable que mirar'}</h4><ul class="cables-f">${xs.slice(0, 3).map(fila).join('')}</ul>` : ''}${otros.length && k.tipo !== 'computador' ? `<details><summary>Los otros cables de la pieza</summary><ul class="cables-f">${otros.map(fila).join('')}</ul></details>` : ''}
       ${paso?.medir ? `<h4>Mide primero</h4><p>${esc(paso.medir.punto)}. ${esc(paso.medir.condicion)}. Debe dar: <b>${esc(paso.esperado)}</b>.</p>` : ''}</section>
@@ -1013,7 +1017,7 @@ document.addEventListener('change', ev => { const s = ev.target.closest?.('[data
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-elegir-auto]'); if (b) codigoPendiente = b.dataset.elegirAuto; });
 
 function fichaCodigo(c, m, tabla) {
-  const k = obtenerCodigo(c);
+  const k = codigoDe(c, m);
   if (!k.titulo) return `<section class="tarjeta codigo"><p class="cod-grande">${esc(c)}</p>
     <h2 class="grande-2">${k.generico ? 'No está en la lista de códigos' : 'Código propio de la marca'}</h2>
     <p>${k.generico ? 'Revisa que esté bien escrito. Los códigos genéricos que no figuran aquí están reservados o son muy recientes.' : `Es del grupo <b>${esc(k.sistema)}</b>, pero cada fabricante le da su propio significado: el mismo código puede ser otra falla en otra marca. Búscalo en el manual de servicio de la marca o con un escáner que tenga ese fabricante.`}</p></section>`;

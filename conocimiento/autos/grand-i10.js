@@ -97,7 +97,7 @@ export const CIRCUITOS_AUTO = [
       ['Fusible y alimentación del relé.', V, 'Fusible ECU1 de 30 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Fusible quemado o sin positivo de batería en la caja.', 'f16.salida'],
       ['Mando del relé.', V, 'Pin 30 (azul con línea naranja)', DADO, 'Casi 0 V: el computador lo pone a masa', 'Si marca 12 V, el computador no da la orden: revisa primero el pin 18 y las masas. Si no hay voltaje y el relé no pega, la bobina o el cable está cortado.', 'ecu.30'],
       ['Salida del relé.', V, 'Pin 5 (verde con línea negra) y pin 6 (verde)', DADO, '12 V en los dos', 'Falta en los dos: relé. Falta en uno: su fusible, SENSOR1 o INYECTOR, de 10 A.', 'ecu.5']],
-    notas: ['El cable del pin 18 cambió de color: rojo con línea naranja en los autos 2019 y blanco en los 2015. En los años del medio puede venir cualquiera de los dos: guíate por el número del pin.'],
+    notas: ['El cable del pin 18 cambió de color: rojo con línea naranja en los autos 2019 y blanco en los 2013 a 2017. Guíate por el número del pin.'],
   }),
   circuito({
     id: 'g4la_inyectores', base: 'inyectores', nombre: 'Inyectores', desc: 'Los cuatro inyectores reciben 12 V por el mismo fusible, cada uno con un cable de distinto color. El computador pone a masa cada uno por su propio cable, y ahí abre.',
@@ -108,6 +108,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['Positivo de los inyectores.', V, 'Pin 1 de cada inyector (1: gris; 2: amarillo; 3: rosado; 4: naranjo)', SUELTO, '12 V', 'Falta en los cuatro: fusible INYECTOR de 10 A o relé de control del motor. Falta en uno: su cable cortado.', 'iny1.+'],
       ['Bobina del inyector.', R, 'Entre los pines 1 y 2 del inyector', CORTADO, 'El mismo valor en los cuatro', 'Si uno marca abierto o muy distinto de los demás, ese inyector está malo.', 'iny1.+'],
       ['Pulso del computador.', V, 'Pin 2 del inyector, con lámpara de LED o noid', 'Motor girando', 'Parpadea', 'Sin pulso en uno: mide continuidad de su cable hasta el computador (1: azul al pin 9; 2: blanco al pin 8; 3: café al pin 51; 4: verde al pin 74).', 'iny1.-'], MASA_ECU],
+    notas: ['En autos 2013 a 2017 el positivo es gris en los cuatro inyectores, y el cable del inyector 3 al pin 51 es verde, no café.'],
   }),
   circuito({
     id: 'g4la_encendido', base: 'encendido', nombre: 'Bobina de encendido', desc: 'Una sola bobina atiende a los cuatro cilindros: una mitad da chispa a los cilindros 1 y 4, y la otra a los cilindros 2 y 3. Por eso las fallas aparecen de a pares.',
@@ -129,6 +130,7 @@ export const CIRCUITOS_AUTO = [
       ['Cable del calefactor al computador.', R, 'Superior: pin 4 (blanco con línea negra) al pin 7. Inferior: pin 4 (azul) al pin 71', CORTADO, 'Continuidad', 'Cable cortado, muchas veces rozado con el escape.', 'ecu.7'],
       ['Señal del superior.', V, 'Pin 1 (azul) del E116-1', 'Motor caliente en marcha', 'Cambia rápido entre 0,1 y 0,9 V', 'Fija abajo: mezcla pobre o entrada de aire. Fija arriba: mezcla rica. Sin cambio alguno: sensor.', 'sup.señal'],
       ['Masa de los sensores.', CD, 'Pin 2 de cada sensor a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta el computador (superior: verde con línea negra al pin 86; inferior: café con línea negra al pin 84).', 'sup.masa señal']],
+    notas: ['En autos 2013 a 2017 el pin 84 viene vacío: los dos sensores comparten la masa y llegan juntos al pin 86 por el cable verde con línea negra.'],
   }),
   circuito({
     id: 'g4la_levas', base: 'sensor_5v', nombre: 'Sensores de levas', desc: 'Dos sensores de efecto Hall, uno por eje de levas. Reciben 12 V por el fusible SENSOR1 y su señal baja a 0 V cada vez que pasa un diente.',
@@ -201,7 +203,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['Las dos alimentaciones.', V, 'Pin 3 (rojo) y pin 2 (rosado con línea negra) del E144', SUELTO, 'Entre 3,2 y 3,4 V en los dos', 'Falta uno: cable al computador (rojo al pin 43, rosado con línea negra al pin 19).', 'ped.5V 1'],
       ['Las dos masas.', CD, 'Pin 5 (negro) y pin 6 (azul con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta los pines 41 y 65.', 'ped.masa 1'],
       ['Las dos señales.', V, 'Pin 4 (café) y pin 1 (amarillo)', 'Contacto dado, pisando despacio', 'Suelto: 0,2 a 0,7 V. A fondo: 1,2 a 2,4 V. Suben juntas, sin saltos', 'Salto en una: cambia el pedal. Señales buenas en el pedal y malas en el escáner: cables a los pines 67 y 69.', 'ped.señal 1']],
-    notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.', 'El cable del pin 19 es rosado con línea negra en los autos 2019 y rosado entero en los 2015.'],
+    notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.', 'El cable del pin 19 es rosado con línea negra en los autos 2019 y rosado entero en los 2013 a 2017.'],
   }),
   circuito({
     id: 'g4la_valvulas', base: 'inyectores', nombre: 'Válvulas VVT y de purga', desc: 'Las válvulas de aceite mueven los variadores de los dos ejes de levas, y la de purga lleva los vapores de bencina al motor. Las tres reciben 12 V por el fusible SENSOR1 y el computador las pone a masa.',
@@ -250,7 +252,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['Señal en el interruptor.', V, 'Pin 1 (café con línea naranja) del E136', 'Contacto dado, pisando y soltando', 'Cambia entre voltaje y casi 0 V', 'No cambia: interruptor desajustado o malo. Sin voltaje nunca: cable al pin 33.', 'emb.entrada'], ['Masa del interruptor.', CD, 'Pin 2 (negro con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Masa GE104.', 'emb.salida']],
   }),
   circuito({
-    id: 'g4la_velocidad', base: 'sensor_5v', nombre: 'Velocidad del vehículo', desc: 'En los autos sin ABS el computador lee directo el sensor de la rueda delantera derecha. Con ABS no usa este sensor: la velocidad llega desde el módulo ABS por el pin 39, cable café.',
+    id: 'g4la_velocidad', base: 'sensor_5v', nombre: 'Velocidad del vehículo', desc: 'En los autos sin ABS el computador lee directo el sensor de la rueda delantera derecha. Con ABS no usa este sensor: la velocidad llega desde el módulo ABS (E117, pin 25) por el pin 39, cable café.',
     comps: [BAT, F26, { id: 'rue', tipo: 'sensor_inductivo', nombre: 'Sensor rueda delantera derecha', conector: 'E134', pin: { señal: '1', masa: '2' } }, ECU, tierra('Masa GE102')],
     cx: [...NUCLEO, ['rue.señal', 'ecu.82', 'mando', 'W'], ['rue.masa', 'ecu.60', 'mando', 'Br']],
     vivo: { ...nucleo({ 82: 'alta', 60: 'gnd' }), senal: true, controles: [{ id: 'gira', txt: 'Rueda girando' }] }, donde: { rue: 'dd' },
@@ -302,9 +304,26 @@ pon('U0100 U0101 U0121', 'g4la_red_can', 'ecu', '57', 'a', 'Un módulo no respon
 
 pon('P0513 P0633', 'g4la_inmovilizador', 'imm', '4', '', 'El computador no reconoce la llave. Prueba con la otra llave y mide la alimentación del módulo del inmovilizador.');
 
+// Caja automática: todos los autos con esa caja, los dos motores.
+pon('P0705 P0706 P0707 P0708', 'g4la_selector', 'sel', 'C', '', 'El computador ve dos posiciones a la vez o ninguna. Mide las cuatro salidas del selector moviendo la palanca.');
+pon('P0710 P0713', 'g4la_caja', 'ntc', 'señal', 'a', 'El computador lee el aceite muy frío. ' + ab); pon('P0712', 'g4la_caja', 'ntc', 'señal', 'x', 'El computador lee el aceite muy caliente. ' + co); pon('P0711', 'g4la_caja', 'ntc', 'señal', '', 'La temperatura del aceite no cambia como debe. Revisa primero el nivel.');
+pon('P0715 P0717', 'g4la_selector', 'ent', 'señal', 'a', 'No llega la velocidad de entrada de la caja. ' + ab); pon('P0716', 'g4la_selector', 'ent', 'señal', '', 'La velocidad de entrada llega con errores. Revisa el conector y que no haya limadura en la punta del sensor.');
+pon('P0720 P0722', 'g4la_selector', 'sal', 'señal', 'a', 'No llega la velocidad de salida de la caja. ' + ab); pon('P0721', 'g4la_selector', 'sal', 'señal', '', 'La velocidad de salida llega con errores. Revisa el conector y que no haya limadura en la punta del sensor.');
+pon('P0740 P0743', 'g4la_caja', 'sd', '+', 'a', 'El solenoide D, del embrague del convertidor, no responde. ' + ab); pon('P0741 P0742', 'g4la_caja', 'sd', '+', '', 'El embrague del convertidor no engancha o no suelta. Revisa primero el aceite y después el solenoide D.');
+pon('P0745 P0748', 'g4la_caja', 'lin', '+', 'a', 'El solenoide de presión de línea no responde. ' + ab);
+pon('P0750 P0753 P0755 P0758 P0760 P0763 P0765 P0768', 'g4la_caja', 'tcm', '54', '', 'Falla un solenoide de cambio. La letra del código puede no ser la del esquema: mide las bobinas de los cuatro, A, B, C y D, y busca la que sea distinta.');
+pon('P0700 P0701 P0702', 'g4la_caja', 'tcm', '54', '', 'La caja guardó un código propio. Léelo con un escáner que entre a la caja automática y parte por ese.');
+pon('P0731 P0732 P0733 P0734 P0736', 'g4la_caja', 'tcm', '54', '', 'La caja patina en una marcha. Revisa nivel y estado del aceite, después los solenoides y al final los embragues.');
+// prueba con que se parte, por su lugar en el diagnóstico del circuito: 0, aceite y códigos; 3, bobinas
+for (const [paso, cods] of [[3, 'P0750 P0753 P0755 P0758 P0760 P0763 P0765 P0768'], [0, 'P0700 P0701 P0702 P0731 P0732 P0733 P0734 P0736']]) cods.split(' ').forEach(c => { CODIGOS[c].paso = paso; });
+// ABS: tres códigos por rueda (Hyundai): cable o sensor cortado, señal que salta, sin señal
+[['di', 'delantera izquierda', 1200], ['dd', 'delantera derecha', 1203], ['ti', 'trasera izquierda', 1206], ['td', 'trasera derecha', 1209]].forEach(([k, r, n]) => [['+', 'a', 'cable cortado o en corto', 'El módulo ABS no recibe corriente de ese sensor. ' + ab], ['señal', '', 'señal que salta', 'La señal se corta o salta. Revisa el conector y el cable donde se dobla, y después la pista del rodamiento.'], ['señal', '', 'sin señal', 'La señal no llega al rodar. Revisa que el sensor esté bien asentado y limpio, y que la pista del rodamiento no esté al revés.']].forEach(([p, f, t, txt], i) => {
+  const c = 'C' + (n + i); pon(c, 'g4la_abs', k, p, f, txt); CODIGOS[c].titulo = `Sensor de la rueda ${r}: ${t}`;
+}));
+
 export default {
   slug: 'hyundai-grand-i10', id: '1.2', etiqueta: '1.2, cuatro cilindros', niveles: NIVELES, tabla: 'hyundai-BA-cl', nombre: 'Grand i10 BA, motor 1.2 (G4LA)', motor: '1.2 (G4LA)', conector: 'E100-K',
-  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, otroColor: { 13: 'L', 18: 'W', 19: 'P' }, circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
+  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, otroColor: { 13: 'L', 18: 'W', 19: 'P', 51: 'G' }, sinUsoAntes: [15, 32, 36, 58, 84, 89], circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
   cualTengo: 'Si hay una sola bobina con cables hacia las bujías, es el 1.2. Si cada bujía tiene su propia bobina encima, es el 1.0.',
   // circuitos generales que quedan reemplazados por los de este auto
   reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA, ...REEMPLAZA_LUCES },

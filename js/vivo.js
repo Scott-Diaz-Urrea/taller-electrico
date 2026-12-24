@@ -241,7 +241,7 @@ export function crearVivo(cont, c, op = {}) {
       r.ls.forEach(t => txt(g, t, xr, y += 14, 'v-nom')); r.ub.forEach((t, i) => txt(g, t, xr, y += i ? 12 : 13.500, 'v-ub'));
     }
     if (k.pin && !k.caja) for (const [p, v] of Object.entries(k.pines)) if (k.pin[p]) txt(g, k.pin[p], 35, v.lado === 'arriba' ? 16 : H - 8, 'v-pin num');
-    if (culpa?.comp === k.id) { const w = k.caja ? 56 + (k.cols - 1) * MED.COL : 56, an = culpa.cod.length * 9 + 12, q = el('g', { class: 'v-sello', transform: `translate(${k.caja ? `${Math.max(an / 2, Math.min(200, w - an / 2 + 14))},${H - 8}` : r.bajo ? `${an / 2 + 40},${H / 2}` : `${an / 2 + 50},${H / 2 - 38}`})` }, g); g.classList.add('culpa'); s.prepend(el('rect', { x: k.caja ? -7 : -28, y: k.caja ? 1 : -H / 2 + 8, width: k.caja ? w + 14 : 56, height: H - (k.caja ? 2 : 16), rx: 10, class: 'v-halo' })); el('rect', { x: -an / 2, y: -11, width: an, height: 22, rx: 4 }, q); txt(q, culpa.cod, 0, 5, ''); }
+    if (culpa?.comp === k.id) { const w = k.caja ? 56 + (k.cols - 1) * MED.COL : 56, an = culpa.cod.length * 9 + 12, q = el('g', { class: 'v-sello', transform: `translate(${k.caja ? `${Math.max(an / 2, Math.min(200, w - an / 2 + 14, x0 + W - an / 2 - 3 - k.x))},${H - 8}` : r.bajo ? `${an / 2 + 40},${H / 2}` : `${Math.min(an / 2 + 50, x0 + W - an / 2 - 3 - k.x)},${H / 2 - 38}`})` }, g); g.classList.add('culpa'); s.prepend(el('rect', { x: k.caja ? -7 : -28, y: k.caja ? 1 : -H / 2 + 8, width: k.caja ? w + 14 : 56, height: H - (k.caja ? 2 : 16), rx: 10, class: 'v-halo' })); el('rect', { x: -an / 2, y: -11, width: an, height: 22, rx: 4 }, q); txt(q, culpa.cod, 0, 5, ''); }
     nodos[k.id] = { g, k };
     for (const [p, v] of Object.entries(k.pines)) puntos[k.id + '.' + p] = [k.x + (k.caja ? px(v.col ?? 0) : 28), v.lado === 'arriba' ? k.y : k.y + H];
   }
@@ -454,7 +454,7 @@ export function crearVivo(cont, c, op = {}) {
   sc.addEventListener('pointermove', ev => { if (!dedos.has(ev.pointerId)) return; dedos.set(ev.pointerId, ev); if (pz && dedos.size === 2) { const [a, b] = [...dedos.values()]; escalar(pz.e * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pz.d, (a.clientX + b.clientX) / 2 - sc.getBoundingClientRect().left); } });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) sc.addEventListener(t, ev => { dedos.delete(ev.pointerId); pz = null; });
   let ancho = 0;
-  const ro = new ResizeObserver(() => { if (sc.clientWidth !== ancho) { const primera = !ancho; ancho = sc.clientWidth; ajustar(); const p = primera && puntos[culpa?.ref || op.ver]; if (p) sc.scrollLeft = (p[0] - x0) * esc1 - sc.clientWidth / 2; } }); ro.observe(sc);
+  const ro = new ResizeObserver(() => { if (sc.clientWidth !== ancho) { const primera = !ancho; ancho = sc.clientWidth; ajustar(); const p = primera && puntos[culpa?.ref || op.ver]; if (p) sc.scrollLeft = (p[0] - x0) * esc1 - sc.clientWidth / 2; const q = primera && svg.querySelector('.v-sello')?.getBoundingClientRect(), z = q && sc.getBoundingClientRect(); if (q) sc.scrollLeft += Math.min(0, q.left - z.left - 8) || Math.max(0, q.right - z.right + 8); } }); ro.observe(sc);
 
   if (op.ver && puntos[op.ver]) st.punto = op.ver;
   if (op.modo) { if (op.modo === 'guia') st.falla = null; st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }

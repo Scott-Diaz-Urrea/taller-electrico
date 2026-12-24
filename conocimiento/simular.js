@@ -144,7 +144,7 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
           }
           if (q) {
             for (const [pin, f] of Object.entries(q.pines)) {
-              if (f === 'gnd') res(p(pin), m, 0.05); else if (f === 'alta') res(p(pin), m, 2e5); else if (f === 'carga') res(p(pin), m, 10000); else if (f === 'canA' || f === 'canB') { if (vivo) S.push([p(pin), m, f === 'canA' ? 2.75 : 2.25, 40]); }
+              if (f === 'gnd') res(p(pin), m, 0.05); else if (f === 'lee') res(p(pin), m, 120); else if (f === 'alta') res(p(pin), m, 2e5); else if (f === 'carga') res(p(pin), m, 10000); else if (f === 'canA' || f === 'canB') { if (vivo) S.push([p(pin), m, f === 'canA' ? 2.75 : 2.25, 40]); }
               else if (vivo) S.push([p(pin), m, f === 'tira12' ? 11.8 : f === '3V3' ? 3.3 : 5, f === '5V' || f === '3V3' ? 10 : 1000]);
             }
             break;

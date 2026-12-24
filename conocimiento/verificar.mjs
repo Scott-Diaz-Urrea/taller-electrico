@@ -94,6 +94,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
 const FUS = desempacar(JSON.parse(readFileSync(new URL('../datos/fusibles.json', import.meta.url), 'utf8'))), tablaAuto = a => FUS.find(t => t.id === a.tabla).cajas.flatMap(c => c.fusibles);
 for (const a of AUTOS) {
   const circuitoPorId = id => a.circuitos.find(c => c.id === id) || CIRCUITOS.find(c => c.id === id);
+  if (a.anio?.id === '2013' && a.circuitos.some(c => c.conexiones.some(x => x.cod && !x.resp))) err(`${a.slug} ${a.id}: un cable no dice con qué está respaldado`);
   if (a.anio && a.circuitos.some(c => !c.estado?.txt)) err(`${a.slug} ${a.id} ${a.anio.id}: un circuito no dice si está confirmado para esos años`);
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {

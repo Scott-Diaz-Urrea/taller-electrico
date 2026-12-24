@@ -80,14 +80,42 @@ const NUEVOS = [
 ];
 
 // ---------- lo que cambia en los circuitos que se conservan ----------
-const NO = 'No hay lámina de este circuito para 2013 a 2017: se muestra el de 2019. Confirma pin y color en el auto antes de cortar o empalmar.';
-const PARTE = {
-  posicion_sb: 'Confirmados la palanca y el relé. Los cables de cada luz son los de 2019: compruébalos.', iluminacion: 'Confirmadas la palanca y las luces de los botones. El fusible y la botonera de la puerta son los de 2019: compruébalos.',
-  aire: 'Confirmado el lado del computador. El mando del aire (M07) y el enchufe del compresor son los de 2019: compruébalos.', toma: 'Confirmadas las dos tomas. El relé y su mando son los de 2019: compruébalos.',
-  tablero: 'Confirmadas la alimentación, las masas y la red. El sensor de aceite y el de bencina son los de 2019: compruébalos.', red_can: 'Confirmados el computador, el tablero y los demás módulos. Los cables de la toma de diagnóstico son los de 2019: compruébalos.',
-  boton: 'Confirmados el botón, el freno y la partida. La alimentación del módulo es la de 2019: compruébala.', llave_int: 'Confirmadas las manillas de las puertas. Las antenas, el zumbador y la alimentación son los de 2019: compruébalos.',
-};
-const SIN_LAMINA = new Set(['limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon']);
+// Respaldo de cada cable para 2013 a 2017, por enchufe y pines. Lo que no está aquí ni en un circuito leído del manual queda por comprobar.
+const pines = t => new Set(t.split(';').flatMap(g => { const [e, p] = g.trim().split(':'); return p.trim().split(' ').map(n => e + ':' + n); }));
+// láminas del manual de taller 2013-2017: SD200, SD313-9 y 14, SD360-4, SD878-3, SD925-4, SD941-1 a 3 y SD945-3
+const DEL_MANUAL = pines('E100-K:13 14 37 57 75 79; M01-A:1 20 32 33 36 39 40; M02-L:1 5; M02-R:8 9; M05-A:8 17; M07:10 20; M22:2 3; M25:1 2; F35:1 2; M39:8 11; D03L:4 18; D10:1 2 3 4; D20:1 2 3 4; M09-A:17 25 26; M09-B:5 9; M09-C:10 11 21 22; M11:1 7; E103:1; E139:3 4; D06:10');
+// mismo pin y color en el i10 de 2014 y en el Grand i10 de 2019 (M42, F37 y F38 llevan otro número en 2014)
+const EN_LOS_DOS = pines('E107:5; E158:2; E128:1; R03:4; M02-W:14; M16:5 6; M17:2; M20:2; D03L:14 15; D06:7; D07:7 8; D17:7 8; D11:6; M19:4 6 14; M09-A:1 3 4 5 6 7 14 18 19; M09-B:11; M09-C:5 16 20; R15:1; M13:2 4; E161:1 2; D18:5 6; D38:1 2; D48:5 6; M42:1 2 3 4 6; F37:1 2; F38:1 2; F19:2');
+// lámina de 2014, en enchufes cuyos demás pines (o el otro extremo del cable) son iguales en el Grand i10
+const MISMO_ENCHUFE = pines('E107:1 2; E158:1 3; R03:3; M16:1 3 4; M17:1; M20:1 3 4; D03L:5 6 8 9 10 11 12 13 16 17; D11:1 3 4 8; D31:1 3 4 6 8; D41:1 3 4 6 8; D05:1 2; D15:1 2; D35:1 2; D45:1 2; D06:1 3 4 6 12; D07:1 2 3; D17:1 2 3');
+// cables que llegan a un relé de la caja, sin enchufe propio en el dibujo: color visto en esas mismas láminas
+const A_RELE = { calefaccion: { P: 'igual', 'B/O': 'igual' }, boton: { 'R/B': 'si' }, contacto_boton: { P: 'igual', L: 'igual', B: 'igual', Y: 'igual', G: 'igual' } };
+const RESPALDO = { si: 'Confirmado para 2013 a 2017.', igual: 'Respaldado: sale igual en las láminas de 2014 y en el Grand i10.', no: 'Por comprobar en 2013 a 2017: mira el color y mide antes de cortar.' };
+// extremo de un cable: [enchufe:pin, con qué se nombra]. Un tablero o módulo guarda el enchufe en la letra del pin (A39 = M01-A, pin 39)
+function extremo(c, r, pin) {
+  const k = c.componentes.find(x => x.id === r.slice(0, r.indexOf('.'))); if (!k?.conector) return null;
+  const p = pin || (!/^(conmutador|interruptor)/.test(k.tipo) ? r.slice(r.indexOf('.') + 1) : ''), m = /^([A-Z])(\d+)$/.exec(p);
+  return !/\d/.test(p) ? [k.conector + ':', k.conector + ' (falta el número de pin)'] : m ? [`${k.conector}-${m[1]}:${m[2]}`, `${k.conector}-${m[1]} pin ${m[2]}`] : [`${k.conector}:${p}`, `${k.conector} pin ${p}`];
+}
+const lados = (c, x) => [extremo(c, x.desde, x.pinDesde), extremo(c, x.hasta, x.pinHasta)].filter(Boolean);
+function conRespaldo(circuitos, tres) {
+  const leido = c => !SIN_LAMINA.has(corto(c.id)), ok = new Set(circuitos.filter(leido).flatMap(c => c.conexiones.filter(x => x.cod).flatMap(x => lados(c, x).map(l => l[0] + x.cod))));
+  return circuitos.map(c => {
+    const dudas = new Set(); let n = 0, igual = 0;
+    const conexiones = c.conexiones.map(x => {
+      if (!x.cod) return x; n++;
+      if (leido(c)) return { ...x, resp: 'si', respTxt: RESPALDO.si };
+      const l = lados(c, x).map(([p, txt]) => ({ txt, v: ok.has(p + x.cod) || DEL_MANUAL.has(p) ? 'si' : EN_LOS_DOS.has(p) || MISMO_ENCHUFE.has(p) ? 'igual' : 'no' })), suelto = A_RELE[corto(c.id)]?.[x.cod], resp = !l.length ? suelto || 'no' : l.some(y => y.v === 'no') ? 'no' : l.some(y => y.v === 'igual') ? 'igual' : 'si';
+      if (resp === 'no') (l.length ? l.filter(y => y.v === 'no') : [{ txt: `cable ${x.color}${x.franja ? ' y ' + x.franja : ''}` }]).forEach(y => dudas.add(y.txt)); else if (resp === 'igual') igual++;
+      return { ...x, resp, respTxt: RESPALDO[resp] };
+    });
+    const k = corto(c.id), fin = 'En el dibujo llevan la etiqueta punteada.';
+    const estado = leido(c) || (!dudas.size && !igual) ? { nivel: 'si', txt: `Confirmado con ${tres && DE_MOTOR.has(k) ? 'el esquema de Hyundai de 2015' : 'el manual de taller de 2013 a 2017'}.` } : !dudas.size ? { nivel: 'igual', txt: 'Pines y colores respaldados: salen igual en las láminas de 2014 y en el Grand i10.' } : { nivel: 'parte', txt: `Comprueba el color antes de cortar en: ${[...dudas].join(', ')}. ${fin}` };
+    return { ...c, conexiones, estado, respaldo: { n, no: conexiones.filter(x => x.resp === 'no').length, igual } };
+  });
+}
+// circuitos que no salen completos en el manual de 2013 a 2017: se mira cable por cable
+const SIN_LAMINA = new Set(['posicion_sb', 'iluminacion', 'aire', 'toma', 'tablero', 'red_can', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon']);
 // dependen del módulo de carrocería de 2019, que en estos años tiene otros pines
 const FUERA = new Set(['posicion', 'cierre', 'diurnas', 'alarma', 'sensores']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
@@ -111,6 +139,8 @@ const AJUSTES = {
   frenos: { color: { 'ssem.8': 'G/B', 'int2.entrada': 'O' }, txt: [['8 (gris)', '8 (verde con línea negra)']] },
   retroceso: { txt: [['pin 22 (gris con línea naranja)', 'pin 22 (verde)']] },
   calefaccion: { txt: [['avisa al computador (pin 89) y al mando del aire (M07, pin 15)', 'avisa al mando del aire (M07, pin 15)']] },
+  luneta: { mas: ['En el i10 de 2014 la palanca saca el limpialuneta por el pin 13 (blanco) y el lavador por el 12 (naranjo) del M02-W. La entrada, pin 14, es la misma de este auto: parte por esos pines y confirma con el tester.'] },
+  contacto_boton: { mas: ['Pines de la caja de relés en 2014, con estos mismos colores. M10-A: 7 entrada (rosado), 1 orden de accesorios, 10 orden de contacto 1, 4 orden de contacto 2, 3 masa, 6 salida de accesorios y 8 salida de contacto 1. M10-B: 2 entrada (azul) y 1 salida de contacto 2 (verde).'] },
   limpia: { txt: [[' y, por el fusible LIMPIAPARABRISAS DELANTERO, al pin 36 del computador', '']] },
   plegado: { txt: [['M04-C, pin 11 (rosado) para plegar y pin 10 (amarillo con línea negra) para abrir', 'M04-C, pin 5 (rosado) para plegar y pin 4 (amarillo con línea negra) para abrir']] },
   red_can: { txt: [['M04-B, pines 7 (naranjo) y 8 (verde)', 'M04-B, pines 5 (naranjo) y 6 (verde)']] },
@@ -136,14 +166,13 @@ function variante(c, tres) {
 // el pin 84 está vacío: la masa del sensor inferior va por el 86
 const quita84 = v => { const p = v.mod?.ecu?.pines; if (!p || !('84' in p)) return v; const { 84: _, ...resto } = p; return { ...v, mod: { ...v.mod, ecu: { ...v.mod.ecu, pines: resto } } }; };
 
-const estadoDe = (k, tres) => PARTE[k] ? { nivel: 'parte', txt: PARTE[k] } : SIN_LAMINA.has(k) ? { nivel: 'no', txt: NO } : { nivel: 'si', txt: `Confirmado con ${tres && DE_MOTOR.has(k) ? 'el esquema de Hyundai de 2015' : 'el manual de taller de 2013 a 2017'}.` };
 const VACIOS = ['15', '32', '36', '58', '84', '89'];
 export function de2013(base) {
   const tres = base.id === '1.0', pre = tres ? 'g3la_' : 'g4la_', nuevo = new Map(NUEVOS.map(c => [corto(c.id), c]));
-  const circuitos = base.circuitos.filter(c => !FUERA.has(corto(c.id))).map(c => {
-    const k = corto(c.id), n = nuevo.get(k), estado = estadoDe(k, tres);
-    return { ...(n ? { ...n, id: c.id } : variante(c, tres)), estado, fuente: estado.nivel === 'no' ? c.fuente : tres && DE_MOTOR.has(k) ? 'Esquema de Hyundai 2015, G 1.0 MPI' : estado.nivel === 'parte' ? `${MT}, y esquema de Hyundai 2019 donde se indica` : MT };
-  });
+  const circuitos = conRespaldo(base.circuitos.filter(c => !FUERA.has(corto(c.id))).map(c => {
+    const k = corto(c.id), n = nuevo.get(k);
+    return { ...(n ? { ...n, id: c.id } : variante(c, tres)), fuente: tres && DE_MOTOR.has(k) ? 'Esquema de Hyundai 2015, G 1.0 MPI' : SIN_LAMINA.has(k) ? `${MT}, láminas del i10 2014 y esquema de Hyundai 2019` : MT };
+  }), tres);
   const pines = Object.fromEntries(Object.entries(base.pines).filter(([n]) => !VACIOS.includes(n)).map(([n, p]) => [n, [...p]]));
   Object.assign(pines[18], ['W']); pines[13][0] = 'L'; pines[19][0] = 'P'; if (!tres) pines[51][0] = 'G';
   pines[86] = ['G/B', 'Masa de los sensores de oxígeno', 'E116-1 pin 2 y E116-2 pin 2', pre + 'sondas', 'sup'];

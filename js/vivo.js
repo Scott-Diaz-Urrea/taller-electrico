@@ -243,8 +243,8 @@ export function crearVivo(cont, c, op = {}) {
 
   // componentes
   // el color de cada cable, donde llega a la pieza. Si dos llegan al mismo pin, el segundo lo lleva donde sale.
-  const etiquetaColor = (cod, color, franja, x, y) => { const g = el('g', { class: 'v-tag', transform: `translate(${x},${y})` }, capaT), an = cod.length > 3 ? 42 : cod.length > 1 ? 37 : 28; el('rect', { x: -an / 2, y: -8, width: an, height: 16, rx: 3, class: 'fondo' }, g); el('rect', { x: -an / 2 + 1, y: -7, width: 9, height: 14, style: `fill:${HEX[color]}` }, g); if (franja) el('rect', { x: -an / 2 + 4, y: -7, width: 3, height: 14, style: `fill:${HEX[franja]}` }, g); txt(g, cod, 5, 4, ''); };
-  if (conColor) { const ya = new Set(); for (const h of hilos) { const w = h?.w, q = w?.datos; if (!q?.cod) continue; const f = w.pts[w.pts.length - 1], k = f.join(), i = w.pts[0], sube = w.pts.length > 1 && f[1] < w.pts[w.pts.length - 2][1]; const en = w.tierra ? [i[0], i[1] + 34] : ya.has(k) ? [i[0], i[1] + 11] : [f[0], f[1] + (sube ? 13 : -12)]; ya.add(k); etiquetaColor(q.cod, q.color, q.franja, ...en); } }
+  const etiquetaColor = (cod, color, franja, x, y, duda) => { const g = el('g', { class: 'v-tag' + (duda ? ' duda' : ''), transform: `translate(${x},${y})` }, capaT), an = cod.length > 3 ? 42 : cod.length > 1 ? 37 : 28; el('rect', { x: -an / 2, y: -8, width: an, height: 16, rx: 3, class: 'fondo' }, g); el('rect', { x: -an / 2 + 1, y: -7, width: 9, height: 14, style: `fill:${HEX[color]}` }, g); if (franja) el('rect', { x: -an / 2 + 4, y: -7, width: 3, height: 14, style: `fill:${HEX[franja]}` }, g); txt(g, cod, 5, 4, ''); };
+  if (conColor) { const ya = new Set(); for (const h of hilos) { const w = h?.w, q = w?.datos; if (!q?.cod) continue; const f = w.pts[w.pts.length - 1], k = f.join(), i = w.pts[0], sube = w.pts.length > 1 && f[1] < w.pts[w.pts.length - 2][1]; const en = w.tierra ? [i[0], i[1] + 34] : ya.has(k) ? [i[0], i[1] + 11] : [f[0], f[1] + (sube ? 13 : -12)]; ya.add(k); etiquetaColor(q.cod, q.color, q.franja, ...en, q.resp === 'no'); } }
   const nodos = { [bat]: { g: gb } }, puntos = { [bat + '.+']: [xBat, yBat - 31], [bat + '.-']: [xN, yBat + 30] };
   for (const k of comps) {
     const g = el('g', { class: `v-comp t-${k.tipo}${PULSO.has(k.id) ? ' pulsa' : ''}`, 'data-comp': k.id, transform: `translate(${k.x},${k.y})`, tabindex: 0, role: 'button', 'aria-label': k.nombre }, capaK);
@@ -372,7 +372,7 @@ export function crearVivo(cont, c, op = {}) {
   function cableDe(r) {
     const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) return '';
     const cortado = st.falla?.tipo === 'abierta' && c.conexiones[st.falla.cable], otro = cortado && xs.includes(cortado) ? (cortado.desde === r ? cortado.hasta : cortado.desde) : null;
-    return `${otro && !lee ? `<p class="v-caida">Al otro lado del corte, en ${esc(punta1(otro))}, marca <b>${num(sol.V[otro])} V</b>.</p>` : ''}<div class="v-cable">${xs.map(x => `<p>${muestra(x.color, x.franja)}<span><b>Cable ${esc(nombreColor(x.color, x.franja))}</b>${esc(punta1(x.desde))} → ${esc(punta1(x.hasta))}${x.nota ? '. ' + esc(x.nota) : ''}</span></p>`).join('')}</div>`;
+    return `${otro && !lee ? `<p class="v-caida">Al otro lado del corte, en ${esc(punta1(otro))}, marca <b>${num(sol.V[otro])} V</b>.</p>` : ''}<div class="v-cable">${xs.map(x => `<p>${muestra(x.color, x.franja)}<span><b>Cable ${esc(nombreColor(x.color, x.franja))}</b>${esc(punta1(x.desde))} → ${esc(punta1(x.hasta))}${x.nota ? '. ' + esc(x.nota) : ''}${x.respTxt ? `<small class="v-resp${x.resp === 'no' ? ' no' : ''}">${esc(x.respTxt)}</small>` : ''}</span></p>`).join('')}</div>`;
   }
   function panel() {
     if (st.modo === 'medir') {

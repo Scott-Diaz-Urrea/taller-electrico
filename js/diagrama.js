@@ -93,7 +93,7 @@ export function armar(circuitos, pinesDe, op = {}) {
         neg.refs.push({ ci, k });
         return;
       }
-      const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota, cod: x.cod } : null;
+      const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota, cod: x.cod, resp: x.resp } : null;
       cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos });
     });
   });

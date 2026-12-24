@@ -233,6 +233,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - te-v86: `A.trabaja(activo, malas)` prende luces, limpiaparabrisas, ventilador y bocina con el `activo` de `resolver`; la práctica parte por `sintoma(f)`; la punta negra del tester solo se dibuja en pruebas de voltaje (`irA(id, { tester: 'voltaje' })`). El enchufe de frente sale de `caraPieza`: donde no se conoce la forma, no aparece.
 - te-v87: la lupa (`.vj-lupa`) es una segunda escena dibujada en el mismo lienzo, con el enchufe de `formaPieza` y la punta en su pin. El diagrama de abajo y el 3D se siguen (`sigue(ref)` y `alTocar(ref)` de `vivo.js`); en práctica el diagrama no muestra la lectura.
 
+## Carrocería y diagramas del Grand i10 (te-v89)
+
+- `js/auto3d-dibujos.js`: focos, pilotos, parrilla, relojes, radio, radiador y rótulos, pintados en un lienzo y usados como textura. `malla()` da coordenadas de textura (u, v de 0 a 1). Un material con dibujo se declara con `dib()` o `luzde()` y, si tapa cables, su nombre va también en la lista de `pinta()` para que se transparente en «Por dentro».
+- `funde()` promedia la inclinación en los bordes de los paneles pintados que se tocan (menos de 13 mm). Un panel nuevo de `m.pintura` hecho con `malla()` entra solo; si queda un filo en la unión, los dos bordes no calzan.
+- `armarAuto(W, cilindros)`: 3 en el motor 1.0 y 4 en el 1.2.
+- Contacto de parada del limpiaparabrisas: pieza `interruptor` con `aMasa` (abierta, deja su salida a masa) unida al pin `P` del conmutador, que en apagado queda unido a la salida 1. Un control con `sigue: <otro control>` se pone en 1 al accionar el otro y vuelve solo a 0 un momento después de apagarlo.
+- `conocimiento/autos/grand-i10-fusibles.js`: lo que alimenta cada fusible, en lenguaje de taller. Se muestra `facil`; `circ` (texto del manual) no se toca porque los circuitos buscan por él.
+
 ## Fotos del auto (te-v88)
 
 - `#/fotos/<slug>[/e/<enchufe>|/z/<motor|tablero|frente>]`: `js/fotos-vista.js`. Todo se calcula en el equipo; las fotos no se envían.

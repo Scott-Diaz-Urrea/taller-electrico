@@ -43,7 +43,7 @@ const DEVUELVE = new Set(['sensor_5v', 'sensor_temperatura', 'sensor_rueda', 'se
 const LETRA = { fusible: 'F', interruptor: 'S', conmutador: 'S', empalme: 'X', rele: 'K', ampolleta: 'E', led: 'E', motor: 'M', motor_partida: 'M', alternador: 'G', bocina: 'H', modulo: 'A', solenoide: 'Y', diodo: 'V', computador: 'A', bobina: 'T', resistencia: 'R', terminador: 'R', motor_limpia: 'M', toma: 'X', sonda_o2: 'B', sensor_5v: 'B', sensor_temperatura: 'B', sensor_rueda: 'B', modulo_abs: 'A', nodo_can: 'A', obd: 'X', sensor_map: 'B', mariposa: 'M', pedal: 'B', sensor_hall: 'B', sensor_inductivo: 'B', sensor_picado: 'B', bobina_doble: 'T' };
 const CAJA = new Set(['rele', 'motor_partida', 'alternador', 'modulo', 'conmutador', 'computador', 'motor_limpia', 'sonda_o2', 'sensor_5v', 'modulo_abs', 'nodo_can', 'obd', 'sensor_map', 'mariposa', 'pedal', 'sensor_hall', 'sensor_inductivo', 'sensor_picado', 'bobina_doble']);
 const INTERNO = {
-  fusible: [['entrada', 'salida']], interruptor: [['entrada', 'salida']], conmutador: [['C', '1'], ['C', '2'], ['C', '3'], ['C', '4']], empalme: [['entradas', 'salidas']], diodo: [['ánodo', 'cátodo']],
+  fusible: [['entrada', 'salida']], interruptor: [['entrada', 'salida']], conmutador: [['C', '1'], ['C', '2'], ['C', '3'], ['C', '4'], ['P', '1']], empalme: [['entradas', 'salidas']], diodo: [['ánodo', 'cátodo']],
   ampolleta: [['+', '-']], led: [['+', '-']], motor: [['+', '-']], bocina: [['+', '-']], solenoide: [['+', '-']],
   rele: [['30', '87'], ['86', '85']],
   motor_partida: [['30', 'masa'], ['50', 'masa']],

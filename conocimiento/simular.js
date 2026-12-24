@@ -106,8 +106,8 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
       const p = n => k.id + '.' + n, mal = rota(k.id); pieza = k.id;
       switch (k.tipo) {
         case 'fusible': if (!mal && !quemados.has(k.id)) res(p('entrada'), p('salida'), 0.004); break;
-        case 'interruptor': if (!mal && cerrado(k.id)) res(p('entrada'), p('salida'), 0.01); break;
-        case 'conmutador': { const s = cerrado(k.id); if (!mal && s) res(p('C'), p(String(s)), 0.01); break; }
+        case 'interruptor': if (!mal && cerrado(k.id)) res(p('entrada'), p('salida'), 0.01); else if (!mal && k.aMasa) res(p('salida'), bat + '.-', 0.02); break; // aMasa: abierto, deja la salida a masa
+        case 'conmutador': { const s = cerrado(k.id); if (!mal) s ? res(p('C'), p(String(s)), 0.01) : res(p('P'), p('1'), 0.01); break; } // P: en apagado queda unido a la salida 1 (vuelta del limpiaparabrisas a su lugar)
         case 'rele':
           if (mal !== 'bobina') res(p('86'), p('85'), 85);
           if (mal !== 'contacto') { if (reles[k.id]) res(p('30'), p('87'), 0.006); else res(p('30'), p('87a'), 0.006); }
@@ -309,6 +309,7 @@ export function recorrido(c, estado = estadoInicial(c)) {
       const k = comp[e.pieza], p = e.y.slice(k.id.length + 1);
       const t = k.tipo === 'fusible' ? `Pasa por ${el(k.id)}${fus(k)}. Si está bueno, marca lo mismo en los dos lados.`
         : k.tipo === 'interruptor' ? `${nombre(k.id)}: está ${/^(palanca|chapa)/i.test(nombre(k.id)) ? 'cerrada' : 'cerrado'} y deja pasar la corriente.`
+        : k.tipo === 'conmutador' && (p === 'P' || e.x.endsWith('.P')) ? `${nombre(k.id)}: en apagado une el cable de retorno con el del motor, hasta que las plumillas llegan a su lugar.`
         : k.tipo === 'conmutador' ? `${nombre(k.id)}: une ${p === 'C' ? `la salida ${e.x.slice(k.id.length + 1)} con C` : `C con la salida ${p}`}.`
         : k.tipo === 'rele' ? `${nombre(k.id)}: el contacto está cerrado. Entra por el ${e.x.slice(k.id.length + 1)} y sale por el ${p}.`
         : k.tipo === 'resistencia' ? `${nombre(k.id)}: parte del voltaje se queda aquí, por eso gira más lento.`

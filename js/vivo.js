@@ -26,7 +26,7 @@ const corto = (k, p) => k.volt && p.startsWith('5V') ? k.volt : k.pin && p === '
 // "Relé del ventilador: borne 87"
 function nombrePunto(c, ref) {
   const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), p = ref.slice(i + 1);
-  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^[A-C]?\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
+  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p === 'P' ? 'cable de retorno' : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^[A-C]?\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
   return `${k.nombre}: ${pin}`;
 }
 function renglones(s, max, tope = 3) {
@@ -148,9 +148,9 @@ function caja(g, k, cid, dentro) {
     const y0 = k.pines.C?.lado === 'abajo' ? H - 8 : 8, y1 = H - y0, s = y0 < y1 ? 1 : -1, xc = px(k.pines.C?.col ?? 0);
     pata(g, k, 'C', xc, y0, xc, y0 + 20 * s); el('circle', { cx: xc, cy: y0 + 22 * s, r: 3.200, class: 'lleno' }, g);
     const fin = {};
-    for (const p of ['1', '2', '3', '4']) if (k.pines[p]) { const x = px(k.pines[p].col ?? 0), y = k.pines[p].lado === 'arriba' ? 8 : H - 8, t = y === 8 ? 1 : -1; pata(g, k, p, x, y, x, y + 20 * t); el('circle', { cx: x, cy: y + 22 * t, r: 3.200, class: 'lleno' }, g); fin[p] = [x, y + 22 * t]; }
+    for (const p of ['1', '2', '3', '4', 'P']) if (k.pines[p]) { const x = px(k.pines[p].col ?? 0), y = k.pines[p].lado === 'arriba' ? 8 : H - 8, t = y === 8 ? 1 : -1; pata(g, k, p, x, y, x, y + 20 * t); el('circle', { cx: x, cy: y + 22 * t, r: 3.200, class: 'lleno' }, g); fin[p] = [x, y + 22 * t]; }
     const pal = L(g, xc, y0 + 22 * s, xc, y1 - 22 * s, 'v-selector');
-    k.selector = v => { const [x, y] = fin[v] || [(xc + w) / 2 + 8, H / 2]; pal.setAttribute('x2', x); pal.setAttribute('y2', y); };
+    k.selector = v => { const r = !v && fin.P, [x, y] = r || fin[v] || [(xc + w) / 2 + 8, H / 2]; pal.setAttribute('x2', x); pal.setAttribute('y2', y); const [a, b] = r ? fin['1'] : [xc, y0 + 22 * s]; pal.setAttribute('x1', a); pal.setAttribute('y1', b); };
   } else if (mod) {
     if (dentro) return w; // en su lugar va el nombre
     const cx = w / 2; el('path', { d: k.tipo === 'obd' ? `M${cx - 20},${H / 2 - 9} h40 l-4,18 h-32 z` : `M${cx - 10},${H / 2 - 10} h20 v20 h-20 z M${cx - 5},${H / 2 - 10} v-4 M${cx + 5},${H / 2 - 10} v-4 M${cx - 5},${H / 2 + 10} v4 M${cx + 5},${H / 2 + 10} v4`, class: 'v-chip' }, g);
@@ -440,13 +440,14 @@ export function crearVivo(cont, c, op = {}) {
   const ajustar = () => { if (!sc.clientWidth) return; const f = (sc.clientWidth - 2) / W, total = cont.classList.contains('total'); esc1 = 1; escalar(total ? Math.max(.62, Math.min(f, (sc.clientHeight - 8) / A, 1.7)) : angosto && f >= .63 ? Math.min(f, 1.15) : Math.max(.74, Math.min(f, 1.15))); };
   function centrar(ref) { const p = puntos[ref]; if (!p) return; sc.scrollTo({ left: (p[0] - x0) * esc1 - sc.clientWidth / 2, top: (p[1] - y0) * esc1 - sc.clientHeight / 2, behavior: 'smooth' }); }
   // cambia entre el camino de la falla y el circuito completo, en un contenedor nuevo y con los mandos como estaban
-  let otro = null;
+  let otro = null, vuelve = 0;
   const redibujar = (completo, modo) => { ro.disconnect(); const n = cont.cloneNode(false); cont.replaceWith(n); otro = crearVivo(n, c, { ...op, completo, modo, estado: st.e, falla: st.falla }); return otro; };
   cont.addEventListener('click', ev => {
     const q = s => ev.target.closest(s); let b;
     if (q('[data-solo]')) { const n = redibujar(!!solo); n.foco(); return; }
     if (solo && (b = q('[data-modo]')) && b.dataset.modo !== 'medir') { redibujar(true, b.dataset.modo).encuadrar(); return; } // recorrido, guía y fallas usan todo el circuito
-    if ((b = q('[data-ctl]'))) { const k = cfg.controles.find(x => x.id === b.dataset.ctl); st.e = { ...st.e, [k.id]: k.pos ? k.pos.find(([v]) => String(v) === b.dataset.v)[0] : st.e[k.id] ? 0 : 1 }; if (st.guia) st.guia.sig = undefined; resolverYPintar(); }
+    if ((b = q('[data-ctl]'))) { const k = cfg.controles.find(x => x.id === b.dataset.ctl); st.e = { ...st.e, [k.id]: k.pos ? k.pos.find(([v]) => String(v) === b.dataset.v)[0] : st.e[k.id] ? 0 : 1 }; if (st.guia) st.guia.sig = undefined; const r = cfg.controles.find(x => x.sigue === k.id); // un contacto que se mueve con el motor: al apagar sigue un momento y vuelve solo
+      if (r) { clearTimeout(vuelve); if (st.e[k.id]) st.e[r.id] = 1; else if (st.e[r.id]) vuelve = setTimeout(() => { if (!cont.isConnected) return; st.e = { ...st.e, [r.id]: 0 }; resolverYPintar(); }, 2600); } resolverYPintar(); }
     else if ((b = q('[data-modo]'))) { st.modo = b.dataset.modo; st.poneNegra = false; if (st.modo === 'ruta') { st.paso = 0; st.punto = null; } if (st.modo !== 'fallas' && st.falla) st.falla = null; resolverYPintar(); if (st.modo === 'ruta') { encuadrar(); if (ruta[0]) centrar(ruta[0].ref); } }
     else if ((b = q('[data-paso]'))) { st.paso = +b.dataset.paso > 0 && st.paso >= ruta.length - 1 ? 0 : st.paso + +b.dataset.paso; resolverYPintar(); encuadrar(); if (ruta[st.paso]) centrar(ruta[st.paso].ref); cuerpo.querySelector(`[data-paso="${b.dataset.paso}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
     else if ((b = q('[data-util]'))) { st.util = b.dataset.util; st.poneNegra = false; resolverYPintar(); cuerpo.querySelector('.v-util .si')?.focus({ preventScroll: true }); }

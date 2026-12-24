@@ -19,6 +19,7 @@ import { carpeta, iniciarCarpeta, elegirCarpeta, permitirCarpeta, completarDiagr
 import { CIRCUITOS } from '../conocimiento/circuitos.js';
 import { esquemasDe, seArma } from '../conocimiento/circuitos-armados.js';
 import { desempacar } from '../conocimiento/empaque.js';
+import { enFacil } from '../conocimiento/autos/grand-i10-fusibles.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { crearVivo } from './vivo.js';
 import { MODELOS_3D } from '../conocimiento/autos-3d.js';
@@ -221,7 +222,7 @@ async function cargarTablas() {
   try {
     const r = await fetch('datos/fusibles.json');
     if (!r.ok) throw new Error(r.status);
-    TABLAS = desempacar(await r.json());
+    TABLAS = enFacil(desempacar(await r.json()));
   } catch { TABLAS = []; tablasError = true; }
   return TABLAS;
 }
@@ -874,7 +875,7 @@ function pintarCajas(t) {
     if (estadoTabla.amp !== null && f.amp !== estadoTabla.amp && f.ampAlt !== estadoTabla.amp) return false;
     if (!q) return true;
     if (qAmp) return f.amp === Number(qAmp[1].replace(',', '.'));
-    const texto = norm([f.pos, f.rotulo, f.circ, f.variante, f.nota, f.tipo].join(' '));
+    const texto = norm([f.pos, f.rotulo, f.facil, f.circ, f.variante, f.nota, f.tipo].join(' '));
     return terminos.some(x => texto.includes(x));
   };
   let total = 0;
@@ -903,7 +904,7 @@ function filaFusible(f, q) {
     : `<div class="amp sin">${f.ampTxt ? esc(f.ampTxt) : '—'}</div>`;
   const extra = [f.ampAlt !== undefined ? `O ${numCL(f.ampAlt)} A` : '', f.tipo ? esc(f.tipo) : '', f.variante ? resaltar(f.variante, q) : '', f.nota ? resaltar(f.nota, q) : ''].filter(Boolean).join(' · ');
   return `<div class="fus">${amp}<div class="pos">${resaltar(f.pos, q)}${f.rotulo ? ` <span class="rot">${resaltar(f.rotulo, q)}</span>` : ''}</div>
-    <div class="circ">${f.circ ? resaltar(f.circ, q) : '<span class="vacio">Sin uso o sin descripción en el manual</span>'}</div>
+    <div class="circ">${f.circ ? resaltar(f.facil || f.circ, q) : '<span class="vacio">Sin uso o sin descripción en el manual</span>'}</div>
     ${extra ? `<div class="nota">${extra}</div>` : ''}</div>`;
 }
 

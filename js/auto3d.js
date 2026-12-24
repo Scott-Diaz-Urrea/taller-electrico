@@ -3,6 +3,7 @@
 import * as T from '../vendor/three/three.js';
 import { BASE } from '../conocimiento/molde-3d.js';
 import { hexColor } from './colores.js';
+import * as D from './auto3d-dibujos.js';
 
 const V3 = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, corta = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 // curva suave que pasa por los puntos de una tabla [[x, y], …]
@@ -13,6 +14,7 @@ function curva(t) {
 const EJE = 1.2125, ARCO = .335;
 const linea = curva([[-1.72, .97], [-1.2, 1], [-.2, .965], [.7, .935], [1.02, .93], [1.4, .895], [1.7, .815]]); // borde superior del costado
 const ancho = curva([[-1.78, .66], [-1.6, .765], [-1.2, .815], [-.3, .825], [.6, .825], [1.2, .825], [1.5, .79], [1.7, .715], [1.82, .62]]);
+const esq = u => { u = Math.abs(u); return .55 * u ** 2.4 + .45 * u ** 8; }, reparte = v => { const s = v * 2 - 1; return .5 * s + .5 * Math.sin(s * Math.PI / 2); }; // esquina redonda del frente y de la cola, con más puntos en la vuelta
 const panza = curva([[0, .945], [.25, .995], [.55, 1], [.74, .992], [.86, .965], [1, .93]]);
 const riel = curva([[-1.42, 1.365], [-1.1, 1.42], [-.6, 1.455], [-.1, 1.455], [.34, 1.395]]), anchoTecho = curva([[-1.42, .55], [-.6, .6], [-.1, .6], [.34, .575]]);
 const abajo = x => { let y = .21; for (const e of [EJE, -EJE]) { const d = Math.abs(x - e); if (d < ARCO) y = Math.max(y, .30 + Math.sqrt(ARCO * ARCO - d * d)); } return y; };
@@ -21,29 +23,39 @@ const vidrioAd = t => lerp(1.0, .34, t ** .95), vidrioAt = t => lerp(-1.56, -1.3
 const lateral = (x, t) => [x, lerp(linea(x), riel(corta(x, -1.42, .34)), t), lerp(.93 * ancho(x), anchoTecho(corta(x, -1.42, .34)), t + .16 * t * (1 - t))];
 
 function malla(f, nu, nv, mat) { // superficie de f(u, v), con u y v de 0 a 1
-  const p = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.push(...f(i / nu, j / nv));
+  const p = [], ix = [], uv = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...f(i / nu, j / nv)); uv.push(i / nu, j / nv); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; ix.push(a, c, b, b, c, d); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return new T.Mesh(g, mat);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); const o = new T.Mesh(g, mat); o.userData.lado = [nu, nv]; return o;
 }
-
-function armarAuto(W) { // W: estira el molde a las medidas del auto; nada si son las del molde
+// Donde se juntan dos paneles de la carrocería el brillo sigue de largo: se promedia la inclinación de los bordes vecinos.
+function funde(ms) {
+  const R = .07, B = [], K = new Map(), c = v => Math.floor(v / R), une = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  for (const o of ms) { const [nu, nv] = o.userData.lado, a = o.geometry.attributes.position, n = o.geometry.attributes.normal, q = (i, j) => { const k = j * (nu + 1) + i; return { o, k, p: [a.getX(k), a.getY(k), a.getZ(k)], n: [n.getX(k), n.getY(k), n.getZ(k)] }; };
+    for (const l of [Array.from({ length: nu + 1 }, (_, i) => q(i, 0)), Array.from({ length: nu + 1 }, (_, i) => q(i, nv)), Array.from({ length: nv + 1 }, (_, j) => q(0, j)), Array.from({ length: nv + 1 }, (_, j) => q(nu, j))]) l.forEach((x, i) => { B.push(x); if (!i) return; const h = l[i - 1], k = une(h.p, x.p, .5).map(c).join(); K.has(k) || K.set(k, []); K.get(k).push([h, x]); }); }
+  for (const q of B) { const cerca = new Map(), [x, y, z] = q.p.map(c); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const [a, b] of K.get(`${x + i},${y + j},${z + k}`) || []) if (a.o !== q.o) { const w = b.p.map((v, i) => v - a.p[i]), h = corta(w.reduce((s, v, i) => s + v * (q.p[i] - a.p[i]), 0) / (w.reduce((s, v) => s + v * v, 0) || 1)), d = dist(q.p, une(a.p, b.p, h)); if (d < .013 && d < (cerca.get(a.o)?.d ?? 9)) cerca.set(a.o, { d, n: une(a.n, b.n, h) }); }
+    const m = [...q.n]; for (const { n } of cerca.values()) { const e = q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2]; if (Math.abs(e) > .7) for (let i = 0; i < 3; i++) m[i] += n[i] * Math.sign(e); } const h = Math.hypot(...m) || 1; q.m = m.map(v => v / h); }
+  for (const q of B) q.o.geometry.attributes.normal.setXYZ(q.k, ...q.m);
+}
+function armarAuto(W, cil4 = 4) { // W: estira el molde a las medidas del auto; nada si son las del molde. cil4: cilindros del motor
+  const dib = (map, me, ro, mas) => M('#ffffff', me, ro, { map, transparent: true, ...mas }), luzde = map => dib(map, 0, .35, { emissive: '#ffffff', emissiveMap: map, emissiveIntensity: .45 }); // superficies con dibujo
   const M = (color, metalness = 0, roughness = .6, mas = {}) => new T.MeshStandardMaterial({ color, metalness, roughness, side: T.DoubleSide, ...mas });
-  const m = { pintura: M('#c9ced3', .55, .32, { transparent: true }), negro: M('#141416', .1, .6, { transparent: true }), vidrio: M('#20282e', .2, .08, { transparent: true, opacity: .42, depthWrite: false }), dentro: M('#1b1c1f', 0, .9, { transparent: true }), goma: M('#101011', 0, .92), llanta: M('#aab0b6', .8, .32), cromo: M('#dfe3e6', .9, .2, { transparent: true }), faro: M('#cfdbe3', .2, .06, { transparent: true, opacity: .38, depthWrite: false }), rojo: M('#a3121a', .1, .22, { transparent: true, opacity: .92, emissive: '#5a0006', emissiveIntensity: .6 }), ambar: M('#d9822b', .1, .3, { transparent: true }),
-    rejilla: M('#4b4e52', .5, .4, { transparent: true }), azul: M('#2f6fb3', 0, .5), luzdial: M('#e9ecee', 0, .5, { emissive: '#c9d4da', emissiveIntensity: .5 }), metal: M('#8d9296', .7, .42), hierro: M('#5c6064', .6, .5), plastico: M('#26282b', .05, .7), bateria: M('#1a1a1b', 0, .5), tela: M('#3a3d42', 0, .95), panel: M('#2b2d31', 0, .8, { transparent: true }), tablero: M('#4a4d53', 0, .8, { transparent: true }), frontal: M('#2c2f34', .1, .5, { transparent: true }), tapa: M('#33363a', .1, .6), blanco: M('#d9dbd8', 0, .6), cobre: M('#a08050', .7, .4) };
+  const m = { pintura: M('#c9ced3', .55, .32, { transparent: true }), negro: M('#141416', .1, .6, { transparent: true }), vidrio: M('#20282e', .2, .08, { transparent: true, opacity: .42, depthWrite: false }), dentro: M('#1b1c1f', 0, .9, { transparent: true }), goma: M('#101011', 0, .92), llanta: M('#aab0b6', .8, .32), cromo: M('#dfe3e6', .9, .2, { transparent: true }), faro: M('#cfdbe3', .2, .06, { transparent: true, opacity: .16, depthWrite: false }), rojo: M('#a3121a', .1, .22, { transparent: true, opacity: .92, emissive: '#5a0006', emissiveIntensity: .6 }), ambar: M('#d9822b', .1, .3, { transparent: true }),
+    rejilla: M('#4b4e52', .5, .4, { transparent: true }), azul: M('#2f6fb3', 0, .5), luzdial: M('#e9ecee', 0, .5, { emissive: '#c9d4da', emissiveIntensity: .5 }), metal: M('#8d9296', .7, .42), hierro: M('#5c6064', .6, .5), plastico: M('#26282b', .05, .7), bateria: M('#1a1a1b', 0, .5), tela: M('#3a3d42', 0, .95), panel: M('#2b2d31', 0, .8, { transparent: true }), tablero: M('#4a4d53', 0, .8, { transparent: true }), frontal: M('#2c2f34', .1, .5, { transparent: true }), tapa: M('#33363a', .1, .6), pie: M('#141416', .1, .6, { transparent: true }), forro: M('#8d8f92', 0, .95, { transparent: true }), foco: dib(D.foco(), .3, .16), piloto: dib(D.piloto(), .1, .16, { emissive: '#4a0006', emissiveIntensity: .5 }), panal: dib(D.panal(), .3, .45), patente: dib(D.letrero(512, 144, '#eceeec', '#1b1c1e', ['GRAND i10', 92, .54]), 0, .5), cuadro: luzde(D.cuadro()), radio: luzde(D.radio()), aletas: dib(D.panelRadiador(), .4, .5), placa: dib(D.letrero(512, 300, '#f0f1ee', '#17181a', ['12 V', 150, .36], ['BATERÍA', 62, .78]), 0, .5), rotulo: dib(D.letrero(512, 96, '#33363a', '#c9ced3', ['KAPPA', 74, .55]), .1, .5), blanco: M('#d9dbd8', 0, .6), cobre: M('#a08050', .7, .4) };
   const auto = new T.Group(), capo = new T.Group(), puerta = new T.Group(), porton = new T.Group();
   capo.position.set(1.02, .95, 0); puerta.position.set(.80, 0, -.80); porton.position.set(-1.42, 1.42, 0);
   const pon = (g, ...ms) => { for (const o of ms) { o.position.sub(g.position); g.add(o); } }; auto.add(capo, puerta, porton);
 
   // costados: guardabarros, puertas y parte trasera, con 6 mm de separación
-  const pano = (s, x0, x1, y0, mat, n = 26) => malla((u, v) => { const x = lerp(x0, x1, u), a = Math.max(abajo(x), y0), y = lerp(a, linea(x), v); return [x, y, s * costado(x, y)]; }, n, 26, mat);
+  const cortes = (x0, x1, n) => { const l = []; for (let i = 0; i <= n; i++) { const x = lerp(x0, x1, i / n); if (!i || i === n || [EJE, -EJE].every(e => Math.abs(x - e) > ARCO + .004)) l.push(x); } for (const e of [EJE, -EJE]) { for (let i = 0; i <= 28; i++) l.push(e - Math.cos(i / 28 * Math.PI) * ARCO); l.push(e - ARCO - .0005, e + ARCO + .0005); } return l.filter(x => x >= x0 && x <= x1).sort((a, b) => a - b); }; // más puntos en el arco de la rueda
+  const pano = (s, x0, x1, y0, mat, n = 26, xs = cortes(x0, x1, n)) => malla((u, v) => { const x = xs[Math.round(u * (xs.length - 1))], a = Math.max(abajo(x), y0), y = lerp(a, linea(x), v); return [x, y, s * costado(x, y)]; }, xs.length - 1, 26, mat);
   const ventana = (s, a, b, t0, t1, mat, k = 1) => malla((u, v) => { const t = lerp(t0, t1, v), x = lerp(a(t), b(t), u), q = lateral(x, t); return [q[0], q[1], s * q[2] * k]; }, 18, 10, mat);
-  const B = -.20, C = t => lerp(-1.03, -.96, t);
+  const B = -.20, C = t => lerp(-1.045, -.92, t);
   for (const s of [-1, 1]) {
     auto.add(pano(s, .803, 1.70, 0, m.pintura, 40), pano(s, -1.60, -1.043, 0, m.pintura, 34), pano(s, -1.037, B - .003, .27, m.pintura));
     auto.add(malla((u, v) => { const x = lerp(-.86, .86, u), y = lerp(.19, .264, v); return [x, y, s * (costado(x, y) - .012)]; }, 20, 2, m.negro));
     const pd = [pano(s, B + .003, .797, .27, m.pintura), ventana(s, t => Math.min(.80, vidrioAd(t) - .055), () => B + .035, .03, .93, m.vidrio), ventana(s, t => vidrioAd(t) - .02, t => vidrioAd(t) - .06, 0, 1, m.negro, 1.004), ventana(s, t => Math.min(.80, vidrioAd(t) - .03), () => B, .92, 1, m.pintura, 1.003), ventana(s, () => .80, () => B, -.012, .035, m.negro, 1.004), ventana(s, () => B + .045, () => B - .045, 0, .97, m.negro, 1.004)];
     pd.push(malla((u, v) => { const x = lerp(B + .02, .78, u), y = lerp(.29, linea(x) - .01, v); return [x, y, s * (costado(x, y) - .075 - .03 * Math.exp(-(((v - .72) / .1) ** 2)))]; }, 20, 12, m.panel)); // tapiz de la puerta
-    const moldura = (a, b) => malla((u, v) => { const x = lerp(a, b, u), y = lerp(.405, .455, v), e = Math.min(1, 14 * Math.min(u, 1 - u)); return [x, y, s * (costado(x, y) + .013 * e * Math.sin(Math.PI * lerp(.08, .92, v)))]; }, 24, 6, m.negro);
+    const moldura = (a, b) => malla((u, v) => { const x = lerp(a, b, u), y = .425 + .02 * (v * 2 - 1) * Math.min(1, .25 + 9 * Math.min(u, 1 - u)), e = Math.min(1, 14 * Math.min(u, 1 - u)); return [x, y, s * (costado(x, y) + .013 * e * Math.sin(Math.PI * lerp(.08, .92, v)))]; }, 24, 6, m.negro);
     pd.push(moldura(B + .02, .775)); auto.add(moldura(-.86, B - .02));
     if (s < 0) pon(puerta, ...pd); else auto.add(...pd);
     auto.add(ventana(s, () => B - .055, C, .03, .93, m.vidrio), ventana(s, () => B, C, .92, 1, m.pintura, 1.003), ventana(s, () => B - .03, C, -.012, .035, m.negro, 1.004), ventana(s, t => C(t) + .02, t => C(t) - .05, 0, .97, m.negro, 1.004), ventana(s, t => C(t) - .05, vidrioAt, 0, 1, m.pintura));
@@ -51,51 +63,62 @@ function armarAuto(W) { // W: estira el molde a las medidas del auto; nada si so
     // manillas y espejos
     for (const [x, g] of [[-.10, s < 0 ? puerta : auto], [-.93, auto]]) { const h = new T.Mesh(new T.RoundedBoxGeometry(.17, .026, .03, 3, .012), m.pintura); h.position.set(x, .83, s * (costado(x, .83) + .012)); g === auto ? auto.add(h) : pon(g, h); }
     const es = new T.Mesh(new T.RoundedBoxGeometry(.10, .125, .19, 5, .045), m.pintura); es.position.set(.72, 1.01, s * .925); es.rotation.y = s * .16; const br = new T.Mesh(new T.RoundedBoxGeometry(.06, .03, .1, 2, .01), m.negro); br.position.set(.73, .965, s * .82); s < 0 ? pon(puerta, es, br) : auto.add(es, br);
-    // borde de la rueda
-    for (const e of [EJE, -EJE]) auto.add(malla((u, v) => { const a = lerp(-.12, Math.PI + .12, u), x = e + Math.cos(a) * ARCO, y = .30 + Math.sin(a) * ARCO; return [x, y, s * lerp(costado(x, y), .56, v)]; }, 26, 3, m.dentro));
+    // tapiz de la puerta trasera, forro del pilar y del maletero
+    auto.add(malla((u, v) => { const x = lerp(-.89, .0, u), y = lerp(.29, linea(x) - .002, v); return [x, y, s * (costado(x, y) - (.06 + (x < B ? .025 * Math.exp(-(((v - .72) / .1) ** 2)) : 0)) * Math.min(1, (1 - v) * 9 + .12))]; }, 22, 18, m.panel), malla((u, v) => { const x = lerp(-1.585, -.5, u), y = lerp(.38, linea(x) - .002, v); return [x, y, s * (costado(x, y) - .05 * Math.min(1, (1 - v) * 9 + .12))]; }, 20, 18, m.panel), ventana(s, t => C(t) - .04, t => vidrioAt(t) + .015, 0, .98, m.forro, .945));
+    // borde de la rueda, cerrado por dentro
+    for (const e of [EJE, -EJE]) auto.add(malla((u, v) => { const a = lerp(-.12, Math.PI + .12, u); return [e + Math.cos(a) * ARCO * v, .30 + Math.sin(a) * ARCO * v, s * .56]; }, 24, 2, m.dentro),malla((u, v) => { const a = lerp(-.12, Math.PI + .12, u), x = e + Math.cos(a) * ARCO, y = .30 + Math.sin(a) * ARCO; return [x, y, s * lerp(costado(x, y) - .002, .56, v)]; }, 36, 3, m.dentro));
     // guardabarros por arriba, hasta el capó
     auto.add(malla((u, v) => { const x = lerp(1.0, 1.70, u), a = [x, linea(x), s * .93 * ancho(x)], b = filo(u, s); return [lerp(a[0], b[0], v), lerp(a[1], b[1], v) + .012 * Math.sin(Math.PI * v), lerp(a[2], b[2], v)]; }, 20, 6, m.pintura));
   }
   // capó: borde del parabrisas atrás, borde de la máscara adelante
-  function filo(s, w) { const q = 1 - w * w, a = [1.02 + .13 * q, .93 + .055 * q, .69 * w], b = [1.70 + .125 * q, .80 + .035 * q, .605 * w]; return [lerp(a[0], b[0], s), lerp(a[1], b[1], s) + .055 * Math.sin(Math.PI * s) * (.45 + .55 * q), lerp(a[2], b[2], s)]; }
-  pon(capo, malla((u, v) => filo(u, lerp(-.985, .985, v)), 24, 26, m.pintura), malla((u, v) => { const p = filo(lerp(.03, .97, u), lerp(-.94, .94, v)); p[1] -= .022; return p; }, 12, 12, m.negro));
+  function filo(s, w) { const q = 1 - w * w, a = [1.02 + .13 * q, .93 + .055 * q, .69 * w], h = .91 * w, b = [1.695 + .125 * (1 - esq(h)), lerp(linea(1.70), .835, 1 - h * h) - .001, .605 * w]; return [lerp(a[0], b[0], s), lerp(a[1], b[1], s) + .055 * Math.sin(Math.PI * s) * (.45 + .55 * q), lerp(a[2], b[2], s)]; }
+  auto.add(malla((u, v) => { const p = filo(.062 * u, lerp(-1, 1, v)); p[1] -= .012 * Math.sin(Math.PI * u); return p; }, 5, 30, m.pie)); // rejilla al pie del parabrisas
+  pon(capo, malla((u, v) => filo(lerp(.06, 1, u), .985 * reparte(v)), 26, 34, m.pintura), malla((u, v) => { const p = filo(lerp(.08, .97, u), lerp(-.94, .94, v)); p[1] -= .022; return p; }, 12, 12, m.negro));
   // frente
   const fondo = curva([[0, .10], [.12, .20], [.42, .255], [.62, .225], [.85, .165], [1, .125]]);
-  const nariz = (u, v, o = 0) => { const q = 1 - Math.abs(u) ** 2.6, y = lerp(.20, lerp(linea(1.70), .835, 1 - u * u), v); return [1.70 + fondo(v) * q + o, y, u * (costado(1.70, y) + o * Math.abs(u) ** 4)]; };
-  auto.add(malla((u, v) => nariz(lerp(-1, 1, u), v), 48, 22, m.pintura));
+  const nariz = (u, v, o = 0) => { const q = 1 - esq(u), y = lerp(.21, lerp(linea(1.70), .835, 1 - u * u), v); return [1.70 + fondo(v) * q + o, y, u * (costado(1.70, y) + o * Math.abs(u) ** 4)]; };
+  auto.add(malla((u, v) => nariz(reparte(u), v), 64, 26, m.pintura));
   const parche = (sup, u0, u1, v0, v1, mat, o = .008) => malla((u, v) => sup(lerp(u0(v), u1(v), u), lerp(v0, v1, v), o), 34, 18, mat);
-  const hex = v => .40 + .15 * (1 - Math.abs((v - .28) / .22) ** 1.5); // parrilla de abajo, de seis lados
-  auto.add(parche(nariz, v => -hex(lerp(.10, .50, v)), v => hex(lerp(.10, .50, v)), .10, .50, m.negro), parche(nariz, () => -.40, () => .40, .845, .905, m.negro), parche(nariz, () => -.41, () => .41, .905, .925, m.cromo, .012));
-  { const o = new T.Mesh(new T.TorusGeometry(.05, .006, 10, 40), m.cromo), q = nariz(0, .87, .016); o.scale.set(1.25, .72, 1); o.position.set(...q); o.rotation.set(0, Math.PI / 2, 0); auto.add(o); }
-  for (const v of [.16, .22, .28, .34, .40]) auto.add(parche(nariz, () => -hex(v) + .05, () => hex(v) - .05, v, v + .012, m.rejilla, .014));
-  const pat = new T.Mesh(new T.RoundedBoxGeometry(.012, .11, .40, 2, .004), m.blanco); pat.position.set(1.965, .50, 0); auto.add(pat);
+  const hex = v => .47 + .15 * (1 - Math.abs((v - .27) / .22) ** 1.6); // parrilla de abajo, de seis lados
+  const boca = (e, mat, o) => parche(nariz, v => -hex(lerp(.09, .49, v)) - e, v => hex(lerp(.09, .49, v)) + e, .09 - e, .49 + e, mat, o);
+  auto.add(boca(.022, m.negro, .005), boca(.010, m.cromo, .008), boca(0, m.panal, .012), malla((u, v) => { const w = reparte(u); return nariz(w, lerp(-.012, .07 * (1 - w ** 8), v), .008); }, 44, 4, m.negro));
+  auto.add(parche(nariz, () => -.41, () => .41, .845, .915, m.panal, .008), parche(nariz, () => -.43, () => .43, .835, .85, m.cromo, .013));
+  { const g = new T.Group(), q = nariz(0, .885, .02), barra = (w, h, z, r) => { const b = new T.Mesh(new T.RoundedBoxGeometry(.008, h, w, 2, .003), m.cromo); b.position.z = z; b.rotation.x = r; g.add(b); }; const o = new T.Mesh(new T.TorusGeometry(.05, .006, 10, 40), m.cromo); o.scale.set(1.25, .72, 1); o.rotation.y = Math.PI / 2; g.add(o); barra(.009, .056, .021, -.35); barra(.009, .056, -.021, -.35); barra(.044, .009, 0, .12); g.position.set(...q); g.rotation.z = .25; auto.add(g); }
+  const chapa = (g, x, y, dir) => { const p = new T.Mesh(new T.RoundedBoxGeometry(.012, .115, .40, 2, .004), m.plastico); p.position.set(x, y, 0); const c = malla((u, v) => [x + dir * .0075, y + (v - .5) * .102, (u - .5) * -.385 * dir], 1, 1, m.patente); g === auto ? auto.add(p, c) : pon(g, p, c); };
+  chapa(auto, 1.975, .505, 1);
   // faro alargado: nace en punta junto a la parrilla, baja y vuelve a subir en punta sobre el tapabarros
   const bajoF = curva([[0, .875], [.12, .76], [.3, .665], [.62, .66]]), contorno = (a, v, s, o = 0) => {
     if (a < .62) { const p = nariz(lerp(.46, 1, a / .62), lerp(bajoF(a), .965, v), .005 + o); return [p[0], p[1], s * (p[2] + .003 + o)]; }
-    const k = (a - .62) / .38, x = lerp(1.70, 1.27, k), y0 = lerp(.20, linea(1.70), .66), y = lerp(lerp(y0, linea(x) * .972, k ** .85), lerp(lerp(.20, linea(1.70), .965), linea(x) * .985, Math.min(1, k * 3)), v); return [x, y, s * (costado(x, y) + .008 + o)];
+    const k = (a - .62) / .38, x = lerp(1.70, 1.27, k), y0 = lerp(.21, linea(1.70), .66), y = lerp(lerp(y0, linea(x) * .972, k ** .85), lerp(lerp(.21, linea(1.70), .965), linea(x) * .985, Math.min(1, k * 3)), v); return [x, y, s * (costado(x, y) + .008 + o)];
   };
   for (const s of [-1, 1]) {
-    auto.add(malla((a, v) => contorno(a, v, s), 44, 10, m.negro), malla((a, v) => contorno(a, v, s, .012), 44, 10, m.faro), malla((u, v) => contorno(lerp(.74, .90, u), lerp(.36, .66, v), s, .004), 12, 4, m.ambar));
-    auto.add(malla((u, v) => { const p = nariz(s * lerp(lerp(.76, .70, v), .965, u), lerp(.20, lerp(.50, .44, u), v), .005); return p; }, 14, 8, m.negro)); // alojamiento del neblinero
-    const nb = new T.Mesh(new T.SphereGeometry(.05, 18, 12), m.faro); nb.scale.set(.35, 1, 1); const q = nariz(s * .86, .34); nb.position.set(q[0] + .006, q[1], q[2]); auto.add(nb);
-for (const [u, r] of [[.93, .056], [.74, .046]]) { const c = nariz(s * u, .82), a = new T.Mesh(new T.TorusGeometry(r, .007, 10, 32), m.cromo), l = new T.Mesh(new T.SphereGeometry(r * .92, 22, 16), m.cromo), g = new T.Group(); l.scale.set(1, 1, .34); g.add(a, l); g.position.set(c[0] + .006, c[1], c[2]); g.rotation.y = Math.PI / 2 - s * (u > .8 ? .62 : .30); auto.add(g); }
+    auto.add(malla((a, v) => contorno(a, v, s, .002), 60, 12, m.foco), malla((a, v) => contorno(a, v, s, .012), 60, 12, m.faro));
+    const borde = (v0, v1) => malla((a, v) => contorno(a, lerp(v0, v1, v), s, .013), 60, 2, m.negro); auto.add(borde(-.03, .03), borde(.975, 1.02));
+    // neblinero en su alojamiento
+    auto.add(malla((u, v) => nariz(s * lerp(lerp(.80, .70, v), .965, u), lerp(.16, lerp(.52, .40, u), v), .006), 14, 8, m.negro), malla((u, v) => nariz(s * lerp(.71, .965, u), lerp(lerp(.52, .40, u), lerp(.545, .425, u), v), .010), 14, 2, m.cromo));
+    { const q = nariz(s * .855, .315, .012), g = new T.Group(), a = new T.Mesh(new T.TorusGeometry(.044, .006, 10, 32), m.negro), l = new T.Mesh(new T.SphereGeometry(.041, 22, 14), m.cromo); l.scale.z = .32; g.add(a, l); g.position.set(...q); g.rotation.y = Math.PI / 2 - s * .55; auto.add(g); }
   }
+  auto.add(malla((u, v) => { const p = nariz(reparte(u), 1); return [lerp(p[0] - .004, Math.min(p[0] - .02, 1.735), v), lerp(p[1] - .004, .775, Math.min(1, v * 1.6)), lerp(p[2], p[2] * .97, v)]; }, 30, 6, m.negro)); // travesaño sobre el radiador
+  for (const s of [-1, 1]) auto.add(malla((u, v) => { const p = filo(lerp(0, 1, u), s); return [Math.min(p[0], 1.69), lerp(p[1] - .012, .47, v), s * lerp(Math.abs(p[2]) + .004, .672, Math.min(1, v * 3))]; }, 18, 8, m.pintura)); // costados del vano motor
   // techo, parabrisas
   auto.add(malla((u, v) => { const x = lerp(.34, -1.42, u), w = lerp(-1, 1, v), q = 1 - w * w; return [x + (u < .04 ? .05 * q : 0), riel(x) + .06 * q ** .8, w * anchoTecho(x)]; }, 36, 24, m.pintura));
   const parab = (u, t) => { const w = lerp(-1, 1, u), q = 1 - w * w, a = [1.02 + .13 * q, .935 + .05 * q, .70 * w], b = [.34 + .05 * q, 1.397 + .058 * q, .572 * w]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t) + .02 * Math.sin(Math.PI * t), lerp(a[2], b[2], t)]; };
   auto.add(malla((u, v) => parab(u, v), 24, 14, m.vidrio));
   const plumas = [-.62, -.06].map(z => { const g = new T.Group(), e = new T.Mesh(new T.BoxGeometry(.016, .014, .52), m.negro), b = new T.Mesh(new T.CylinderGeometry(.016, .016, .03, 14), m.negro); e.position.z = .26; g.add(e, b); g.position.set(z < -.3 ? 1.075 : 1.135, z < -.3 ? .985 : 1.0, z); auto.add(g); return g; });
   // parte trasera
-  const cola = curva([[.20, -1.70], [.32, -1.775], [.46, -1.785], [.60, -1.765], [.72, -1.725], [.98, -1.665]]), atras = (u, y, o = 0) => [lerp(cola(y), -1.595, Math.abs(u) ** 2.8) - o, y, u * (costado(-1.60, y) + o * .5)];
-  auto.add(malla((u, v) => atras(lerp(-1, 1, u), lerp(.20, .60, v)), 40, 12, m.pintura), malla((u, v) => atras(lerp(-.62, .62, u), lerp(.22, .36, v), .006), 24, 4, m.negro));
+  const cola = curva([[.20, -1.70], [.32, -1.775], [.46, -1.785], [.60, -1.765], [.72, -1.725], [.98, -1.665]]), atras = (u, y, o = 0) => [lerp(cola(y), -1.597, esq(u)) - o, y, u * (costado(-1.60, y) + o * .5)];
+  auto.add(malla((u, v) => atras(reparte(u), lerp(.21, .60, v)), 60, 16, m.pintura), malla((u, v) => { const w = reparte(u) * .9; return atras(w, lerp(.206, .21 + .145 * (1 - (w / .9) ** 8), v), .008); }, 36, 5, m.negro));
+  auto.add(malla((u, v) => atras(lerp(-.97, .97, u), lerp(.36, .597, v), -.045), 30, 4, m.panel), malla((u, v) => atras(lerp(-.97, .97, u), .598, lerp(-.045, .001, v)), 30, 1, m.negro)); // borde de carga
+  const bajoP = curva([[0, .775], [.18, .715], [.5, .70], [.72, .765], [1, .905]]), altoP = curva([[0, .925], [.14, .962], [.6, .974], [1, .958]]);
+  const pil = (a, v, s, o) => { const y = lerp(bajoP(a), altoP(a), v); if (a < .55) return atras(s * lerp(.66, 1, a / .55), y, o); const x = lerp(-1.597, -1.33, (a - .55) / .45); return [x, y, s * (costado(x, y) + o * .5 + .002)]; };
   for (const s of [-1, 1]) { const foco = (u0, u1, y0, y1, mat, o) => malla((u, v) => atras(s * lerp(u0(v), u1, u), lerp(y0, y1, v), o), 14, 8, mat);
-    auto.add(malla((u, v) => atras(s * lerp(.80, 1, u), lerp(.60, .98, v)), 10, 12, m.pintura), foco(v => .70 + .10 * v * v, .998, .70, .972, m.rojo, .012), malla((u, v) => { const x = lerp(-1.60, lerp(-1.50, -1.36, v), u), y = lerp(lerp(.70, .84, u), .968, v); return [x, y, s * (costado(x, y) + .008)]; }, 10, 8, m.rojo),
-      foco(() => .77, .95, .835, .873, m.ambar, .018), foco(() => .76, .95, .775, .815, m.blanco, .018), foco(() => .62, .80, .375, .405, m.rojo, .010)); }
+    auto.add(malla((u, v) => atras(s * lerp(.80, 1, u), lerp(.60, .98, v)), 14, 12, m.pintura), malla((a, v) => pil(a, lerp(-.045, 1.03, v), s, .008), 44, 10, m.negro), malla((a, v) => pil(a, v, s, .015), 44, 12, m.piloto), foco(() => .66, .84, .392, .418, m.rojo, .010)); }
   const luneta = (w, t) => { const q = 1 - w * w; return [lerp(-1.655, -1.435, t) - .035 * q + .02, lerp(.985, 1.365, t) + .058 * q * t, w * lerp(.705, .55, t)]; };
   pon(porton, malla((u, v) => atras(lerp(-.80, .80, u), lerp(.603, .985, v)), 34, 12, m.pintura), malla((u, v) => luneta(lerp(-.86, .86, u), lerp(.05, .84, v)), 24, 10, m.vidrio), malla((u, v) => luneta(lerp(-1, 1, u), lerp(.84, 1, v)), 24, 3, m.pintura), malla((u, v) => luneta(lerp(-1, 1, u), lerp(-.01, .06, v)), 24, 2, m.negro));
   for (const s of [-1, 1]) pon(porton, malla((u, v) => luneta(s * lerp(.86, 1, u), v), 4, 10, m.negro));
   for (const s of [-1, 1]) auto.add(malla((u, t) => { const a = lateral(vidrioAt(t), t), b = luneta(s, t); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(s * a[2], b[2], u)]; }, 4, 12, m.pintura)); // cierra la esquina junto a la luneta
-  { const p = new T.Mesh(new T.RoundedBoxGeometry(.012, .11, .40, 2, .004), m.blanco); p.position.set(-1.725, .745, 0); const f = new T.Mesh(new T.RoundedBoxGeometry(.02, .02, .3, 2, .006), m.rojo); f.position.set(-1.462, 1.375, 0); const e = new T.Mesh(new T.BoxGeometry(.01, .30, .016), m.negro); e.position.set(-1.63, 1.12, .02); e.rotation.z = -.46; pon(porton, p, f, e); }
+  { const f = new T.Mesh(new T.RoundedBoxGeometry(.02, .016, .26, 2, .006), m.rojo); f.position.set(-1.552, 1.405, 0); const e = new T.Mesh(new T.BoxGeometry(.01, .30, .016), m.negro); e.position.set(-1.65, 1.12, .02); e.rotation.z = -.46; const h = new T.Mesh(new T.RoundedBoxGeometry(.03, .022, .46, 2, .008), m.cromo); h.position.set(-1.742, .845, 0); chapa(porton, -1.752, .755, -1);
+    const aleron = malla((u, v) => { const w = lerp(-.985, .985, u), a = luneta(w, 1), c = luneta(w, .85), k = .085 * (1 - .35 * w ** 6), p = [a[0], a[1] + .006, a[2]], q = [a[0] - k, a[1] - .006, a[2] * .985], r = [c[0], c[1], c[2]]; return v < .5 ? p.map((n, i) => lerp(n, q[i], v * 2)) : v < .6 ? [q[0], lerp(q[1], q[1] - .022, (v - .5) * 10), q[2]] : [q[0], q[1] - .022, q[2]].map((n, i) => lerp(n, r[i], (v - .6) / .4)); }, 26, 10, m.pintura); pon(porton, f, e, h, aleron); }
 
   // ruedas
   for (const x of [EJE, -EJE]) for (const s of [-1, 1]) {
@@ -107,13 +130,19 @@ for (const [u, r] of [[.93, .056], [.74, .046]]) { const c = nariz(s * u, .82), 
   const pieza = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(g, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); auto.add(o); return o; };
   const caja = (a, b, c, mat, x, y, z, r = .015, ...rot) => pieza(new T.RoundedBoxGeometry(a, b, c, 3, r), mat, x, y, z, ...rot), cil = (r, h, mat, x, y, z, ...rot) => pieza(new T.CylinderGeometry(r, r, h, 24), mat, x, y, z, ...rot), H = Math.PI / 2;
   pieza(new T.BoxGeometry(2.4, .03, 1.34), m.dentro, -.3, .235, 0); pieza(new T.BoxGeometry(.03, .60, 1.40), m.dentro, .95, .60, 0); // piso y panel cortafuego
+  auto.add(malla((u, v) => { const p = parab(u, 0); return [lerp(.955, p[0], v), lerp(.90, p[1] - .008, Math.min(1, v * 2)), p[2]]; }, 24, 6, m.pie)); // cierra entre el tablero y el parabrisas
+  auto.add(malla((u, v) => { const x = lerp(.32, -1.40, u), w = lerp(-.96, .96, v), q = 1 - w * w; return [x, riel(x) - .022 + .06 * q ** .8, w * anchoTecho(x)]; }, 20, 14, m.forro)); // cielo
+  caja(.60, .02, 1.08, m.panel, -1.38, .385, 0, .008); // piso del maletero
+  for (const x of [1.6515, 1.7085]) auto.add(malla((u, v) => [x, lerp(.385, .715, v), lerp(-.29, .29, u)], 1, 1, m.aletas)); caja(.012, .335, .37, m.plastico, 1.646, .55, -.08, .005); for (const s of [-1, 1]) caja(.055, .37, .035, m.plastico, 1.68, .55, s * .322, .01);
+  for (const s of [-1, 1]) { caja(.09, .15, .30, m.plastico, 1.685, .70, s * .545, .03); for (const z of [.46, .60]) cil(.042, .03, m.goma, 1.632, .70, s * z, 0, 0, H); } // espalda de los focos
+  auto.add(malla((u, v) => [1.4975, lerp(.625, .755, v), lerp(-.255, -.465, u)], 1, 1, m.placa), malla((u, v) => [lerp(1.452, 1.408, v), .8935, lerp(.33, .10, u)], 1, 1, m.rotulo));
   caja(.06, .10, 1.30, m.hierro, 1.72, .42, 0); caja(.05, .36, .62, m.hierro, 1.68, .55, 0, .01); const vent = pieza(new T.TorusGeometry(.15, .012, 8, 30), m.plastico, 1.635, .55, -.08, 0, H); for (let i = 0; i < 6; i++) { const a = new T.Mesh(new T.BoxGeometry(.13, .045, .012), m.plastico); const w = i * Math.PI / 3; a.position.set(Math.cos(w) * .075, Math.sin(w) * .075, 0); a.rotation.z = w; a.rotation.x = .4; vent.add(a); }
   // motor atravesado: bloque, culata, tapa, colectores, correa y caja
   caja(.30, .30, .46, m.metal, 1.36, .56, .12, .03); caja(.24, .13, .47, m.metal, 1.36, .765, .12, .02); caja(.21, .065, .46, m.tapa, 1.35, .86, .12, .025); caja(.34, .10, .40, m.hierro, 1.36, .37, .12, .03); caja(.28, .30, .06, m.tapa, 1.36, .62, .37, .02);
-  for (let i = 0; i < 4; i++) { pieza(new T.TorusGeometry(.075, .021, 10, 18, Math.PI * 1.1), m.plastico, 1.50, .74, .28 - i * .1, 0, 0, -.6); cil(.017, .06, m.plastico, 1.35, .905, .27 - i * .1); } caja(.09, .09, .42, m.plastico, 1.55, .72, .12, .035); cil(.036, .07, m.metal, 1.575, .73, -.12, H);
+  const zc = i => cil4 === 3 ? .24 - i * .115 : .275 - i * .1; for (let i = 0; i < cil4; i++) { pieza(new T.TorusGeometry(.075, .021, 10, 18, Math.PI * 1.1), m.plastico, 1.50, .74, zc(i), 0, 0, -.6); cil(.017, .06, m.plastico, 1.35, .905, zc(i)); } caja(.09, .09, .42, m.plastico, 1.55, .72, .12, .035); cil(.036, .07, m.metal, 1.575, .73, -.12, H);
   cil(.062, .04, m.hierro, 1.38, .42, .41, H); cil(.05, .035, m.hierro, 1.50, .56, .41, H); cil(.052, .035, m.hierro, 1.54, .37, .41, H); cil(.075, .15, m.metal, 1.51, .56, .30, H); cil(.06, .17, m.metal, 1.54, .37, .30, H); // alternador y compresor
   caja(.30, .30, .26, m.metal, 1.32, .50, -.22, .07); cil(.045, .19, m.hierro, 1.52, .47, .02, H); cil(.03, .03, m.negro, 1.42, .90, .06); // caja, partida y tapa de aceite
-  for (let i = 0; i < 4; i++) cil(.02, .13, m.cobre, 1.22, .66, .28 - i * .1, 0, 0, .7); cil(.055, .22, m.cobre, 1.16, .50, .10, 0, 0, .15);
+  for (let i = 0; i < cil4; i++) cil(.02, .13, m.cobre, 1.22, .66, zc(i), 0, 0, .7); cil(.055, .22, m.cobre, 1.16, .50, .10, 0, 0, .15);
   { const e = new T.CatmullRomCurve3([V3(1.15, .40, .10), V3(1.0, .28, .06), V3(.4, .235, .04), V3(-.8, .24, .06), V3(-1.2, .30, .2), V3(-1.5, .28, .38), V3(-1.76, .25, .42)]); auto.add(new T.Mesh(new T.TubeGeometry(e, 60, .024, 10), m.cobre)); cil(.055, .28, m.cobre, .72, .235, .05, 0, 0, H); cil(.09, .42, m.hierro, -1.5, .30, .36, H); }
   caja(.19, .19, .25, m.bateria, 1.40, .70, -.36, .012); caja(.192, .035, .252, m.tapa, 1.40, .785, -.36, .01); cil(.012, .03, m.cobre, 1.345, .815, -.44); cil(.012, .03, m.metal, 1.345, .815, -.28); { const t = caja(.04, .02, .05, m.rojo, 1.345, .825, -.44, .006); t.name = 'positivo'; }
   caja(.25, .12, .17, m.plastico, 1.46, .72, -.56, .02); caja(.255, .03, .175, m.negro, 1.46, .795, -.56, .012); caja(.055, .15, .22, m.metal, 1.20, .77, -.38, .01); // caja de fusibles y computador
@@ -129,17 +158,18 @@ for (const [u, r] of [[.93, .056], [.74, .046]]) { const c = nariz(s * u, .82), 
   caja(.035, .012, .26, m.metal, 1.40, .812, -.36, .004); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const a = i * 2.1; cil(.008, .012, m.cromo, 1.20 + Math.cos(a) * .045, .897, s * .58 + Math.sin(a) * .045); }
   // tablero, volante, consola y asientos
   auto.add(malla((u, v) => { const z = lerp(-.70, .70, u), a = lerp(-.35, Math.PI * .92, v), cl = .045 * Math.exp(-(((z + .38) / .17) ** 2)); return [.80 - Math.cos(a - .5) * .19 + .02, .77 + Math.sin(a) * (.15 + cl), z]; }, 40, 16, m.tablero));
-  caja(.02, .11, .30, m.frontal, .655, .905, -.38, .01, 0, 0, .3); caja(.02, .13, .25, m.frontal, .625, .845, 0, .01, 0, 0, .15); caja(.02, .09, .23, m.frontal, .620, .69, 0, .01); caja(.27, .32, .22, m.tablero, .765, .55, 0, .03); caja(.95, .16, .17, m.panel, .10, .32, 0, .03); caja(.02, .15, .34, m.frontal, .625, .70, .42, .01); // cuadro, radio, clima, consola y guantera
+  for (const s of [-1, 1]) auto.add(malla((u, v) => { const a = lerp(-.35, Math.PI * .92, v); return [lerp(.86, .80 - Math.cos(a - .5) * .19 + .02, u), lerp(.74, .77 + Math.sin(a) * .15, u), s * .70]; }, 3, 16, m.tablero)); // costados del tablero
+  const cara = (mat, x, y, z, w, h, g) => auto.add(malla((u, v) => [x - Math.cos(g) * .0112 - Math.sin(g) * (v - .5) * h, y - Math.sin(g) * .0112 + Math.cos(g) * (v - .5) * h, z + (u - .5) * w], 1, 1, mat)); // cara dibujada, mirando al conductor
+  caja(.02, .125, .33, m.frontal, .645, .905, -.38, .01, 0, 0, .12); cara(m.cuadro, .645, .905, -.38, .315, .115, .12); caja(.02, .13, .25, m.frontal, .625, .845, 0, .01, 0, 0, .15); cara(m.radio, .625, .845, 0, .242, .124, .15); caja(.02, .09, .23, m.frontal, .620, .69, 0, .01); caja(.27, .32, .22, m.tablero, .765, .55, 0, .03); caja(.95, .16, .17, m.panel, .10, .32, 0, .03); caja(.02, .15, .34, m.frontal, .625, .70, .42, .01); // cuadro, radio, clima, consola y guantera
   const vol = pieza(new T.TorusGeometry(.175, .015, 12, 40), m.negro, .42, .86, -.38, 0, H, 0); vol.rotation.set(0, H, 0); vol.rotateX(-.42); { const c = new T.Mesh(new T.RoundedBoxGeometry(.13, .11, .04, 3, .02), m.panel); vol.add(c); for (const [w, h, x, y] of [[.14, .026, -.1, 0], [.14, .026, .1, 0], [.026, .13, 0, -.1]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, .014), m.panel); b.position.set(x, y, 0); vol.add(b); } }
   cil(.03, .36, m.panel, .60, .76, -.38, 0, 0, H + .42); for (const s of [-1, 1]) cil(.009, .16, m.negro, .50, .84, -.38 + s * .10, H, 0, s * .12); cil(.012, .13, m.negro, .44, .50, 0, 0, 0, .15); pieza(new T.SphereGeometry(.026, 16, 12), m.negro, .43, .575, 0); caja(.20, .028, .035, m.negro, .06, .44, .0, .012, 0, 0, -.18);
   caja(.13, .17, .23, m.plastico, .74, .62, -.60, .015); for (const [z, y] of [[-.50, .40], [-.38, .40], [-.26, .37]]) { caja(.012, .07, .055, m.metal, .80, y, z, .005, 0, 0, -.3); caja(.10, .012, .012, m.metal, .845, y + .08, z, .003, 0, 0, -1.1); } // caja del panel y pedales
   for (const s of [-1, 1]) { caja(.48, .13, .46, m.tela, .02, .46, s * .36, .05); caja(.14, .56, .44, m.tela, -.28, .76, s * .36, .055, 0, 0, .22); caja(.09, .15, .25, m.tela, -.37, 1.12, s * .36, .035, 0, 0, .22); caja(.05, .16, .10, m.negro, .0, .43, s * .12, .01); }
   caja(.46, .14, 1.18, m.tela, -.80, .47, 0, .05); caja(.13, .52, 1.18, m.tela, -1.08, .78, 0, .05, 0, 0, .25); caja(.50, .16, .86, m.dentro, -.80, .31, 0, .05); cil(.07, .02, m.tapa, -.72, .395, .05); caja(.05, .05, .20, m.negro, .31, 1.34, 0, .02); // banqueta, estanque y espejo
   // relojes del cuadro, salidas de aire, perillas, guantera y mandos de la puerta
-  for (const [z, r] of [[-.455, .040], [-.305, .040], [-.38, .022]]) { const o = pieza(new T.TorusGeometry(r, .0028, 8, 32), m.luzdial, .640, .908, z, 0, H); o.rotation.set(0, H, 0); o.rotateX(-.3); const a = pieza(new T.BoxGeometry(.002, r * .8, .003), m.ambar, .638, .908 + r * .2, z); a.rotation.x = z < -.4 ? .8 : -.6; }
   for (const [z, y] of [[-.63, .86], [.63, .86]]) { const o = pieza(new T.TorusGeometry(.042, .008, 10, 28), m.frontal, .635, y, z, 0, H); for (let i = -1; i < 2; i++) { const b = pieza(new T.BoxGeometry(.006, .006, .07), m.frontal, .637, y + i * .02, z); b.rotation.x = 0; } o.renderOrder = 0; }
   for (const z of [-.075, .075]) { caja(.012, .045, .10, m.tablero, .628, .935, z, .004); for (let i = -1; i < 2; i++) caja(.008, .005, .09, m.frontal, .620, .935 + i * .012, z, .002); }
-  for (const z of [-.075, 0, .075]) { const o = cil(.021, .022, m.tapa, .603, .69, z, 0, 0, H); const a = pieza(new T.TorusGeometry(.022, .002, 6, 24), m.luzdial, .598, .69, z, 0, H); a.scale.setScalar(1.05); o.renderOrder = 0; } for (const z of [-.105, .105]) cil(.012, .016, m.tapa, .608, .80, z, 0, 0, H); caja(.008, .05, .13, m.luzdial, .611, .855, 0, .003).scale.set(1, .8, 1);
+  for (const z of [-.075, 0, .075]) { const o = cil(.021, .022, m.tapa, .603, .69, z, 0, 0, H); const a = pieza(new T.TorusGeometry(.022, .002, 6, 24), m.luzdial, .598, .69, z, 0, H); a.scale.setScalar(1.05); o.renderOrder = 0; }  cil(.016, .03, m.cromo, .555, .775, -.315, 0, 0, H + .3); caja(.03, .022, .012, m.negro, .53, .775, -.315, .004); // chapa de contacto y llave
   caja(.006, .014, .09, m.cromo, .612, .745, .42, .004); for (const s of [-1, 1]) { const b = [caja(.34, .045, .06, m.tapa, .28, .70, s * .705, .015), caja(.10, .02, .03, m.cromo, .44, .80, s * .715, .008), caja(.15, .012, .04, m.frontal, .36, .728, s * .70, .004)]; if (s < 0) for (const o of b) { auto.remove(o); pon(puerta, o); } }
   // sombra en el suelo
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x2 = cv.getContext('2d'), gr = x2.createRadialGradient(128, 128, 30, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 256, 256);
@@ -148,6 +178,7 @@ for (const [u, r] of [[.93, .056], [.74, .046]]) { const c = nariz(s * u, .82), 
   const lleva = (o, g) => { const w = [o.position.x + g[0], o.position.y + g[1], o.position.z + g[2]], n = W(g);
     if (w.every(v => Math.abs(v) < 1e-6) && o.geometry) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setXYZ(i, ...W([a.getX(i), a.getY(i), a.getZ(i)])); a.needsUpdate = true; o.geometry.computeVertexNormals(); o.position.set(-n[0], -n[1], -n[2]); } else { const q = W(w); o.position.set(q[0] - n[0], q[1] - n[1], q[2] - n[2]); } };
   if (W) { for (const g of [capo, puerta, porton]) { const p = g.position.toArray(); for (const o of g.children) lleva(o, p); g.position.set(...W(p)); } for (const o of auto.children) if (![capo, puerta, porton].includes(o)) lleva(o, [0, 0, 0]); }
+  funde([auto, capo, puerta, porton].flatMap(g => g.children).filter(o => o.userData.lado && o.material === m.pintura));
   return { auto, m, capo, puerta, porton, plumas, vent };
 }
 
@@ -185,7 +216,7 @@ export function crearAuto3d(cont, op = {}) {
   const S = new T.Scene(); S.background = new T.Color('#1b1c1e'); const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; S.environmentIntensity = .75; pm.dispose();
   const luz = new T.DirectionalLight('#ffffff', 1.6); luz.position.set(2.5, 5, -3); S.add(luz, new T.HemisphereLight('#ffffff', '#3a3a38', .7));
   const suelo = new T.Mesh(new T.CircleGeometry(6, 64), new T.MeshStandardMaterial({ color: '#2a2b2d', roughness: .95 })); suelo.rotation.x = -Math.PI / 2; S.add(suelo);
-  const A = armarAuto(igual ? null : op.modelo.W); S.add(A.auto); if (op.pintura) A.m.pintura.color.set(op.pintura); const cam = new T.PerspectiveCamera(42, 1, .02, 40), ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = .22; ctl.maxDistance = 6.5; ctl.maxPolarAngle = Math.PI * .97; ctl.enablePan = false;
+  const A = armarAuto(igual ? null : op.modelo.W, op.cilindros); S.add(A.auto); if (op.pintura) A.m.pintura.color.set(op.pintura); const cam = new T.PerspectiveCamera(42, 1, .02, 40), ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = .22; ctl.maxDistance = 6.5; ctl.maxPolarAngle = Math.PI * .97; ctl.enablePan = false;
   const lampara = new T.DirectionalLight('#ffffff', 1.3); lampara.position.set(0, .3, 0); lampara.target.position.set(0, 0, -1); cam.add(lampara, lampara.target); S.add(cam); // luz que acompaña a la cámara, para el tablero y el vano motor
   const capaP = new T.Group(), capaC = new T.Group(); S.add(capaP, capaC);
   const aro = new T.Group(), roj = new T.Color('#ff2a2a'), ama = new T.Color('#f5dc00'), matA = new T.MeshBasicMaterial({ color: ama, transparent: true, depthTest: false }); // aro que marca la pieza, siempre a la vista
@@ -195,7 +226,7 @@ export function crearAuto3d(cont, op = {}) {
   const abre = { capo: 0, puerta: 0, porton: 0, tab: 0 }, meta = { capo: 0, puerta: 0, porton: 0, tab: 0, ver: 1 }; let ver = 1, // tab: el tablero se vuelve transparente cuando la pieza va detrás
     reposo = 0;
   const pinta = () => { A.capo.rotation.z = abre.capo * 1.22; A.puerta.rotation.y = -abre.puerta * 1.12; A.porton.rotation.z = -abre.porton * 1.25; const o = ver; capaP.visible = capaC.visible = o < .9 || abre.capo + abre.puerta + abre.porton > .05;
-    A.m.pintura.opacity = o; A.m.pintura.depthWrite = o > .6; for (const k of ['negro', 'cromo', 'ambar', 'dentro', 'panel', 'rejilla']) { A.m[k].opacity = lerp(.25, 1, corta((o - .1) / .9)); A.m[k].depthWrite = o > .6; } A.m.faro.opacity = lerp(.15, .38, o); for (const k of ['tablero', 'frontal']) { A.m[k].opacity = Math.min(lerp(.25, 1, corta((o - .1) / .9)), lerp(1, .42, abre.tab)); A.m[k].depthWrite = A.m[k].opacity > .6; } A.m.rojo.opacity = lerp(.25, .92, o); A.m.vidrio.opacity = lerp(.08, .42, o); };
+    A.m.pintura.opacity = o; A.m.pintura.depthWrite = o > .6; for (const k of ['negro', 'cromo', 'ambar', 'dentro', 'panel', 'rejilla', 'forro', 'foco', 'piloto', 'panal', 'patente']) { A.m[k].opacity = lerp(.25, 1, corta((o - .1) / .9)); A.m[k].depthWrite = o > .6; } A.m.pie.opacity = lerp(.25, 1, corta((o - .1) / .9)) * lerp(1, .35, abre.capo); A.m.pie.depthWrite = A.m.pie.opacity > .6; /* con el capó abierto deja ver el motor del limpiaparabrisas */ A.m.faro.opacity = lerp(.06, .16, o); for (const k of ['tablero', 'frontal', 'cuadro', 'radio']) { A.m[k].opacity = Math.min(lerp(.25, 1, corta((o - .1) / .9)), lerp(1, .42, abre.tab)); A.m[k].depthWrite = A.m[k].opacity > .6; } A.m.rojo.opacity = lerp(.25, .92, o); A.m.vidrio.opacity = lerp(.08, .42, o); };
 
   let piezas = new Map(), cables = [], activa = null, mala = false, viaje = null, vivo = true, sucio = 30, marca = null;
   const limpia = g => { for (const o of [...g.children]) { o.traverse?.(x => { x.geometry?.dispose(); x.material?.dispose?.(); }); g.remove(o); } };

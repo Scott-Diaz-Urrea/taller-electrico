@@ -8,6 +8,7 @@ import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from './mediciones.js';
 import { CIRCUITOS } from './circuitos.js';
 import { AUTOS, fallaDeCodigo } from './autos.js';
 import { desempacar } from './empaque.js';
+import { FACIL } from './autos/grand-i10-fusibles.js';
 import { MARCAS, MARCAS_NOTA } from './marcas.js';
 import { MODELOS_TOP, ESTADOS_MANUAL, MODELOS_NOTA } from './modelos.js';
 
@@ -82,7 +83,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
       if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
       usados.add(cid);
       const pines = catalogo[comp.tipo]?.pines || [];
-      if (cir.vivo?.mod?.[cid] ? !/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+      if (cir.vivo?.mod?.[cid] ? !/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34P]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
     }
     if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
   }
@@ -92,6 +93,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
 
 // Autos con pines propios: cada cable llega al pin del computador con el color que dice la lista de pines, los códigos apuntan a piezas que existen.
 const FUS = desempacar(JSON.parse(readFileSync(new URL('../datos/fusibles.json', import.meta.url), 'utf8'))), tablaAuto = a => FUS.find(t => t.id === a.tabla).cajas.flatMap(c => c.fusibles);
+FACIL.cajas.forEach((l, i) => { const fs = FUS.find(t => t.id === FACIL.tabla).cajas[i].fusibles; if (l.length !== fs.length) err(`fusibles del Grand i10, caja ${i + 1}: ${l.length} textos para ${fs.length} fusibles`); l.forEach(([pos], j) => { if (fs[j]?.pos !== pos) err(`fusibles del Grand i10, caja ${i + 1}, fila ${j + 1}: dice ${pos} y en la tabla va ${fs[j]?.pos}`); }); });
 for (const a of AUTOS) {
   const circuitoPorId = id => a.circuitos.find(c => c.id === id) || CIRCUITOS.find(c => c.id === id);
   if (a.anio?.id === '2013' && a.circuitos.some(c => c.conexiones.some(x => x.cod && !x.resp))) err(`${a.slug} ${a.id}: un cable no dice con qué está respaldado`);

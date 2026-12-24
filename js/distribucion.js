@@ -28,7 +28,7 @@ function lineas(s, max) {
 
 function hoja(caja, n, total, titulo, fuente) {
   const filas = [
-    ...caja.fusibles.map((f, i) => ({ k: 'f' + i, f, cab: lineas([f.pos, f.rotulo].filter(Boolean).join(' · '), 44), txt: lineas(f.circ || 'Sin uso o sin descripción en el manual', 50) })),
+    ...caja.fusibles.map((f, i) => ({ k: 'f' + i, f, cab: lineas([f.pos, f.rotulo].filter(Boolean).join(' · '), 44), txt: lineas(f.facil || f.circ || 'Sin uso o sin descripción en el manual', 50) })),
     ...(caja.reles || []).map((r, i) => ({ k: 'r' + i, r, cab: lineas(r.pos, 44), txt: lineas(r.circ || 'Sin descripción en el manual', 50) })),
   ];
   const tit = lineas(caja.nombre, 46);
@@ -111,7 +111,7 @@ export function crearDistribucion(cont, tabla, { terminos } = {}) {
     todos.forEach(m => m.g.classList.toggle('elegido', m === n));
     info.hidden = false;
     info.innerHTML = f ? `<b>${esc(f.pos)}</b>${f.rotulo ? ` <span class="fuente">${esc(f.rotulo)}</span>` : ''} · <b>${f.amp !== undefined ? numCL(f.amp) + ' A' : esc(f.ampTxt || 'amperaje en la tapa')}</b>${f.ampAlt !== undefined ? ' o ' + numCL(f.ampAlt) + ' A' : ''}
-      <div>${esc(f.circ || 'Sin uso o sin descripción en el manual')}</div>
+      <div>${esc(f.facil || f.circ || 'Sin uso o sin descripción en el manual')}</div>
       ${f.variante ? `<div class="fuente">${esc(f.variante)}</div>` : ''}${f.nota ? `<div class="fuente">${esc(f.nota)}</div>` : ''}${f.tipo ? `<div class="fuente">${esc(f.tipo)}</div>` : ''}`
       : `<b>Relé ${esc(r.pos)}</b><div>${esc(r.circ || 'Sin descripción en el manual')}</div>`;
   };
@@ -133,7 +133,7 @@ export function crearDistribucion(cont, tabla, { terminos } = {}) {
     for (const n of todos) {
       const f = n.x.f, r = n.x.r;
       const ok = !q ? false : qAmp ? (f && f.amp === Number(qAmp[1].replace(',', '.')))
-        : ts.some(t => norm([f?.pos, f?.rotulo, f?.circ, f?.variante, f?.nota, r?.pos, r?.circ].join(' ')).includes(t));
+        : ts.some(t => norm([f?.pos, f?.rotulo, f?.facil, f?.circ, f?.variante, f?.nota, r?.pos, r?.circ].join(' ')).includes(t));
       n.g.classList.toggle('activo', ok);
       if (ok) { hay++; primero = primero || n; }
     }

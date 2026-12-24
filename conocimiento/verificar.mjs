@@ -82,7 +82,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
       if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
       usados.add(cid);
       const pines = catalogo[comp.tipo]?.pines || [];
-      if (cir.vivo?.mod?.[cid] ? !/^[A-C]?\d+$/.test(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+      if (cir.vivo?.mod?.[cid] ? !/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
     }
     if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
   }

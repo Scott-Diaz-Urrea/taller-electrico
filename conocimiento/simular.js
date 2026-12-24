@@ -229,7 +229,8 @@ export function fallasDe(c) {
     if (tipo[b] === 'masa') f('m' + i, `Masa ${POT.includes(tipo[a]) ? 'sulfatada' : 'cortada'}: ${nombre[a]}`, POT.includes(tipo[a]) ? 4 : 2, { cable: i, tipo: POT.includes(tipo[a]) ? 'mala' : 'abierta' }, a);
     else f('c' + i, `Cable cortado: ${nombre[a]} → ${nombre[b]}${cual(x)}`, 2, { cable: i, tipo: 'abierta' }, b);
   });
-  return L;
+  const no = new Set(c.componentes.filter(k => k.noMedir).map(k => k.id)); // bolsas y pretensores: no se buscan con tester
+  return no.size ? L.filter(x => !no.has(x.donde) && !no.has(x.comp)) : L;
 }
 
 // Cables en corto a la carrocería que queman un fusible con los mandos puestos así. No entran en la búsqueda
@@ -363,6 +364,11 @@ export function lampara(c, estado, falla, ref, pinza) {
   return { v: Math.abs((r.V[ref] ?? 0) - (r.V[pinza] ?? 0)), pega: c.componentes.filter(k => k.tipo === 'rele' && r.activo[k.id] && !antes[k.id]).map(k => k.id) };
 }
 // Puntos donde la lámpara puede dañar algo: señales, salidas y entradas de un módulo, red de datos, airbag.
+// puntos que nunca se tocan con el tester: las piezas del airbag y sus cables
+export function noMedir(c, ref) {
+  const no = new Set(c.componentes.filter(k => k.noMedir).map(k => k.id)), de = r => no.has(partir(r)[0]);
+  return no.size > 0 && (de(ref) || c.conexiones.some(x => (x.desde === ref && de(x.hasta)) || (x.hasta === ref && de(x.desde))));
+}
 export function sinLampara(c, ref) {
   if (['sensor_5v', 'sensor_temperatura', 'red_can', 'sonda_oxigeno', 'airbag', 'abs'].includes(baseDe(c))) return true;
   const tipo = Object.fromEntries(c.componentes.map(k => [k.id, k.tipo])), delicado = r => { const [k, p] = partir(r), mod = cfgDe(c).mod?.[k]; return ['modulo', 'computador', 'modulo_abs', 'nodo_can', 'obd'].includes(tipo[k]) && !(mod ? [...mod.alim, mod.masa] : ['alimentación', 'contacto', 'masa']).includes(p); };

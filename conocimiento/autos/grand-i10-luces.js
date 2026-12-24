@@ -184,7 +184,7 @@ export function luces({ circuito, piezas, tres }) {
       vivo: { contacto: ['f31a'], controles: [llave('Contacto')] }, donde: { mod: 'consola', masa: 'consola' },
       diag: [['Leer los códigos.', V, 'Escáner que entre al airbag', DADO, 'Nombra la pieza con falla', 'Lo más común es el enchufe amarillo bajo un asiento o la cinta del volante. Antes de tocar un enchufe, desconecta la batería y espera unos minutos.'],
         ['Fusible.', V, 'AIRBAG de 10 A, los dos lados', DADO, '12 V en ambos lados', 'Quemado: no lo cambies sin leer los códigos.', 'f31a.salida'],
-        ['Red de datos.', R, 'M03, pines 18 (rojo con línea negra, alta) y 9 (azul con línea negra, baja), a los bornes 6 y 14 de la toma', 'Batería desconectada, módulo desenchufado', 'Suenan los dos', 'Cable cortado: por eso no entra el escáner.']],
+        ['Red de datos.', V, 'Escáner: entra a los otros módulos y prueba el del airbag', DADO, 'Entran todos', 'Falla solo el airbag: mide su fusible y su masa. No entra ninguno: sigue con el circuito de la red de datos.']],
       notas: ['El testigo tiene su propio fusible de 10 A en el panel y llega al tablero por el M01-A, pin 6 (amarillo con línea negra).', 'Nunca uses el tester en ohms ni una lámpara de prueba en los enchufes amarillos: pueden hacer estallar la bolsa.'],
     }),
     circuito({

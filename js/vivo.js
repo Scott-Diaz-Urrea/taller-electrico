@@ -8,7 +8,7 @@ import { COMPONENTES } from '../conocimiento/componentes.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
 import { dibujoPieza } from './piezas.js';
 import { tablaPines, nombreColor, muestra, HEX } from './conector.js';
-import { cfgDe, baseDe, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara } from '../conocimiento/simular.js';
+import { cfgDe, baseDe, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara, noMedir } from '../conocimiento/simular.js';
 
 // En el teléfono el dibujo se arma más junto para que el circuito entero quepa a lo ancho.
 const AMPLIO = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 }, JUNTO = { ...AMPLIO, COL: 48, PIST: 13 };
@@ -345,8 +345,9 @@ export function crearVivo(cont, c, op = {}) {
   // lo que dicen las otras dos herramientas en el punto elegido: { corto, txt, sub, exp, ok }
   function herramienta(quemados) {
     const r = st.punto, nom = id => c.componentes.find(k => k.id === id)?.nombre;
+    if (noMedir(c, r) || (st.negra && noMedir(c, st.negra))) return { corto: 'No medir', txt: 'No medir', sub: 'Airbag', exp: 'No toques este cable con tester ni con lámpara: puede activar el airbag. Desconecta la batería, espera unos minutos y revisa el enchufe a la vista. La falla se busca con el escáner.', no: true };
     if (st.util === 'cont') {
-      if (c.id === 'airbag') return { corto: 'No medir', txt: 'No medir', sub: 'Airbag', exp: 'El tester en continuidad mete corriente en el circuito y puede activar un airbag. Usa solo el escáner.', no: true };
+      if (base === 'airbag') return { corto: 'No medir', txt: 'No medir', sub: 'Airbag', exp: 'El tester en continuidad mete corriente en el circuito y puede activar un airbag. Usa solo el escáner.', no: true };
       const b = st.negra || bat + '.-', q = continuidad(c, st.e, st.falla, r, b, quemados);
       if (r === b) return { corto: 'Suena', txt: 'Suena', sub: 'Mismo punto', exp: 'Las dos puntas están en el mismo punto: así se comprueba que el tester y sus cables están buenos.' };
       if (!q) return { corto: 'No suena', txt: 'No suena', sub: 'Abierto', exp: 'No hay unión entre las dos puntas. Es lo normal si hay un contacto o un relé abierto en medio; si es un solo cable, un fusible o un contacto cerrado, está cortado.' };
@@ -368,7 +369,7 @@ export function crearVivo(cont, c, op = {}) {
   const apoyo = () => st.util === 'lamp' ? `<p class="v-negra"><button type="button" class="boton chico" data-pinza>Pasar la pinza al ${st.pinza === '-' ? 'positivo, para buscar masa' : 'negativo, para buscar positivo'}</button></p>`
     : `<p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>`;
   // el cable del punto elegido: su color y de qué pin a qué pin va
-  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (/^[A-C]?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
+  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
   function cableDe(r) {
     const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) return '';
     const cortado = st.falla?.tipo === 'abierta' && c.conexiones[st.falla.cable], otro = cortado && xs.includes(cortado) ? (cortado.desde === r ? cortado.hasta : cortado.desde) : null;
@@ -383,7 +384,7 @@ export function crearVivo(cont, c, op = {}) {
           ${apoyo()}
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
           ${cableDe(r)}${tablaPines(c, k, r.slice(r.indexOf('.') + 1)) || dibujoPieza(base, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
-          ${t ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
+          ${t && !noMedir(c, r) ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">${PIDE[st.util]}</p>`);
     } else if (st.modo === 'ruta') {
       const p = ruta[st.paso], partes = [...new Set(ruta.map(x => x.parte))];

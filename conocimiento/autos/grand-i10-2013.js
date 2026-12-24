@@ -5,6 +5,7 @@
 // En estos años el módulo de carrocería va con otra caja y otros pines (M04): los circuitos de 2019 que dependen de él no se copian.
 // `estado` de cada circuito: nivel 'si' (hay lámina de esos años), 'parte' o 'no', y qué se le dice al mecánico.
 import { circuito, piezas, colores } from './grand-i10.js';
+import { RESTO } from './grand-i10-resto.js';
 
 const { BAT, F26, V, R, CD, DADO, fus, tierra, PANEL } = piezas, MT = 'Manual de taller Hyundai 2013 a 2017';
 const foco = (id, nombre, conector, mas, menos) => ({ id, tipo: 'ampolleta', nombre, conector, pin: { '+': mas, '-': menos } }), llave = txt => ({ id: 'contacto', txt });
@@ -87,7 +88,7 @@ const DEL_MANUAL = pines('E100-K:13 14 37 57 75 79; M01-A:1 20 32 33 36 39 40; M
 // mismo pin y color en el i10 de 2014 y en el Grand i10 de 2019 (M42, F37 y F38 llevan otro número en 2014)
 const EN_LOS_DOS = pines('E107:5; E158:2; E128:1; R03:4; M02-W:14; M16:5 6; M17:2; M20:2; D03L:14 15; D06:7; D07:7 8; D17:7 8; D11:6; M19:4 6 14; M09-A:1 3 4 5 6 7 14 18 19; M09-B:11; M09-C:5 16 20; R15:1; M13:2 4; E161:1 2; D18:5 6; D38:1 2; D48:5 6; M42:1 2 3 4 6; F37:1 2; F38:1 2; F19:2');
 // lámina de 2014, en enchufes cuyos demás pines (o el otro extremo del cable) son iguales en el Grand i10
-const MISMO_ENCHUFE = pines('E107:1 2; E158:1 3; R03:3; M16:1 3 4; M17:1; M20:1 3 4; D03L:5 6 8 9 10 11 12 13 16 17; D11:1 3 4 8; D31:1 3 4 6 8; D41:1 3 4 6 8; D05:1 2; D15:1 2; D35:1 2; D45:1 2; D06:1 3 4 6 12; D07:1 2 3; D17:1 2 3');
+const MISMO_ENCHUFE = pines('E107:1 2; E158:1 3; R03:3; M16:1 3 4; M17:1; M20:1 3 4; D03L:5 6 8 9 10 11 12 13 16 17; D11:1 3 4 8; D31:1 3 4 6 8; D41:1 3 4 6 8; D05:1 2; D15:1 2; D35:1 2; D45:1 2; D06:1 3 4 6 12; D07:1 2 3; D17:1 2 3; M01-A:14 16; F09:1 3');
 // cables que llegan a un relé de la caja, sin enchufe propio en el dibujo: color visto en esas mismas láminas
 const A_RELE = { calefaccion: { P: 'igual', 'B/O': 'igual' }, boton: { 'R/B': 'si' }, contacto_boton: { P: 'igual', L: 'igual', B: 'igual', Y: 'igual', G: 'igual' } };
 const RESPALDO = { si: 'Confirmado para 2013 a 2017.', igual: 'Respaldado: sale igual en las láminas de 2014 y en el Grand i10.', no: 'Por comprobar en 2013 a 2017: mira el color y mide antes de cortar.' };
@@ -115,7 +116,7 @@ function conRespaldo(circuitos, tres) {
   });
 }
 // circuitos que no salen completos en el manual de 2013 a 2017: se mira cable por cable
-const SIN_LAMINA = new Set(['posicion_sb', 'iluminacion', 'aire', 'toma', 'tablero', 'red_can', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon']);
+const SIN_LAMINA = new Set(['posicion_sb', 'iluminacion', 'aire', 'toma', 'tablero', 'red_can', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon', 'bencina']);
 // dependen del módulo de carrocería de 2019, que en estos años tiene otros pines
 const FUERA = new Set(['posicion', 'cierre', 'diurnas', 'alarma', 'sensores']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
@@ -148,7 +149,7 @@ const AJUSTES = {
   iluminacion: { ...alPal, paso: ['Orden del relé.', ORDEN_PAL], txt: [['emergencia M22 pin 4', 'emergencia M22 pin 2'], [' Sin módulo de carrocería el botón de emergencia es el M21, pines 2 y 3.', '']], eme: { pin: { '+': '2', '-': '3' } } },
   cierre_sb: { nombre: 'Cierre centralizado', mas: [CONMOD('el cierre lo maneja el módulo')] },
 };
-const corto = id => id.slice(5);
+const corto = id => id.slice(5), DEL_RESTO = new Set(RESTO.map(c => corto(c.id))), conResto = base => [...base.circuitos, ...RESTO.map(c => ({ ...c, id: (base.id === '1.0' ? 'g3la_' : 'g4la_') + corto(c.id) }))];
 
 const cable = (x, cod) => { const [color, franja] = colores(cod); return { ...x, cod, color, franja }; };
 function variante(c, tres) {
@@ -169,7 +170,7 @@ const quita84 = v => { const p = v.mod?.ecu?.pines; if (!p || !('84' in p)) retu
 const VACIOS = ['15', '32', '36', '58', '84', '89'];
 export function de2013(base) {
   const tres = base.id === '1.0', pre = tres ? 'g3la_' : 'g4la_', nuevo = new Map(NUEVOS.map(c => [corto(c.id), c]));
-  const circuitos = conRespaldo(base.circuitos.filter(c => !FUERA.has(corto(c.id))).map(c => {
+  const circuitos = conRespaldo(conResto(base).filter(c => !FUERA.has(corto(c.id))).map(c => {
     const k = corto(c.id), n = nuevo.get(k);
     return { ...(n ? { ...n, id: c.id } : variante(c, tres)), fuente: tres && DE_MOTOR.has(k) ? 'Esquema de Hyundai 2015, G 1.0 MPI' : SIN_LAMINA.has(k) ? `${MT}, láminas del i10 2014 y esquema de Hyundai 2019` : MT };
   }), tres);
@@ -186,8 +187,8 @@ export function de2013(base) {
 // ---------- 2018 a 2019: lo mismo que ya estaba, con su aviso ----------
 const SI18 = 'Confirmado con el esquema de Hyundai de 2019. Si tu auto es 2018, comprueba el color del cable antes de cortar.', IA18 = 'Confirmado con el esquema de Hyundai de 2019, salvo los pines que las notas o la fuente marcan como tomados de otro esquema.';
 export function de2018(base) {
-  const circuitos = base.circuitos.map(c => {
-    const k = corto(c.id), estado = /^(caja|selector)$/.test(k) ? { nivel: 'no', txt: 'La lámina es de 2013 a 2017: no hay una de 2018 a 2019. Confirma pin y color en el auto antes de cortar o empalmar.' } : /europeo|i10 2014|manual de taller/i.test(c.fuente || '') && !/^(bocina|frenos|retroceso|viraje|abs)$/.test(k) ? { nivel: 'parte', txt: IA18 } : { nivel: 'si', txt: base.id === '1.0' && DE_MOTOR.has(k) ? 'Tomado de los esquemas de Hyundai de 2015 y 2019. Comprueba el color del cable antes de cortar.' : SI18 };
+  const circuitos = conResto(base).map(c => {
+    const k = corto(c.id), estado = /^(caja|selector)$/.test(k) || DEL_RESTO.has(k) ? { nivel: 'no', txt: 'La lámina es de 2013 a 2017: no hay una de 2018 a 2019. Confirma pin y color en el auto antes de cortar o empalmar.' } : /europeo|i10 2014|manual de taller/i.test(c.fuente || '') && !/^(bocina|frenos|retroceso|viraje|abs)$/.test(k) ? { nivel: 'parte', txt: IA18 } : { nivel: 'si', txt: base.id === '1.0' && DE_MOTOR.has(k) ? 'Tomado de los esquemas de Hyundai de 2015 y 2019. Comprueba el color del cable antes de cortar.' : SI18 };
     return { ...c, estado };
   });
   return { ...base, nombre: base.nombre.replace(',', ' 2018 a 2019,'), circuitos, anio: { id: '2018', desde: 2018, hasta: 2019, etiqueta: '2018 a 2019', aviso: 'El esquema es de 2019. No hay uno propio de 2018: en ese año comprueba el color del cable antes de cortar.' } };

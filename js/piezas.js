@@ -89,6 +89,7 @@ function modulo(ps, nombre, x = 40) {
 }
 // dibujo que corresponde a cada pieza: por circuito, o por su tipo
 const CUAL = {
+  'tablero_instrumentos.flo': 'sin', // el flotador no tiene dibujo propio
   'luces_freno.int': 'pedal', 'partida.llave': 'llave', 'partida.seg': 'pedal', 'carga.llave': 'llave', 'retroceso.llave': 'llave', 'inyectores.llave': 'llave', 'alimentacion_ecu.llave': 'llave', 'encendido.llave': 'llave', 'airbag.llave': 'llave',
   'carga.tes': 'testigo', 'abs.tes': 'testigo', 'airbag.tes': 'testigo', 'electroventilador.ven': 'ventilador', 'bocina.pul': 'bocina_volante', 'faros.int': 'palanca', 'luces_posicion.int': 'palanca', 'limpiaparabrisas.agua': 'palanca',
   'alzavidrios.sub': 'botonera', 'alzavidrios.baj': 'botonera', 'bomba_combustible.bom': 'bomba', 'limpiaparabrisas.bom': 'bomba_agua', 'aire_acondicionado.pres': 'presostato', 'aire_acondicionado.emb': 'embrague', 'retroceso.int': 'caja',

@@ -23,7 +23,6 @@ const PROPIOS = [
     diag: [['Positivo de los inyectores.', V, 'Pin 1 de cada inyector (1: gris; 2: rosado; 3: naranjo)', SUELTO, '12 V', 'Falta en los tres: fusible INYECTOR de 10 A o relé de control del motor. Falta en uno: su cable cortado.', 'iny1.+'],
       ['Bobina del inyector.', R, 'Entre los pines 1 y 2 del inyector', CORTADO, 'El mismo valor en los tres', 'Si uno marca abierto o muy distinto de los demás, ese inyector está malo.', 'iny1.+'],
       ['Pulso del computador.', V, 'Pin 2 del inyector, con lámpara de LED o noid', 'Motor girando', 'Parpadea', 'Sin pulso en uno: mide continuidad de su cable hasta el computador (1: azul al pin 9; 2: blanco al pin 51; 3: verde al pin 74).', 'iny1.-'], MASA_ECU],
-    notas: ['En autos 2013 a 2017 el positivo es gris en los tres inyectores.'],
   }),
   circuito({
     id: 'g3la_encendido', base: 'encendido', nombre: 'Bobinas de encendido', desc: 'Cada cilindro tiene su propia bobina. Las tres reciben 12 V por el mismo fusible y el computador las maneja por separado: una bobina mala bota un solo cilindro.',
@@ -66,6 +65,6 @@ pon('P0350', 'b1', '+', 'a', 'Una bobina no recibe positivo o no responde. Mide 
 
 export default {
   ...BASE, id: '1.0', etiqueta: '1.0, tres cilindros', nombre: 'Grand i10 BA, motor 1.0 (G3LA)', motor: '1.0 (G3LA)',
-  aviso: 'Corresponde al motor 1.0 de tres cilindros. Si el tuyo es el 1.2 de cuatro cilindros, cámbialo arriba.', fuente: 'Esquemas de Hyundai 2015 y 2019 (BA), G 1.0 MPI', pines: PINES_10, circuitos: CIRCUITOS_10, codigos: CODIGOS_10, otroColor: { 13: 'L', 18: 'W', 19: 'P' }, sinUsoAntes: [15, 32, 36, 58, 89],
+  aviso: 'Corresponde al motor 1.0 de tres cilindros. Si el tuyo es el 1.2 de cuatro cilindros, cámbialo arriba.', fuente: 'Esquemas de Hyundai 2015 y 2019 (BA), G 1.0 MPI', pines: PINES_10, circuitos: CIRCUITOS_10, codigos: CODIGOS_10,
   reemplaza: Object.fromEntries(Object.entries(BASE.reemplaza).map(([k, v]) => [k, id10(v)])),
 };

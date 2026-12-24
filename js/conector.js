@@ -22,7 +22,7 @@ const claro = h => [1, 3, 5].reduce((n, i, j) => n + parseInt(h.slice(i, i + 2),
 
 export function detallePin(auto, n, slug, t) {
   const p = auto.pines[n]; if (!p) return '';
-  return `<p class="cn-d"><b>Pin ${n}</b>${p[0] ? `<span>${cable(p[0])}</span>` : ''}</p>${auto.otroColor?.[n] ? `<p class="cn-n"><strong>En autos 2013 a 2017</strong> ${cable(auto.otroColor[n])}.</p>` : ''}${auto.sinUsoAntes?.includes(+n) ? '<p class="cn-n"><strong>En autos 2013 a 2017</strong> este pin viene vacío.</p>' : ''}<p class="cn-f"><strong>${esc(p[1])}</strong> Va a: ${esc(p[2])}.</p>${auto.niveles?.[n] ? `<p class="cn-n"><strong>Debe marcar</strong> ${esc(auto.niveles[n])}.</p>` : ''}${p[3] ? `<p><a class="boton" href="#/c/${esc(p[3])}?auto=${esc(slug)}&t=${esc(t)}${p[4] ? '&ver=' + esc(p[4]) : ''}">Ver su circuito</a></p>` : ''}`;
+  return `<p class="cn-d"><b>Pin ${n}</b>${p[0] ? `<span>${cable(p[0])}</span>` : ''}</p><p class="cn-f"><strong>${esc(p[1])}</strong> Va a: ${esc(p[2])}.</p>${auto.niveles?.[n] ? `<p class="cn-n"><strong>Debe marcar</strong> ${esc(auto.niveles[n])}.</p>` : ''}${p[3] ? `<p><a class="boton" href="#/c/${esc(p[3])}?auto=${esc(slug)}&t=${esc(t)}${p[4] ? '&ver=' + esc(p[4]) : ''}">Ver su circuito</a></p>` : ''}`;
 }
 // Enchufe y número de un pin: "C17" del M04 es el 17 del M04-C, y "M29-1" es el 1 del M29.
 const enchufeDe = (k, n) => { let r = /^([A-C])(\d+)$/.exec(n); if (r) return [`${k.conector}-${r[1]}`, r[2]]; r = /^([A-Z]\d+)-(\d+)$/.exec(n); return r ? [r[1], r[2]] : [k.conector, n]; };

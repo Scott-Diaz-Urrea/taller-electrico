@@ -100,7 +100,6 @@ export const CIRCUITOS_AUTO = [
       ['Fusible y alimentación del relé.', V, 'Fusible ECU1 de 30 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Fusible quemado o sin positivo de batería en la caja.', 'f16.salida'],
       ['Mando del relé.', V, 'Pin 30 (azul con línea naranja)', DADO, 'Casi 0 V: el computador lo pone a masa', 'Si marca 12 V, el computador no da la orden: revisa primero el pin 18 y las masas. Si no hay voltaje y el relé no pega, la bobina o el cable está cortado.', 'ecu.30'],
       ['Salida del relé.', V, 'Pin 5 (verde con línea negra) y pin 6 (verde)', DADO, '12 V en los dos', 'Falta en los dos: relé. Falta en uno: su fusible, SENSOR1 o INYECTOR, de 10 A.', 'ecu.5']],
-    notas: ['El cable del pin 18 cambió de color: rojo con línea naranja en los autos 2019 y blanco en los 2013 a 2017. Guíate por el número del pin.'],
   }),
   circuito({
     id: 'g4la_inyectores', base: 'inyectores', nombre: 'Inyectores', desc: 'Los cuatro inyectores reciben 12 V por el mismo fusible, cada uno con un cable de distinto color. El computador pone a masa cada uno por su propio cable, y ahí abre.',
@@ -111,7 +110,6 @@ export const CIRCUITOS_AUTO = [
     diag: [['Positivo de los inyectores.', V, 'Pin 1 de cada inyector (1: gris; 2: amarillo; 3: rosado; 4: naranjo)', SUELTO, '12 V', 'Falta en los cuatro: fusible INYECTOR de 10 A o relé de control del motor. Falta en uno: su cable cortado.', 'iny1.+'],
       ['Bobina del inyector.', R, 'Entre los pines 1 y 2 del inyector', CORTADO, 'El mismo valor en los cuatro', 'Si uno marca abierto o muy distinto de los demás, ese inyector está malo.', 'iny1.+'],
       ['Pulso del computador.', V, 'Pin 2 del inyector, con lámpara de LED o noid', 'Motor girando', 'Parpadea', 'Sin pulso en uno: mide continuidad de su cable hasta el computador (1: azul al pin 9; 2: blanco al pin 8; 3: café al pin 51; 4: verde al pin 74).', 'iny1.-'], MASA_ECU],
-    notas: ['En autos 2013 a 2017 el positivo es gris en los cuatro inyectores, y el cable del inyector 3 al pin 51 es verde, no café.'],
   }),
   circuito({
     id: 'g4la_encendido', base: 'encendido', nombre: 'Bobina de encendido', desc: 'Una sola bobina atiende a los cuatro cilindros: una mitad da chispa a los cilindros 1 y 4, y la otra a los cilindros 2 y 3. Por eso las fallas aparecen de a pares.',
@@ -133,7 +131,6 @@ export const CIRCUITOS_AUTO = [
       ['Cable del calefactor al computador.', R, 'Superior: pin 4 (blanco con línea negra) al pin 7. Inferior: pin 4 (azul) al pin 71', CORTADO, 'Continuidad', 'Cable cortado, muchas veces rozado con el escape.', 'ecu.7'],
       ['Señal del superior.', V, 'Pin 1 (azul) del E116-1', 'Motor caliente en marcha', 'Cambia rápido entre 0,1 y 0,9 V', 'Fija abajo: mezcla pobre o entrada de aire. Fija arriba: mezcla rica. Sin cambio alguno: sensor.', 'sup.señal'],
       ['Masa de los sensores.', CD, 'Pin 2 de cada sensor a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta el computador (superior: verde con línea negra al pin 86; inferior: café con línea negra al pin 84).', 'sup.masa señal']],
-    notas: ['En autos 2013 a 2017 el pin 84 viene vacío: los dos sensores comparten la masa y llegan juntos al pin 86 por el cable verde con línea negra.'],
   }),
   circuito({
     id: 'g4la_levas', base: 'sensor_5v', nombre: 'Sensores de levas', desc: 'Dos sensores de efecto Hall, uno por eje de levas. Reciben 12 V por el fusible SENSOR1 y su señal baja a 0 V cada vez que pasa un diente.',
@@ -206,7 +203,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['Las dos alimentaciones.', V, 'Pin 3 (rojo) y pin 2 (rosado con línea negra) del E144', SUELTO, 'Entre 3,2 y 3,4 V en los dos', 'Falta uno: cable al computador (rojo al pin 43, rosado con línea negra al pin 19).', 'ped.5V 1'],
       ['Las dos masas.', CD, 'Pin 5 (negro) y pin 6 (azul con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Cable cortado hasta los pines 41 y 65.', 'ped.masa 1'],
       ['Las dos señales.', V, 'Pin 4 (café) y pin 1 (amarillo)', 'Contacto dado, pisando despacio', 'Suelto: 0,2 a 0,7 V. A fondo: 1,2 a 2,4 V. Suben juntas, sin saltos', 'Salto en una: cambia el pedal. Señales buenas en el pedal y malas en el escáner: cables a los pines 67 y 69.', 'ped.señal 1']],
-    notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.', 'El cable del pin 19 es rosado con línea negra en los autos 2019 y rosado entero en los 2013 a 2017.'],
+    notas: ['La alimentación del pedal es de 3,3 V, no de 5 V: no la tomes por una falla.'],
   }),
   circuito({
     id: 'g4la_valvulas', base: 'inyectores', nombre: 'Válvulas VVT y de purga', desc: 'Las válvulas de aceite mueven los variadores de los dos ejes de levas, y la de purga lleva los vapores de bencina al motor. Las tres reciben 12 V por el fusible SENSOR1 y el computador las pone a masa.',
@@ -326,7 +323,7 @@ for (const [paso, cods] of [[3, 'P0750 P0753 P0755 P0758 P0760 P0763 P0765 P0768
 
 export default {
   slug: 'hyundai-grand-i10', id: '1.2', etiqueta: '1.2, cuatro cilindros', niveles: NIVELES, tabla: 'hyundai-BA-cl', nombre: 'Grand i10 BA, motor 1.2 (G4LA)', motor: '1.2 (G4LA)', conector: 'E100-K', enchufes: ENCHUFES,
-  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, otroColor: { 13: 'L', 18: 'W', 19: 'P', 51: 'G' }, sinUsoAntes: [15, 32, 36, 58, 84, 89], circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
+  aviso: 'Corresponde al motor 1.2 de cuatro cilindros. Si el tuyo es el 1.0 de tres cilindros, cámbialo arriba.', fuente: 'Esquema de Hyundai 2019, G 1.2 MPI', pines: PINES, circuitos: CIRCUITOS_AUTO, cables: CABLES, codigos: CODIGOS,
   cualTengo: 'Si hay una sola bobina con cables hacia las bujías, es el 1.2. Si cada bujía tiene su propia bobina encima, es el 1.0.',
   // circuitos generales que quedan reemplazados por los de este auto
   reemplaza: { alimentacion_ecu: 'g4la_alimentacion', inyectores: 'g4la_inyectores', encendido: 'g4la_encendido', sonda_oxigeno: 'g4la_sondas', sensor_5v: 'g4la_5v', sensor_temperatura: 'g4la_temperatura', bomba_combustible: 'g4la_bomba', ...REEMPLAZA, ...REEMPLAZA_LUCES, ...REEMPLAZA_MAS, ...REEMPLAZA_PUERTAS },

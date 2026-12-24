@@ -6,7 +6,7 @@ import * as N from './normas.js';
 import { COMPONENTES, CATEGORIAS } from './componentes.js';
 import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from './mediciones.js';
 import { CIRCUITOS } from './circuitos.js';
-import { AUTOS, circuitoPorId, fallaDeCodigo } from './autos.js';
+import { AUTOS, fallaDeCodigo } from './autos.js';
 import { desempacar } from './empaque.js';
 import { MARCAS, MARCAS_NOTA } from './marcas.js';
 import { MODELOS_TOP, ESTADOS_MANUAL, MODELOS_NOTA } from './modelos.js';
@@ -93,12 +93,14 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
 // Autos con pines propios: cada cable llega al pin del computador con el color que dice la lista de pines, los códigos apuntan a piezas que existen.
 const FUS = desempacar(JSON.parse(readFileSync(new URL('../datos/fusibles.json', import.meta.url), 'utf8'))), tablaAuto = a => FUS.find(t => t.id === a.tabla).cajas.flatMap(c => c.fusibles);
 for (const a of AUTOS) {
+  const circuitoPorId = id => a.circuitos.find(c => c.id === id) || CIRCUITOS.find(c => c.id === id);
+  if (a.anio && a.circuitos.some(c => !c.estado?.txt)) err(`${a.slug} ${a.id} ${a.anio.id}: un circuito no dice si está confirmado para esos años`);
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
       const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);
       if (!p) err(`${c.id}: el pin ${r} no está en la lista`);
       else if (a.sinColor) { const n = k.pin?.[otro.slice(otro.indexOf('.') + 1)]; if (x.cod || p[0]) err(`${c.id}: ${r} lleva color y en este motor no se conoce`); if (n && !/dos sensores/.test(p[2]) && !p[2].toLowerCase().includes(`${k.nombre.toLowerCase().replace(', pista', '')}, pin ${n}`) && !['g3la_5v'].includes(c.id)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.nombre} pin ${n} en el circuito`); }
-      else if (p[0] !== x.cod && !(a.id === '1.0' && r === 'ecu.86' && x.cod === 'Br/B')) err(`${c.id}: ${r} es ${p[0]} en la lista y ${x.cod} en el cable`);
+      else if (p[0] !== x.cod && !((a.id === '1.0' || a.anio?.id === '2013') && r === 'ecu.86' && x.cod === 'Br/B')) err(`${c.id}: ${r} es ${p[0]} en la lista y ${x.cod} en el cable`);
       else if (k.conector) { const n = otro.slice(otro.indexOf('.') + 1), pin = c.vivo.mod?.[k.id] ? n : k.pin[n]; if (!p[2].includes(k.conector) || pin && !p[2].includes(`${k.conector} pin ${pin}`)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.conector} pin ${pin} en el circuito`); }
     }
     // cada fusible existe en la tabla de este auto con ese amperaje

@@ -22,7 +22,7 @@ import { desempacar } from '../conocimiento/empaque.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { crearVivo } from './vivo.js';
 import { dondeEsta } from './piezas.js';
-import { autoReal, motoresDe, elegirMotor, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
+import { autoReal, motoresDe, elegirMotor, aniosDe, anioElegido, elegirAnio, anioDeMarca, generalDe, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
 import { caraConector, detallePin, cable, muestra, nombreColor } from './conector.js';
 import { pasoEnDibujo } from '../conocimiento/simular.js';
 import { esperar, aviso, cargando } from './avisos.js';
@@ -285,12 +285,17 @@ const versionTabla = t => t.etiqueta.split(' · ')[0];
 // Autos con pines y colores conocidos (conocimiento/autos/): sus circuitos van primero, y después el conector del computador.
 // Un mismo auto con dos motores: el selector va arriba de todo lo que cambia. href: a dónde lleva cada motor.
 const selectorMotor = (a, href, ayuda) => { const l = motoresDe(a.slug); return l.length < 2 ? '' : `<div class="motor-de"><b id="motor-de">Motor</b><nav class="segmentos" aria-labelledby="motor-de">${l.map(x => `<a href="${esc(href(x))}" class="${x === a ? 'si' : ''}" ${x === a ? 'aria-current="true"' : ''}>${esc(x.etiqueta)}</a>`).join('')}</nav>${ayuda ? `<p>${esc(a.cualTengo)}</p>` : ''}</div>`; };
+// El año del auto, igual que el motor: cambia el dibujo, los colores, los pines y las pruebas.
+const selectorAnio = (a, ayuda) => { const l = aniosDe(a.slug), va = anioElegido(a.slug); return l.length < 2 ? '' : `<div class="motor-de anio-de"><b id="anio-de">Año</b><nav class="segmentos" aria-labelledby="anio-de">${l.map(x => `<a href="${esc(conAnio(x))}" class="${x.id === a.anio.id ? 'si' : ''}" ${x.id === a.anio.id ? 'aria-current="true"' : ''}>${esc(x.etiqueta)}</a>`).join('')}</nav>${va ? '' : `<p class="aviso">Elige el año de tu auto: cambian cables y pines. Se está mostrando ${esc(a.anio.etiqueta)}.</p>`}${ayuda ? `<p>${esc(a.anio.aviso)}${l[l.length - 1].hasta < new Date().getFullYear() ? ` Desde ${l[l.length - 1].hasta + 1} es otra generación, con otros diagramas.` : ''}</p>` : ''}</div>`; };
+const conAnio = x => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set('anio', x.desde); return `${r}?${p}`; };
+const estadoAnio = (a, c) => c.estado ? `<p class="${c.estado.nivel === 'si' ? 'sub' : 'aviso'} estado-anio"><b>${esc(a.anio.etiqueta)}.</b> ${esc(c.estado.txt)}</p>` : '';
+const POR_VER = { parte: ' · confirmado en parte', no: ' · por confirmar en estos años' };
 const conMotor = x => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set('motor', x.id); return `${r}?${p}`; };
-const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? '' : ' y colores'} de este auto</h2>${selectorMotor(a, conMotor, true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
-  <div class="lista dos">${a.circuitos.map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas'))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
+const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? '' : ' y colores'} de este auto</h2>${selectorAnio(a, true)}${selectorMotor(a, conMotor, true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
+  <div class="lista dos">${a.circuitos.map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, (c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas')) + (POR_VER[c.estado?.nivel] || ''))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
 const seccionConector = (m, a) => `<h2 class="grande-2">Conector del computador</h2><p class="sub">${a.conector ? esc(a.conector) + ', 94' : 'Son 94'} pines. Toca un pin para ver qué hace y a dónde va.</p>
   <section class="tarjeta cn-caja" data-auto="${slug(m)}"><div class="cn-scroll">${caraConector(a)}</div><div class="cn-det" aria-live="polite"><p class="sub">Los pines en gris no se usan o no figuran en el esquema.</p></div></section>
-  <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th>${a.sinColor ? '' : '<th>Cable</th>'}<th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td>${a.sinColor ? '' : `<td>${cable(p[0])}${a.otroColor?.[n] ? `<small>2013 a 2017: ${cable(a.otroColor[n])}</small>` : a.sinUsoAntes?.includes(+n) ? '<small>2013 a 2017: vacío</small>' : ''}</td>`}<td>${esc(p[1])}<small>${esc(p[2])}${a.niveles[n] ? '. Debe marcar: ' + esc(a.niveles[n]) : ''}</small></td></tr>`).join('')}</table></details>`;
+  <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th>${a.sinColor ? '' : '<th>Cable</th>'}<th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td>${a.sinColor ? '' : `<td>${cable(p[0])}</td>`}<td>${esc(p[1])}<small>${esc(p[2])}${a.niveles[n] ? '. Debe marcar: ' + esc(a.niveles[n]) : ''}</small></td></tr>`).join('')}</table></details>`;
 const verPin = ev => { const p = ev.target.closest?.('.cn-caja [data-pin]'); if (!p) return; const caja = p.closest('.cn-caja'), a = autoReal(caja.dataset.auto); caja.querySelectorAll('.cn-p.si').forEach(x => x.classList.remove('si')); p.classList.add('si'); caja.querySelector('.cn-det').innerHTML = detallePin(a, p.dataset.pin, caja.dataset.auto, a.tabla); return true; };
 document.addEventListener('click', verPin);
 document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && verPin(ev)) ev.preventDefault(); });
@@ -469,6 +474,7 @@ function vistaInicio() {
     if (recordar) confirmarLocal(v.vin, m.marca, m.modelo);
     const choca = conf && m && slug(conf) !== slug(m);
     fichaVista = { marca: m?.marca || marca, modelo: m?.modelo || f.modelo.slice(0, 40), anios: f.anio, motor: m ? f.modelo.slice(0, 40) : '', vin: f.vin };
+    if (/^\d{4}$/.test(f.anio)) anioDeMarca(fichaVista.marca, f.anio);
     res.innerHTML = `<div class="tarjeta">
         <h3>${esc([marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Vehículo sin marca ni modelo')}</h3>
         ${foto && !foto.ok ? `<div id="foto-ficha"></div>
@@ -640,6 +646,7 @@ function tarjetaVin(r) {
   const nombre = `${f ? esc(f.marca) : 'Marca no identificada'}${r.anios.length ? ' · ' + r.anios[0] : ''}`;
   // Se recuerda el último VIN buscado en esta sesión para avisar si el diagrama abierto es de otro año.
   try { sessionStorage.setItem('taller_vin', JSON.stringify({ vin: r.vin, marca: f?.marca || '', anios: r.anios.slice(0, 1) })); } catch { /* sin almacenamiento */ }
+  anioDeMarca(f?.marca, r.anios[0]);
   const avisos = r.avisos.map(a => `<p class="aviso">${esc(a)}</p>`).join('');
   const datos = `<details class="tarjeta"><summary>Datos del VIN</summary>
     <p class="vin-txt">${esc(r.vin)}</p>
@@ -983,7 +990,7 @@ function dondeReal(c, m, r) {
   // la prueba que le toca: la que indica el código, la de ese pin, la de una pieza igual (otra rueda, otro solenoide) o la de esa pieza
   const pin = q.ref.slice(q.comp.length + 1), igual = p => { const i = p.ver?.indexOf('.'); return i > 0 && p.ver.slice(i + 1) === pin && circ.componentes.find(x => x.id === p.ver.slice(0, i))?.tipo === k.tipo; };
   const paso = circ.diagnostico[q.paso] || circ.diagnostico.find(p => p.ver === q.ref) || circ.diagnostico.find(igual) || circ.diagnostico.find(p => p.ver?.startsWith(q.comp + '.')) || circ.diagnostico[0];
-  return `${selectorMotor(a, conMotor)}<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
+  return `${selectorAnio(a)}${selectorMotor(a, conMotor)}${estadoAnio(a, circuitoPorId(q.circ))}<h2>Dónde está la falla</h2><section class="tarjeta falla-en"><h3>${esc(k.nombre)}${k.conector ? ` <span class="chip">${k.tipo === 'computador' ? '' : 'Conector '}${esc(k.conector)}</span>` : ''}</h3><p>${esc(q.txt)}</p>
       ${xs.length && k.tipo !== 'computador' ? `<h4>${q.falla ? 'Cable que acusa' : 'Cable que mirar'}</h4><ul class="cables-f">${xs.slice(0, 3).map(fila).join('')}</ul>` : ''}
       ${paso?.medir ? `<h4>Mide primero</h4><p>${esc(paso.medir.punto)}. ${esc(paso.medir.condicion)}. Debe dar: <b>${esc(paso.esperado)}</b>.</p>` : ''}</section>
     <div id="vivo-cod" data-cod="${esc(c)}"></div>
@@ -994,7 +1001,7 @@ function montarCodigo(c, m) { const d = document.getElementById('vivo-cod'), r =
 function dondeRevisar(c, m, tabla) {
   const real = codigoReal(c, m); if (real) { codigoPendiente = ''; return dondeReal(c, m, real); }
   const este = m && autoReal(slug(m)), otro = este && motoresDe(este.slug).find(x => x.codigos[c]);
-  if (otro) { codigoPendiente = ''; return `${selectorMotor(este, conMotor, true)}<p class="aviso">${esc(c)} no corresponde al motor ${esc(este.motor)}: acusa una pieza que solo lleva el ${esc(otro.motor)}. Revisa que el motor elegido sea el de este auto.</p>`; }
+  if (otro) { codigoPendiente = ''; return `${selectorAnio(este)}${selectorMotor(este, conMotor, true)}<p class="aviso">${esc(c)} no corresponde al motor ${esc(este.motor)}: acusa una pieza que solo lleva el ${esc(otro.motor)}. Revisa que el motor elegido sea el de este auto.</p>`; }
   const id = circuitoDe(c), circ = CIRCUITOS.find(x => x.id === id);
   const enlace = (extra = '') => `#/c/${id}?cod=${c}${m ? '&auto=' + slug(m) : ''}${tabla ? '&t=' + tabla.id : ''}${extra}`;
   const abrir = circ ? `<div class="grandes dos">${grande(enlace(), ICONO[id] ? id : 'esquema', 'Ver el circuito en vivo', esc(circ.nombre), 'principal')}${grande(enlace('&buscar=1'), 'medidor', 'Buscar la falla con el tester', 'Te dice dónde medir y va descartando')}</div>` : '';
@@ -1201,7 +1208,7 @@ let visor = null;
 const verRef = (c, k) => { const x = k && c.conexiones.find(w => (w.color || w.pinDesde || w.pinHasta) && [w.desde, w.hasta].some(r => r.startsWith(k + '.'))); return x && [x.desde, x.hasta].find(r => r.startsWith(k + '.')); };
 const accionImprimir = `<button type="button" class="boton" id="imprimir-c">Imprimir hoja de trabajo</button>`;
 function vistaCircuito(id, q) {
-  const a = autoDeCircuito(id) || autoReal(q.get('auto')); id = a?.reemplaza[id] || id; // este auto tiene su propia versión de ese circuito
+  const a = autoDeCircuito(id) || autoReal(q.get('auto')); if (a && !circuitoPorId(id)) id = generalDe(id) || id; id = a?.reemplaza[id] || id; // este auto tiene su propia versión de ese circuito
   const propio = autoDeCircuito(id); if (propio) elegirMotor(propio.slug, propio.id); // los códigos y el conector siguen al motor de este circuito
   const c = circuitoPorId(id);
   if (!c) return noEncontrado();
@@ -1222,7 +1229,7 @@ function vistaCircuito(id, q) {
   app.innerHTML = `
     ${m ? bandaAuto(m, 'falla') + subtitulo(volverCod || `#/m/${slug(m)}/falla`, cod ? 'Código ' + cod : 'Todos los sistemas', esc(c.nombre)) : banda({ volver: cod ? [volverCod, 'Código ' + cod] : ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
-    ${c.real ? `${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>` : ''}
+    ${!c.real && a?.anio && m ? selectorAnio(a) + `<p class="aviso estado-anio"><b>${esc(a.anio.etiqueta)}.</b> Este dibujo muestra cómo funciona el circuito. No trae los pines ni los colores de cable de estos años.</p>` : ''}${c.real ? `${selectorAnio(propio)}${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>${estadoAnio(propio, c)}` : ''}
     <div id="vivo"></div>
     ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
@@ -1650,6 +1657,7 @@ async function partesDe(sec) {
 async function ruta() {
   const motor = location.hash.match(/[?&]motor=([\d.]+)/), deAuto = location.hash.match(/(?:^#\/m\/|[?&]auto=)([^/?&]+)/);
   if (motor && deAuto) elegirMotor(deAuto[1], motor[1]);
+  const anio = location.hash.match(/[?&]anio=(\d{4})/); if (anio && deAuto) elegirAnio(deAuto[1], anio[1]);
   await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
   if (!carpetaLista) { carpetaLista = true; await Promise.all([iniciarCarpeta().catch(() => {}), cargarCatalogo(), cargarLogos()]); }
   const seccionNueva = location.hash.replace(/^#/, '').split('/')[1] || '', antesDe = location.hash;

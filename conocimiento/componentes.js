@@ -111,7 +111,7 @@ export const COMPONENTES = [
     confianza: 'alta',
   },
   {
-    id: 'alternador', nombre: 'Alternador', categoria: 'alimentacion', pines: ['B+', 'D+', 'masa'],
+    id: 'alternador', nombre: 'Alternador', categoria: 'alimentacion', pines: ['B+', 'D+', 'IG', 'masa'],
     desc: 'Genera electricidad con el motor en marcha para cargar la batería y alimentar los consumos. El regulador controla el voltaje.',
     comoProbar: [
       'Voltaje de batería con el motor en marcha (ver valores de carga).',

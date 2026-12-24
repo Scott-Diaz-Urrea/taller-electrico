@@ -1,18 +1,30 @@
 // Autos con circuitos propios: pin, color de cable y conector reales (conocimiento/autos/<modelo>.js).
 import GRAND_I10 from './autos/grand-i10.js';
 import GRAND_I10_10 from './autos/grand-i10-10.js';
+import { de2013, de2018 } from './autos/grand-i10-2013.js';
 import { CIRCUITOS } from './circuitos.js';
 
-// Un auto con varios motores tiene una entrada por motor, con el mismo slug. La primera es la que se muestra si no se ha elegido.
-export const AUTOS = [GRAND_I10, GRAND_I10_10];
-export const motoresDe = s => AUTOS.filter(a => a.slug === s);
-const CLAVE = 'taller_motor_', elegidos = {};
-const motorElegido = s => { if (!(s in elegidos)) { try { elegidos[s] = localStorage.getItem(CLAVE + s); } catch { elegidos[s] = null; } } return elegidos[s]; };
-export function elegirMotor(s, id) { if (motorElegido(s) === id) return; elegidos[s] = id; try { localStorage.setItem(CLAVE + s, id); } catch { /* sin almacenamiento: vale mientras la app esté abierta */ } }
-export const autoReal = s => { const l = motoresDe(s); return l.find(a => l.length > 1 && a.id === motorElegido(s)) || l[0]; };
-const PROPIOS = new Map(AUTOS.flatMap(a => a.circuitos.map(c => [c.id, c])));
-export const circuitoPorId = id => PROPIOS.get(id) || CIRCUITOS.find(c => c.id === id);
-export const autoDeCircuito = id => AUTOS.find(a => a.circuitos.some(c => c.id === id));
+// Un auto con varios motores tiene una entrada por motor y por grupo de años, con el mismo slug. La primera es la que se muestra si no se ha elegido.
+export const AUTOS = [GRAND_I10, GRAND_I10_10].flatMap(a => [de2018(a), de2013(a)]);
+const guarda = {}; // lo elegido en este equipo, por auto
+const leer = (k, s) => { const n = k + s; if (!(n in guarda)) { try { guarda[n] = localStorage.getItem(n); } catch { guarda[n] = null; } } return guarda[n]; };
+const poner = (k, s, v) => { if (leer(k, s) === v) return; guarda[k + s] = v; try { localStorage.setItem(k + s, v); } catch { /* sin almacenamiento: vale mientras la app esté abierta */ } };
+const MOTOR = 'taller_motor_', ANIO = 'taller_anio_', deSlug = s => AUTOS.filter(a => a.slug === s);
+// Grupos de años de un auto, del más antiguo al más nuevo.
+export const aniosDe = s => [...new Map(deSlug(s).filter(a => a.anio).map(a => [a.anio.id, a.anio])).values()].sort((a, b) => a.desde - b.desde);
+export const anioElegido = s => aniosDe(s).find(x => x.id === leer(ANIO, s));
+const delAnio = s => { const l = deSlug(s), x = anioElegido(s)?.id || l[0]?.anio?.id; return l.filter(a => a.anio?.id === x); };
+export const motoresDe = s => delAnio(s);
+export const elegirMotor = (s, id) => poner(MOTOR, s, id);
+// Recibe un año cualquiera (2016) y deja puesto el grupo que lo contiene. Devuelve false si ese año no está cubierto.
+export function elegirAnio(s, anio) { const x = aniosDe(s).find(y => +anio >= y.desde && +anio <= y.hasta); if (x) poner(ANIO, s, x.id); return !!x; }
+// Un VIN o un padrón ya dice el año: se deja puesto en los autos de esa marca.
+export const anioDeMarca = (marca, anio) => { if (marca && anio) new Set(AUTOS.map(a => a.slug)).forEach(s => { if (s.startsWith(marca.toLowerCase() + '-')) elegirAnio(s, anio); }); };
+export const autoReal = s => { const l = motoresDe(s); return l.find(a => l.length > 1 && a.id === leer(MOTOR, s)) || l[0]; };
+export const autoDeCircuito = id => AUTOS.find(a => a.circuitos.some(c => c.id === id) && motoresDe(a.slug).includes(a));
+// Un circuito que existe en el auto, pero no en los años elegidos: devuelve el general que le corresponde.
+export const generalDe = id => AUTOS.flatMap(a => a.circuitos).find(c => c.id === id)?.base;
+export const circuitoPorId = id => autoDeCircuito(id)?.circuitos.find(c => c.id === id) || CIRCUITOS.find(c => c.id === id);
 
 // Los cables que se conocen de un circuito general en este auto, puestos sobre él.
 export function conCables(auto, c) {

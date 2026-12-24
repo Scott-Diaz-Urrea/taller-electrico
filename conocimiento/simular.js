@@ -84,7 +84,8 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
   nodo(bat + '.+'); nodo(bat + '.-');
   const hay = r => N.has(r), exclusivo = cfg.controles.find(k => k.exclusivo);
   // abre: contacto que se abre al accionar el mando · con: otro mando que debe estar puesto
-  const cerrado = k => { const inv = cfg.controles.find(x => x.abre === k); if (inv) return estado[inv.id] ? 0 : 1; const ct = cfg.controles.find(x => x.comp === k); return ct ? (ct.con && !estado[ct.con] ? 0 : estado[ct.id]) : exclusivo?.exclusivo.includes(k) ? (estado[exclusivo.id] === k ? 2 : cfg.reposo) : 1; };
+  // junto: contactos que se cierran con una posición de otro mando
+  const cerrado = k => { const j = cfg.controles.find(x => x.junto?.[k] !== undefined); if (j) return String(estado[j.id]) === String(j.junto[k]) ? 1 : 0; const inv = cfg.controles.find(x => x.abre === k); if (inv) return estado[inv.id] ? 0 : 1; const ct = cfg.controles.find(x => x.comp === k); return ct ? (ct.con && !estado[ct.con] ? 0 : estado[ct.id]) : exclusivo?.exclusivo.includes(k) ? (estado[exclusivo.id] === k ? 2 : cfg.reposo) : 1; };
   const rota = id => falla?.comp === id && falla.tipo;
   let reles = {}, V = {}, I = [], arranca = {}, R = [], S = [];
   const quemados = new Set(op.quemados);
@@ -115,6 +116,7 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
         case 'alternador':
           if (estado.alt && !mal) { S.push([p('B+'), p('masa'), V_CARGA, 0.004]); if (hay(p('D+'))) S.push([p('D+'), p('masa'), V_CARGA, 1]); }
           else if (hay(p('D+'))) res(p('D+'), p('masa'), 1);
+          if (hay(p('IG')) && !mal) res(p('IG'), p('masa'), 80);
           break;
         case 'motor_limpia': if (!mal) { res(p('baja'), p('masa'), 2.4); res(p('alta'), p('masa'), 1.4); } break;
         case 'terminador': res(p('a'), p('b'), 120); break;

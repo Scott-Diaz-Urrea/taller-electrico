@@ -23,7 +23,7 @@ Muestra el porcentaje de cada punto y nombra lo que falta. Hay que correrlo por 
 ## 3. Cara de los enchufes
 
 - Un archivo como `grand-i10-enchufes.js`. Solo van los enchufes cuyo número de pin y color calzan con los circuitos.
-- Donde no se conoce la forma, la lupa no aparece.
+- Donde no se conoce la forma, la lupa no aparece. El taller puede completarla con una foto desde "Fotos del auto".
 
 ## 4. Auto en 3D
 

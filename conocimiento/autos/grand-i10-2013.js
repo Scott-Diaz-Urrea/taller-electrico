@@ -105,10 +105,10 @@ function conRespaldo(circuitos, tres) {
     const dudas = new Set(); let n = 0, igual = 0;
     const conexiones = c.conexiones.map(x => {
       if (!x.cod) return x; n++;
-      if (leido(c)) return { ...x, resp: 'si', respTxt: RESPALDO.si };
+      const puntas = lados(c, x); if (leido(c)) return { ...x, resp: 'si', respTxt: RESPALDO.si, puntas };
       const l = lados(c, x).map(([p, txt]) => ({ txt, v: ok.has(p + x.cod) || DEL_MANUAL.has(p) ? 'si' : EN_LOS_DOS.has(p) || MISMO_ENCHUFE.has(p) ? 'igual' : 'no' })), suelto = A_RELE[corto(c.id)]?.[x.cod], resp = !l.length ? suelto || 'no' : l.some(y => y.v === 'no') ? 'no' : l.some(y => y.v === 'igual') ? 'igual' : 'si';
       if (resp === 'no') (l.length ? l.filter(y => y.v === 'no') : [{ txt: `cable ${x.color}${x.franja ? ' y ' + x.franja : ''}` }]).forEach(y => dudas.add(y.txt)); else if (resp === 'igual') igual++;
-      return { ...x, resp, respTxt: RESPALDO[resp] };
+      return { ...x, resp, respTxt: RESPALDO[resp], puntas, dudas: resp === 'no' ? puntas.filter((_, i) => l[i].v === 'no') : undefined };
     });
     const k = corto(c.id), fin = 'En el dibujo llevan la etiqueta punteada.';
     const estado = leido(c) || (!dudas.size && !igual) ? { nivel: 'si', txt: `Confirmado con ${tres && DE_MOTOR.has(k) ? 'el esquema de Hyundai de 2015' : 'el manual de taller de 2013 a 2017'}.` } : !dudas.size ? { nivel: 'igual', txt: 'Pines y colores respaldados: salen igual en las láminas de 2014 y en el Grand i10.' } : { nivel: 'parte', txt: `Comprueba el color antes de cortar en: ${[...dudas].join(', ')}. ${fin}` };

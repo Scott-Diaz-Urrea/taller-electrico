@@ -232,3 +232,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Las paradas sin `ver` ni conector nombrado muestran el auto completo. Si el equipo va lento baja la resolución solo; sin WebGL se avisa y se manda al dibujo.
 - te-v86: `A.trabaja(activo, malas)` prende luces, limpiaparabrisas, ventilador y bocina con el `activo` de `resolver`; la práctica parte por `sintoma(f)`; la punta negra del tester solo se dibuja en pruebas de voltaje (`irA(id, { tester: 'voltaje' })`). El enchufe de frente sale de `caraPieza`: donde no se conoce la forma, no aparece.
 - te-v87: la lupa (`.vj-lupa`) es una segunda escena dibujada en el mismo lienzo, con el enchufe de `formaPieza` y la punta en su pin. El diagrama de abajo y el 3D se siguen (`sigue(ref)` y `alTocar(ref)` de `vivo.js`); en práctica el diagrama no muestra la lectura.
+
+## Fotos del auto (te-v88)
+
+- `#/fotos/<slug>[/e/<enchufe>|/z/<motor|tablero|frente>]`: `js/fotos-vista.js`. Todo se calcula en el equipo; las fotos no se envían.
+- `js/ver-enchufe.js` (sin pantalla, se prueba en Node): `leerEnchufe` compara la foto con los colores conocidos de cada pin y elige lugar, filas y numeración. El color de la carcasa casi no cuenta como prueba. Las filas siempre las confirma la persona: a ciegas acierta bastante menos. `camara` calcula desde dónde se tomó una foto del auto con 4 o 5 piezas marcadas.
+- `js/fotos-auto.js`: IndexedDB `taller_fotos`, por auto y grupo de años. `aplicar()` suma la forma a `auto.enchufes` y pasa a confirmados los cables con `resp: 'no'` (usa `dudas`, que pone `grand-i10-2013.js`). Un color distinto se avisa y nunca cambia la lámina.
+- `js/foto-lugar.js`: qué piezas se marcan en cada foto y el recorte que se ve en el viaje. La foto del frente no se exporta, por la patente.
+- Probado con fotos de ensayo dibujadas y con el propio 3D como foto, no con fotos reales de un auto.

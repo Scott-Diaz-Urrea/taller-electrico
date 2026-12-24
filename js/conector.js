@@ -26,21 +26,21 @@ export function detallePin(auto, n, slug, t) {
 }
 // Enchufe y número de un pin: "C17" del M04 es el 17 del M04-C, y "M29-1" es el 1 del M29.
 const enchufeDe = (k, n) => { let r = /^([A-C])(\d+)$/.exec(n); if (r) return [`${k.conector}-${r[1]}`, r[2]]; r = /^([A-Z]\d+)-(\d+)$/.exec(n); return r ? [r[1], r[2]] : [k.conector, n]; };
-const usoDe = new Map(); // por auto: enchufe -> pin -> color del cable, sumando todos sus circuitos
-function usos(auto) {
-  if (usoDe.has(auto)) return usoDe.get(auto);
+const vistoEn = new Map(); // por auto: enchufe -> pin -> color del cable, sumando todos sus circuitos
+export function usos(auto) {
+  if (vistoEn.has(auto)) return vistoEn.get(auto);
   const u = {};
   for (const c of auto.circuitos) for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) {
-    const i = r.indexOf('.'), k = c.componentes.find(z => z.id === r.slice(0, i)), p = r.slice(i + 1), n = k?.pin?.[p] || (/^[A-C]?\d+$/.test(p) ? p : '');
+    const i = r.indexOf('.'), k = c.componentes.find(z => z.id === r.slice(0, i)), p = r.slice(i + 1), n = k?.pin?.[p] || (/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : '');
     if (!k?.conector || !n || !x.color) continue;
     const [e, m] = enchufeDe(k, n); (u[e] ||= {})[m] = [x.color, x.franja];
   }
-  usoDe.set(auto, u); return u;
+  vistoEn.set(auto, u); return u;
 }
 // La cara del enchufe de una pieza, con el pin que se mide marcado. Nada si no se conoce la forma.
 export function caraPieza(c, k, pin) {
   const auto = autoDeCircuito(c.id); if (!auto?.enchufes || !k?.conector || k.tipo === 'computador') return '';
-  const suyos = [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))].map(p => [p, k.pin?.[p] || (/^[A-C]?\d+$/.test(p) ? p : '')]).filter(z => z[1]).map(([p, n]) => [p, ...enchufeDe(k, n)]);
+  const suyos = [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))].map(p => [p, k.pin?.[p] || (/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : '')]).filter(z => z[1]).map(([p, n]) => [p, ...enchufeDe(k, n)]);
   const act = suyos.find(z => z[0] === pin), cual = act?.[1] || suyos.find(z => auto.enchufes[z[1]])?.[1], e = auto.enchufes[cual]; if (!e) return '';
   const u = usos(auto)[cual] || {}, cols = Math.max(...e.filas.map(f => f.length)), L = cols > 12 ? 30 : 42, W = cols * L, seguro = Math.min(56, W * .6);
   const celdas = e.filas.map((f, r) => { const w = Math.min(W / f.length, L * 1.5), x0 = 14 + (W - w * f.length) / 2; return f.map((n, i) => {
@@ -48,7 +48,7 @@ export function caraPieza(c, k, pin) {
     const [c1, f1] = u[n] || [], x = x0 + i * w + 2, y = 24 + r * 42, a = w - 4, si = act?.[2] === n, suyo = suyos.some(z => z[1] === cual && z[2] === n);
     return `<g class="cn-p${c1 ? '' : ' vacio'}${si ? ' si' : ''}${suyo ? ' suyo' : ''}"><rect x="${x}" y="${y}" width="${a}" height="38" rx="${e.redondo ? 17 : 4}" ${c1 ? `style="fill:${HEX[c1]}"` : ''}/>${f1 ? `<rect class="fr" x="${x + a * .2}" y="${y + 29}" width="${a * .6}" height="5" style="fill:${HEX[f1]}"/>` : ''}<text x="${x + a / 2}" y="${y + (f1 ? 21 : 24)}" ${c1 ? `style="fill:${claro(HEX[c1]) ? '#161614' : '#fff'}"` : ''}>${n}</text></g>`; }).join(''); }).join('');
   const w = W + 28, h = e.filas.length * 42 + 36;
-  return `<figure class="cn-cara"><figcaption>Enchufe ${esc(cual)}${act ? `: el pin ${esc(act[2])} es el marcado` : ''}</figcaption><div class="cn-rueda"><svg viewBox="0 0 ${w} ${h}" style="width:${Math.round(w * (cols > 12 ? 1 : 1.15))}px" role="img" aria-label="${esc(`Enchufe ${cual} de ${k.nombre}${act ? ', pin ' + act[2] : ''}`)}"><rect class="cn-c" x="${(w - seguro) / 2}" y="3" width="${seguro}" height="20" rx="4"/><rect class="cn-c" x="3" y="13" width="${w - 6}" height="${h - 16}" rx="${e.redondo ? 22 : 9}"/>${celdas}</svg></div><p>Visto por el frente${e.macho ? ', es el lado macho,' : ''} con los cables hacia atrás y el seguro arriba. Confirma con el color del cable.</p></figure>`;
+  return `<figure class="cn-cara"><figcaption>Enchufe ${esc(cual)}${act ? `: el pin ${esc(act[2])} es el marcado` : ''}</figcaption><div class="cn-rueda"><svg viewBox="0 0 ${w} ${h}" style="width:${Math.round(w * (cols > 12 ? 1 : 1.15))}px" role="img" aria-label="${esc(`Enchufe ${cual} de ${k.nombre}${act ? ', pin ' + act[2] : ''}`)}"><rect class="cn-c" x="${(w - seguro) / 2}" y="3" width="${seguro}" height="20" rx="4"/><rect class="cn-c" x="3" y="13" width="${w - 6}" height="${h - 16}" rx="${e.redondo ? 22 : 9}"/>${celdas}</svg></div><p>Visto por el frente${e.macho ? ', es el lado macho,' : ''} con los cables hacia atrás y el seguro arriba. ${e.foto ? 'La forma sale de la foto que tomó el taller.' : 'Confirma con el color del cable.'}</p></figure>`;
 }
 // Lo mismo para dibujarlo en 3D: tamaño en pines y cada casilla con su lugar, número y color. Nulo si no se conoce la forma.
 export function formaPieza(c, k, pin) {

@@ -3,6 +3,8 @@
 import { estadoInicial, resolver, fallasDe, siguientePunto, sospechosas, nivel, cfgDe, baseDe, recorrido, noMedir } from '../conocimiento/simular.js';
 import { PRUEBAS } from '../conocimiento/mediciones.js';
 import { muestra, nombreColor, caraPieza, formaPieza } from './conector.js';
+import { enFoto, recorte, pinEnFoto } from './foto-lugar.js';
+import { pinturaDe } from './fotos-auto.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('.', ',');
@@ -21,7 +23,7 @@ export async function crearViaje(cont, c, op = {}) {
     <details class="vj-dib" ${innerWidth >= 1000 ? 'open' : ''}><summary>El mismo punto en el diagrama</summary><div></div></details>`;
   const hoja = cont.querySelector('.vj-paso'), nom = cont.querySelector('.vj-nom');
   let E3; try { E3 = await import('./auto3d.js'); } catch { hoja.innerHTML = '<p class="aviso">No se pudo cargar el auto en 3D. Revisa la conexión y vuelve a entrar.</p>'; return { soltar() {} }; }
-  let A; try { A = E3.crearAuto3d(cont.querySelector('.vj-3d'), { modelo: op.modelo, tocar, dentro: si => cont.querySelector('[data-v=rayos]').setAttribute('aria-pressed', si), cuadro: p => { if (!p || nom.dataset.no) { nom.hidden = true; return; } nom.hidden = false; const e = cont.querySelector('.vj-escena'), w = nom.offsetWidth / 2 + 6; nom.style.transform = `translate(${Math.max(w, Math.min(e.clientWidth - w, p[0]))}px, ${Math.max(46, p[1] - 26)}px) translate(-50%, -100%)`; } }); } catch { hoja.innerHTML = '<p class="aviso">Este equipo no puede mostrar gráficos en 3D. Usa el dibujo del circuito: tiene las mismas pruebas.</p>'; return { soltar() {} }; }
+  let A; try { A = E3.crearAuto3d(cont.querySelector('.vj-3d'), { modelo: op.modelo, pintura: op.a && pinturaDe(op.a), tocar, dentro: si => cont.querySelector('[data-v=rayos]').setAttribute('aria-pressed', si), cuadro: p => { if (!p || nom.dataset.no) { nom.hidden = true; return; } nom.hidden = false; const e = cont.querySelector('.vj-escena'), w = nom.offsetWidth / 2 + 6; nom.style.transform = `translate(${Math.max(w, Math.min(e.clientWidth - w, p[0]))}px, ${Math.max(46, p[1] - 26)}px) translate(-50%, -100%)`; } }); } catch { hoja.innerHTML = '<p class="aviso">Este equipo no puede mostrar gráficos en 3D. Usa el dibujo del circuito: tiene las mismas pruebas.</p>'; return { soltar() {} }; }
 
   // ---- piezas y cables del circuito ----
   const sitios = c.componentes.map(k => ({ id: k.id, k, sitio: sitioDe(c, k) }));
@@ -32,7 +34,10 @@ export async function crearViaje(cont, c, op = {}) {
   const cableDe = r => { const i = c.conexiones.findIndex(x => x.color && (x.desde === r || x.hasta === r)), j = i < 0 ? c.conexiones.findIndex(x => x.desde === r || x.hasta === r) : i; return j < 0 ? null : j; };
   const nombrePunto = r => { const k = comp[partir(r)[0]], p = pinDe(r); return `${k?.nombre || ''}${p ? ', pin ' + p : ''}`; };
   const ficha = r => { const [id] = partir(r), k = comp[id], s = sitios.find(x => x.id === id).sitio, i = cableDe(r), x = i !== null && c.conexiones[i];
-    return `<p class="vj-lugar">${esc(lugarDe(s))}</p><div class="vj-datos">${k.conector ? `<span class="chip">Enchufe ${esc(k.conector)}</span>` : ''}${k.tipo === 'fusible' ? `<span class="chip">${esc(k.reales?.[0]?.pos || k.codigo || '')} ${String(k.amperes).replace('.', ',')} A</span>` : ''}${pinDe(r) ? `<span class="chip">Pin ${esc(pinDe(r))}</span>` : ''}${x?.color ? `<span class="chip">${muestra(x.color, x.franja)} ${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>${cara(k, partir(r)[1])}`; };
+    return `<p class="vj-lugar">${esc(lugarDe(s))}</p><div class="vj-datos">${k.conector ? `<span class="chip">Enchufe ${esc(k.conector)}</span>` : ''}${k.tipo === 'fusible' ? `<span class="chip">${esc(k.reales?.[0]?.pos || k.codigo || '')} ${String(k.amperes).replace('.', ',')} A</span>` : ''}${pinDe(r) ? `<span class="chip">Pin ${esc(pinDe(r))}</span>` : ''}${x?.color ? `<span class="chip">${muestra(x.color, x.franja)} ${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>${cara(k, partir(r)[1])}${foto(k, r, s)}`; };
+  // la misma pieza en las fotos que tomó el taller. Si falta la forma del enchufe, invita a fotografiarlo
+  const foto = (k, r, s) => { if (!op.a) return ''; const p = pinDe(r), x = /^([A-C])(\d+)$/.exec(p), y = /^([A-Z]\d+)-(\d+)$/.exec(p), cod = x ? `${k.conector}-${x[1]}` : y ? y[1] : k.conector, n = x ? x[2] : y ? y[2] : p, l = enFoto(op.a, op.modelo, s), e = cod && pinEnFoto(op.a, cod, n);
+    return `${e || l ? `<details class="vj-cara vj-foto" ${st.foto ? 'open' : ''}><summary>Verlo en la foto de tu auto</summary>${l ? recorte(l, k.nombre) : ''}${e || ''}</details>` : ''}${cod && !e && k.tipo !== 'computador' && !op.a.enchufes?.[cod] && /^[A-Z]\d{2,3}[A-Z]?(-[A-Z0-9]{1,3})?$/.test(cod) && op.a.enchufes ? `<p class="vj-falta"><a href="#/fotos/${op.a.slug}/e/${cod}">Agregar este enchufe con una foto</a></p>` : ''}`; };
   const cara = (k, p) => { const f = caraPieza(c, k, p); return f ? `<details class="vj-cara" ${st.cara ? 'open' : ''}><summary>Ver el enchufe de frente</summary>${f}</details>` : ''; };
   // el diagrama sigue al auto, y al tocarlo la cámara va a ese punto
   const dib = cont.querySelector('.vj-dib'), lupa = cont.querySelector('.vj-lupa'); let D2 = null, ult = null;
@@ -124,7 +129,7 @@ export async function crearViaje(cont, c, op = {}) {
     else if (a === 'sigue') { G.m.push({ ref: G.sig.ref, estado: e0, nivel: nivel(c, resolver(c, e0, G.f).V[G.sig.ref] ?? 0) }); G.sig = G.resp = null; } else if (a === 'otra') nuevaFalla(); else if (a === 'vamos') G.visto = true;
     else if (a === 'antes') st.i--; else if (a === 'despues') st.i++; else if (a === 'inicio') st.i = 0; else if (!a) return; pinta();
   }
-  cont.addEventListener('click', clic); hoja.addEventListener('toggle', ev => { if (ev.target.matches?.('.vj-cara')) st.cara = ev.target.open; }, true);
+  cont.addEventListener('click', clic); hoja.addEventListener('toggle', ev => { if (ev.target.matches?.('.vj-foto')) st.foto = ev.target.open; else if (ev.target.matches?.('.vj-cara')) st.cara = ev.target.open; }, true);
 
   // ---- comienzo: con un código, primero se muestra la pieza que acusa ----
   const pq = op.culpa;

@@ -230,3 +230,4 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Otro auto: agregar su slug a `EN_3D` en `js/app.js` y separar de `auto3d.js` las medidas de la carrocería.
 - `vendor/three/`: three.js recortado con esbuild (ver LEEME.txt). Si se usa una clase nueva hay que rehacerlo.
 - Las paradas sin `ver` ni conector nombrado muestran el auto completo. Si el equipo va lento baja la resolución solo; sin WebGL se avisa y se manda al dibujo.
+- te-v86: `A.trabaja(activo, malas)` prende luces, limpiaparabrisas, ventilador y bocina con el `activo` de `resolver`; la práctica parte por `sintoma(f)`; la punta negra del tester solo se dibuja en pruebas de voltaje (`irA(id, { tester: 'voltaje' })`). El enchufe de frente sale de `caraPieza`: donde no se conoce la forma, no aparece.

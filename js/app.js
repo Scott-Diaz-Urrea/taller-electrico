@@ -21,6 +21,7 @@ import { esquemasDe, seArma } from '../conocimiento/circuitos-armados.js';
 import { desempacar } from '../conocimiento/empaque.js';
 import { crearVisor, textoCable } from './diagrama.js';
 import { crearVivo } from './vivo.js';
+import { MODELOS_3D } from '../conocimiento/autos-3d.js';
 import { dondeEsta } from './piezas.js';
 import { autoReal, motoresDe, elegirMotor, aniosDe, anioElegido, elegirAnio, anioDeMarca, generalDe, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
 import { caraConector, detallePin, cable, muestra, nombreColor } from './conector.js';
@@ -1251,7 +1252,7 @@ function vistaCircuito(id, q) {
     await esperar(cargarCodigos(), 'Cargando los códigos');
     const l = c.real ? Object.keys(propio.codigos).filter(x => propio.codigos[x].circ === id) : codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
-  visor = crearVivo(document.getElementById('vivo'), dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')) });
+  visor = crearVivo(document.getElementById('vivo'), dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')), en3d: c.real && EN_3D.has(propio.slug) ? r => url3d(c, 'ver=' + encodeURIComponent(r)) : null });
   document.getElementById('imprimir-c').addEventListener('click', () => esperar(import('./imprimir.js').then(x => x.imprimirCircuito(c, { arm, auto: m, version: c.real ? propio.nombre : arm ? versionTabla(arm.t) : '' })), 'Preparando la hoja'));
   app.querySelectorAll('[data-pieza], [data-pl]').forEach(b => b.addEventListener('click', () => visor.pieza(b.dataset.pieza || b.dataset.pl)));
   pintarDiagnostico(c);
@@ -1655,7 +1656,7 @@ async function partesDe(sec) {
   await esperar(Promise.all(faltan.map(p => PARTES[p]().then(() => listas.add(p)))), 'Abriendo');
 }
 // El viaje en 3D: solo para los autos que tienen modelo dibujado
-const EN_3D = new Set(['hyundai-grand-i10']);
+const EN_3D = new Set(Object.keys(MODELOS_3D));
 const ICONO_3D = 'auto', url3d = (c, extra = '') => `#/viaje/${c.id}${extra ? '?' + extra : ''}`;
 let viaje = null;
 async function vistaViaje(id, q) {
@@ -1667,10 +1668,10 @@ async function vistaViaje(id, q) {
     <div class="vj-auto">${selectorAnio(a)}${selectorMotor(a, x => `#/viaje/${x.circuitos.find(y => y.id.slice(4) === c.id.slice(4))?.id || x.circuitos[0].id}`)}</div>${falta ? '<p class="aviso">Ese sistema no tiene dibujo propio en estos años. Se muestra la partida: elige otro en la lista.</p>' : ''}
     <label class="campo">Sistema<select id="viaje-c">${[...a.circuitos].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')).map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
     <div id="viaje"><p class="sub">Preparando el auto en 3D…</p></div>
-    <p class="fuente">El auto es un dibujo propio, con las medidas generales del Grand i10. La posición de cada pieza es aproximada y sale de las vistas de arnés de Hyundai: sirve para saber dónde mirar.${c.estado?.nivel === 'no' || c.estado?.nivel === 'parte' ? ' ' + esc(c.estado.txt) : ''}</p>`;
+    <p class="fuente">El auto es un dibujo propio, con las medidas generales del ${esc(m.modelo)}. La posición de cada pieza es aproximada y sale de las vistas de arnés de Hyundai: sirve para saber dónde mirar.${c.estado?.nivel === 'no' || c.estado?.nivel === 'parte' ? ' ' + esc(c.estado.txt) : ''}</p>`;
   document.getElementById('viaje-c').addEventListener('change', ev => { location.hash = `#/viaje/${ev.target.value}`; });
-  const d = document.getElementById('viaje'), donde = location.hash, { crearViaje } = await esperar(import('./viaje.js'), 'Preparando el auto en 3D');
-  if (location.hash !== donde || !d.isConnected) return; const v = await crearViaje(d, c, { culpa }); if (location.hash !== donde || !d.isConnected) v.soltar(); else viaje = v;
+  const d = document.getElementById('viaje'), donde = location.hash, [{ crearViaje }, { default: modelo }] = await esperar(Promise.all([import('./viaje.js'), MODELOS_3D[a.slug]()]), 'Preparando el auto en 3D');
+  if (location.hash !== donde || !d.isConnected) return; const v = await crearViaje(d, c, { culpa, modelo, ver: falta ? null : q.get('ver') }); if (location.hash !== donde || !d.isConnected) v.soltar(); else viaje = v;
 }
 async function ruta() {
   const motor = location.hash.match(/[?&]motor=([\d.]+)/), deAuto = location.hash.match(/(?:^#\/m\/|[?&]auto=)([^/?&]+)/);

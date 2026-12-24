@@ -1,9 +1,8 @@
 // El viaje del mecánico por el Grand i10 en 3D: la cámara va pieza por pieza, dice qué medir y sigue según lo que se responda.
 // Tres formas: revisar el auto (las pruebas del circuito), practicar con una falla escondida y pasear por el circuito.
-import { sitioDe } from '../conocimiento/autos/grand-i10-3d.js';
 import { estadoInicial, resolver, fallasDe, siguientePunto, sospechosas, nivel, cfgDe, baseDe, recorrido, noMedir } from '../conocimiento/simular.js';
 import { PRUEBAS } from '../conocimiento/mediciones.js';
-import { muestra, nombreColor, caraPieza } from './conector.js';
+import { muestra, nombreColor, caraPieza, formaPieza } from './conector.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('.', ',');
@@ -12,14 +11,17 @@ const ZONA = { motor: 'Bajo el capó', conductor: 'Tablero, lado del conductor y
 const partir = r => { const i = r.indexOf('.'); return [r.slice(0, i), r.slice(i + 1)]; };
 const lugarDe = s => LUGAR[s.cod] || ZONA[s.zona];
 
+// op.modelo: el auto en 3D (conocimiento/autos-3d.js). op.culpa: lo que acusa un código. op.ver: punto con que se parte.
 export async function crearViaje(cont, c, op = {}) {
+  const { sitioDe } = op.modelo;
   const comp = Object.fromEntries(c.componentes.map(k => [k.id, k])), masa = c.componentes.find(k => k.tipo === 'masa')?.id;
-  cont.className = 'vj'; cont.innerHTML = `<div class="vj-escena"><div class="vj-3d"></div><div class="vj-nom" hidden></div>
+  cont.className = 'vj'; cont.innerHTML = `<div class="vj-escena"><div class="vj-3d"></div><div class="vj-nom" hidden></div><button type="button" class="vj-lupa" hidden aria-label="Agrandar el enchufe"><span></span></button>
       <div class="vj-bot" role="group" aria-label="Vista"><button type="button" data-v="rayos" aria-pressed="true">Por dentro</button><button type="button" data-v="todo">Auto completo</button><button type="button" data-v="mas" aria-label="Acercar">+</button><button type="button" data-v="menos" aria-label="Alejar">−</button></div></div>
-    <div class="vj-hoja"><div class="vj-modos" role="group" aria-label="Qué quieres hacer">${[['auto', 'Revisar'], ['practica', 'Practicar'], ['paseo', 'Conocer']].map(([k, t]) => `<button type="button" data-modo="${k}">${t}</button>`).join('')}</div><div class="vj-paso" aria-live="polite"></div></div>`;
+    <div class="vj-hoja"><div class="vj-modos" role="group" aria-label="Qué quieres hacer">${[['auto', 'Revisar'], ['practica', 'Practicar'], ['paseo', 'Conocer']].map(([k, t]) => `<button type="button" data-modo="${k}">${t}</button>`).join('')}</div><div class="vj-paso" aria-live="polite"></div></div>
+    <details class="vj-dib" ${innerWidth >= 1000 ? 'open' : ''}><summary>El mismo punto en el diagrama</summary><div></div></details>`;
   const hoja = cont.querySelector('.vj-paso'), nom = cont.querySelector('.vj-nom');
   let E3; try { E3 = await import('./auto3d.js'); } catch { hoja.innerHTML = '<p class="aviso">No se pudo cargar el auto en 3D. Revisa la conexión y vuelve a entrar.</p>'; return { soltar() {} }; }
-  let A; try { A = E3.crearAuto3d(cont.querySelector('.vj-3d'), { tocar, dentro: si => cont.querySelector('[data-v=rayos]').setAttribute('aria-pressed', si), cuadro: p => { if (!p || nom.dataset.no) { nom.hidden = true; return; } nom.hidden = false; const e = cont.querySelector('.vj-escena'), w = nom.offsetWidth / 2 + 6; nom.style.transform = `translate(${Math.max(w, Math.min(e.clientWidth - w, p[0]))}px, ${Math.max(46, p[1] - 26)}px) translate(-50%, -100%)`; } }); } catch { hoja.innerHTML = '<p class="aviso">Este equipo no puede mostrar gráficos en 3D. Usa el dibujo del circuito: tiene las mismas pruebas.</p>'; return { soltar() {} }; }
+  let A; try { A = E3.crearAuto3d(cont.querySelector('.vj-3d'), { modelo: op.modelo, tocar, dentro: si => cont.querySelector('[data-v=rayos]').setAttribute('aria-pressed', si), cuadro: p => { if (!p || nom.dataset.no) { nom.hidden = true; return; } nom.hidden = false; const e = cont.querySelector('.vj-escena'), w = nom.offsetWidth / 2 + 6; nom.style.transform = `translate(${Math.max(w, Math.min(e.clientWidth - w, p[0]))}px, ${Math.max(46, p[1] - 26)}px) translate(-50%, -100%)`; } }); } catch { hoja.innerHTML = '<p class="aviso">Este equipo no puede mostrar gráficos en 3D. Usa el dibujo del circuito: tiene las mismas pruebas.</p>'; return { soltar() {} }; }
 
   // ---- piezas y cables del circuito ----
   const sitios = c.componentes.map(k => ({ id: k.id, k, sitio: sitioDe(c, k) }));
@@ -32,7 +34,14 @@ export async function crearViaje(cont, c, op = {}) {
   const ficha = r => { const [id] = partir(r), k = comp[id], s = sitios.find(x => x.id === id).sitio, i = cableDe(r), x = i !== null && c.conexiones[i];
     return `<p class="vj-lugar">${esc(lugarDe(s))}</p><div class="vj-datos">${k.conector ? `<span class="chip">Enchufe ${esc(k.conector)}</span>` : ''}${k.tipo === 'fusible' ? `<span class="chip">${esc(k.reales?.[0]?.pos || k.codigo || '')} ${String(k.amperes).replace('.', ',')} A</span>` : ''}${pinDe(r) ? `<span class="chip">Pin ${esc(pinDe(r))}</span>` : ''}${x?.color ? `<span class="chip">${muestra(x.color, x.franja)} ${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>${cara(k, partir(r)[1])}`; };
   const cara = (k, p) => { const f = caraPieza(c, k, p); return f ? `<details class="vj-cara" ${st.cara ? 'open' : ''}><summary>Ver el enchufe de frente</summary>${f}</details>` : ''; };
-  function ir(ref, o = {}) { const [id] = partir(ref); if (!comp[id]) return; const k = comp[id]; nom.innerHTML = `<b>${esc(k.nombre)}</b>${k.conector ? `<small>${esc(k.conector)}${pinDe(ref) ? ', pin ' + esc(pinDe(ref)) : ''}</small>` : ''}${o.lee ? `<em>${o.lee}</em>` : ''}`; nom.classList.toggle('mal', !!o.falla); A.irA(id, { cable: cableDe(ref), ...o }); }
+  // el diagrama sigue al auto, y al tocarlo la cámara va a ese punto
+  const dib = cont.querySelector('.vj-dib'), lupa = cont.querySelector('.vj-lupa'); let D2 = null, ult = null;
+  async function dibujo() { if (!dib.open || D2) return; const { crearVivo } = await import('./vivo.js'); if (D2 || !dib.isConnected) return; D2 = crearVivo(dib.querySelector('div'), c, { completo: true, alTocar: r => mirar(r) }); dib.querySelector('.vivo').classList.add('solo-dibujo'); if (ult) D2.sigue(...ult); }
+  const sigue = (ref, o) => { ult = [ref, o]; if (dib.open) D2?.sigue(ref, o); };
+  dib.addEventListener('toggle', () => { if (!dib.open) return; if (D2) ult && D2.sigue(...ult); else dibujo(); });
+  function ponLupa(ref, tester) { const [id, p] = ref ? partir(ref) : [], f = ref && formaPieza(c, comp[id], p); lupa.hidden = !f; if (f) lupa.firstChild.textContent = `${f.cual}${pinDe(ref) ? ', pin ' + pinDe(ref).replace(/^.*-/, '').replace(/^[A-C]/, '') : ''}`; A.enchufe(f && { ...f, tester }, lupa); }
+  function ir(ref, o = {}) { const [id] = partir(ref); if (!comp[id]) return; const k = comp[id]; nom.innerHTML = `<b>${esc(k.nombre)}</b>${k.conector ? `<small>${esc(k.conector)}${pinDe(ref) ? ', pin ' + esc(pinDe(ref)) : ''}</small>` : ''}${o.lee ? `<em>${o.lee}</em>` : ''}`; nom.classList.toggle('mal', !!o.falla); A.irA(id, { cable: cableDe(ref), ...o }); ponLupa(ref, !!o.tester); sigue(ref, { falla: st.modo === 'practica' ? st.G?.fin ? st.G.f : null : null, lee: st.modo === 'practica' ? !!st.G?.fin : !o.tester || o.tester === 'voltaje' }); }
+  const lejos = (f, d) => { nom.dataset.no = 1; ponLupa(null); sigue(null); A.general(f, d); };
 
   // ---- estado ----
   const st = { cara: false, modo: '', paso: 0, res: {}, fallo: false, G: null, r: [], i: 0 }, D = c.diagnostico;
@@ -56,10 +65,10 @@ export async function crearViaje(cont, c, op = {}) {
   function pintaAuto() {
     const p = D[st.paso];
     A.trabaja(st.fallo ? {} : SANO);
-    if (!p) { A.general(); const rep = Object.values(st.res).includes('mal'); nom.dataset.no = 1;
+    if (!p) { lejos(); const rep = Object.values(st.res).includes('mal');
       hoja.innerHTML = `${barra(D.length + 1, D.length)}<h2 tabindex="-1">${rep ? 'Recorrido terminado, con reparaciones' : 'Todo medido y todo bien'}</h2><p>${rep ? 'Prueba el sistema completo antes de entregar el auto. Si dejó un código, bórralo y comprueba que no vuelva.' : 'Si la falla sigue, puede ser intermitente: mueve el arnés y los enchufes mientras mides, y repite con el motor caliente.'}</p>${botones(['reinicia', 'Repetir el viaje', 'solo'])}`; enfoca(); return; }
     const ref = refDe(p), pr = PRUEBAS.find(x => x.id === p.medir?.prueba), ks = ref && comp[partir(ref)[0]];
-    if (!ref) { nom.dataset.no = 1; A.general(); } else { delete nom.dataset.no; if (ks.tipo === 'masa') llevaMasa(`${p.medir?.punto} ${p.siNo}`); ir(ref, { falla: st.fallo, corte: st.fallo, tester: !/esc[aá]ner|a la vista|sin tester/i.test(p.medir?.punto || '') && p.medir?.prueba }); }
+    if (!ref) { lejos(); } else { delete nom.dataset.no; if (ks.tipo === 'masa') llevaMasa(`${p.medir?.punto} ${p.siNo}`); ir(ref, { falla: st.fallo, corte: st.fallo, tester: !/esc[aá]ner|a la vista|sin tester/i.test(p.medir?.punto || '') && p.medir?.prueba }); }
     hoja.innerHTML = `${barra(st.paso + 1, D.length)}<p class="num">Parada ${st.paso + 1} de ${D.length}</p><h2 tabindex="-1">${esc(p.paso)}</h2>${ref ? ficha(ref) : '<p class="vj-lugar">Se mira en el auto completo</p>'}
       ${p.medir ? `<dl class="medir"><dt>Medir</dt><dd>${esc(pr?.nombre || p.medir.prueba)}</dd><dt>Dónde</dt><dd>${esc(p.medir.punto)}</dd>${p.medir.condicion && !/^cualquiera/i.test(p.medir.condicion) ? `<dt>Con</dt><dd>${esc(p.medir.condicion)}</dd>` : ''}</dl>` : ''}
       <div class="esperado"><span>Valor esperado</span><b>${esc(p.esperado)}</b></div>
@@ -78,13 +87,13 @@ export async function crearViaje(cont, c, op = {}) {
   }
   function pintaPractica() {
     const G = st.G; if (!G) { hoja.innerHTML = '<h2 tabindex="-1">Este circuito no tiene práctica</h2><p>Sus fallas no se notan midiendo voltaje. Usa "Revisar el auto".</p>'; A.general(); return; }
-    if (!G.visto) { const s = sintoma(G.f), lista = (t, l, cl) => l.length ? `<li class="${cl}"><b>${t}</b>${esc(l.map(k => k.nombre).join(', '))}</li>` : ''; A.trabaja(s.W, [...s.no, ...s.poco].map(k => k.id)); nom.dataset.no = 1; A.general();
+    if (!G.visto) { const s = sintoma(G.f), lista = (t, l, cl) => l.length ? `<li class="${cl}"><b>${t}</b>${esc(l.map(k => k.nombre).join(', '))}</li>` : ''; A.trabaja(s.W, [...s.no, ...s.poco].map(k => k.id)); lejos();
       hoja.innerHTML = `<p class="num">Llega un auto con falla</p><h2 tabindex="-1">${s.no.length > 2 ? (s.poco.length + s.si.length ? `No trabajan ${s.no.length} de ${s.no.length + s.poco.length + s.si.length} piezas` : 'No trabaja nada de este sistema') : s.no.length ? `No trabaja: ${esc(s.no.map(k => k.nombre).join(' ni '))}` : s.poco.length ? 'Trabaja con poca fuerza' : 'El sistema falla, y a simple vista no se nota dónde'}</h2>${con ? `<p>Se prueba con: ${esc(con.toLowerCase())}.</p>` : ''}<ul class="vj-sint">${lista('No trabaja', s.no, 'no')}${lista('Con poca fuerza', s.poco, 'poco')}${lista('Trabaja bien', s.si, 'si')}</ul>${botones(['vamos', 'Buscar la falla', 'solo'])}`; enfoca(); return; }
     A.trabaja(sintoma(G.f).W); const quedan = sospechosas(c, G.m, FALLAS); if (G.sig === null) G.sig = quedan.length > 1 ? siguientePunto(c, e0, quedan, G.m.map(m => m.ref)) || 0 : 0;
     if (G.fin) { const ok = G.fin === G.f.id; delete nom.dataset.no; ir(refFalla(G.f), { falla: true, corte: true, cable: G.f.cable ?? cableDe(refFalla(G.f)) });
       hoja.innerHTML = `<h2 tabindex="-1">${ok ? 'Encontraste la falla' : 'No era esa'}</h2><div class="causa"><b>${esc(G.f.txt)}</b>${esc(consejo(G.f))}</div><p>${G.m.length === 1 ? 'Una medición' : G.m.length + ' mediciones'}${G.dudas ? `, ${G.dudas} mal leída${G.dudas > 1 ? 's' : ''}` : ', todas bien leídas'}. Mira en rojo dónde estaba.</p>${botones(['otra', 'Buscar otra falla', 'solo'])}<div class="diag-pie"><button type="button" class="enlace" data-acc="mira">Mirar de nuevo la pieza</button></div>`; enfoca(); return; }
     if (!G.sig) { const l = quedan.length ? [...quedan].sort((a, b) => b.peso - a.peso) : [G.f], ops = l.slice(0, 4); if (!ops.includes(G.f)) ops[ops.length - 1] = G.f; ops.sort((a, b) => a.id < b.id ? -1 : 1); if (ops.length === 1) { G.fin = ops[0].id; return pintaPractica(); }
-      nom.dataset.no = 1; A.general(); hoja.innerHTML = `<p class="num">${G.m.length} mediciones hechas</p><h2 tabindex="-1">Con lo que mediste, ¿cuál es la falla?</h2><p>Estas causas dan las mismas lecturas. En el auto se separan mirando la pieza o midiendo continuidad.</p><div class="vj-causas">${ops.map(f => `<button type="button" data-causa="${esc(f.id)}">${esc(f.txt)}</button>`).join('')}</div>`; enfoca(); return; }
+      lejos(); hoja.innerHTML = `<p class="num">${G.m.length} mediciones hechas</p><h2 tabindex="-1">Con lo que mediste, ¿cuál es la falla?</h2><p>Estas causas dan las mismas lecturas. En el auto se separan mirando la pieza o midiendo continuidad.</p><div class="vj-causas">${ops.map(f => `<button type="button" data-causa="${esc(f.id)}">${esc(f.txt)}</button>`).join('')}</div>`; enfoca(); return; }
     const r = G.sig.ref, V = resolver(c, e0, G.f).V[r] ?? 0, bueno = nivel(c, V) === nivel(c, G.sig.sano); delete nom.dataset.no; ir(r, { tester: 'voltaje', lee: num(V) + ' V' });
     hoja.innerHTML = `<p class="num">Medición ${G.m.length + 1}. ${quedan.length} causas posibles</p><h2 tabindex="-1">${esc(nombrePunto(r))}</h2>${ficha(r)}
       <div class="vj-tester"><b>${num(V)} V</b><span>Punta negra en el negativo de la batería${con ? `. Con: ${esc(con.toLowerCase())}` : ''}</span></div><p>En un auto sano marca <b>${num(G.sig.sano)} V</b>. ¿Cómo lo ves?</p>
@@ -98,14 +107,17 @@ export async function crearViaje(cont, c, op = {}) {
   const pinta = () => { cont.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('si', b.dataset.modo === st.modo); b.setAttribute('aria-pressed', b.dataset.modo === st.modo); }); ({ auto: pintaAuto, practica: pintaPractica, paseo: pintaPaseo })[st.modo](); };
   function modo(m) { st.modo = m; if (m === 'practica' && (!st.G || st.G.fin)) nuevaFalla(); if (m === 'paseo') { st.r = recorrido(c, e0).filter(p => comp[partir(p.ref || '')[0]]); if (!st.r.length) st.r = c.componentes.filter(k => k.id !== masa).map(k => ({ ref: refDe({ paso: k.nombre }), parte: 'Piezas del circuito', txt: '' })); st.i = 0; } pinta(); }
 
-  function tocar(id) { // una pieza tocada en el auto: se mira sin perder la parada
-    const k = comp[id], x = c.conexiones.find(x => partir(x.desde)[0] === id || partir(x.hasta)[0] === id); if (!k) return; const r = x ? (partir(x.desde)[0] === id ? x.desde : x.hasta) : id + '.+'; delete nom.dataset.no; ir(r);
+  function tocar(id) { const x = c.conexiones.find(x => partir(x.desde)[0] === id || partir(x.hasta)[0] === id); mirar(x ? (partir(x.desde)[0] === id ? x.desde : x.hasta) : id + '.+'); }
+  function mirar(r) { // una pieza tocada en el auto o en el diagrama: se mira sin perder la parada
+    const [id] = partir(r), k = comp[id], x = c.conexiones.find(x => partir(x.desde)[0] === id || partir(x.hasta)[0] === id); if (!k) return; delete nom.dataset.no; ir(r, { tester: 'voltaje' });
     const cs = c.conexiones.filter(x => x.color && [x.desde, x.hasta].some(z => partir(z)[0] === id)); hoja.innerHTML = `<p class="num">Pieza del circuito</p><h2 tabindex="-1">${esc(k.nombre)}</h2>${ficha(r)}${cs.length ? `<ul class="cables-f">${cs.slice(0, 8).map(x => `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${esc(nombrePunto(x.desde))} → ${esc(nombrePunto(x.hasta))}</span></li>`).join('')}</ul>` : ''}${botones(['vuelve', 'Volver al viaje', 'solo'])}`; enfoca();
   }
   function clic(ev) {
     const b = ev.target.closest('button'); if (!b || !cont.contains(b)) return; const a = b.dataset.acc, G = st.G;
+    if (b === lupa) { const g = lupa.classList.toggle('amplia'); lupa.setAttribute('aria-label', g ? 'Achicar el enchufe' : 'Agrandar el enchufe'); A.zoom(1); return; }
+    if (b.closest('.vj-dib')) return;
     if (b.dataset.modo) return modo(b.dataset.modo);
-    if (b.dataset.v) { const v = b.dataset.v; if (v === 'rayos') { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); A.rayos(si); } else if (v === 'todo') { nom.dataset.no = 1; A.general(); } else A.zoom(v === 'mas' ? .75 : 1.33); return; }
+    if (b.dataset.v) { const v = b.dataset.v; if (v === 'rayos') { const si = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', si); A.rayos(si); } else if (v === 'todo') lejos(); else A.zoom(v === 'mas' ? .75 : 1.33); return; }
     if (b.dataset.causa) { G.fin = b.dataset.causa; return pinta(); }
     if (a === 'bien') { st.res[st.paso] = 'ok'; st.paso++; } else if (a === 'mal') st.fallo = true; else if (a === 'reparado') { st.res[st.paso] = 'mal'; st.fallo = false; st.paso++; } else if (a === 'atras') { if (st.fallo) st.fallo = false; else st.paso--; } else if (a === 'reinicia') Object.assign(st, { paso: 0, res: {}, fallo: false });
     else if (a === 'lee-bien' || a === 'lee-mal') { const V = resolver(c, e0, G.f).V[G.sig.ref] ?? 0; G.resp = a === 'lee-bien'; if (G.resp !== (nivel(c, V) === nivel(c, G.sig.sano))) G.dudas++; }
@@ -118,6 +130,8 @@ export async function crearViaje(cont, c, op = {}) {
   const pq = op.culpa;
   if (pq && comp[pq.comp]) { st.modo = 'auto'; const i = pq.paso !== undefined ? pq.paso : D.findIndex(p => p.ver === pq.ref); st.paso = Math.max(0, i >= 0 ? i : D.findIndex(p => p.ver?.startsWith(pq.comp + '.')));
     cont.querySelector('[data-modo=auto]').classList.add('si'); ir(pq.ref, { falla: true, corte: true }); hoja.innerHTML = `<p class="num">Código ${esc(pq.cod)}</p><h2 tabindex="-1">Aquí acusa la falla: ${esc(comp[pq.comp].nombre)}</h2>${ficha(pq.ref)}<p>${esc(pq.txt || '')}</p><p class="fuente">El código dice qué circuito falla. Midiendo se sabe si es la pieza, el cable o el enchufe.</p>${botones(['vuelve', 'Empezar a medir', 'solo'])}`; }
-  else { A.trabaja(SANO); A.general(null, 900); nom.dataset.no = 1; cont.querySelector('[data-modo=auto]').classList.add('si'); st.modo = 'auto'; hoja.innerHTML = `<h2 tabindex="-1">${esc(c.nombre)}</h2><p>${D.length} paradas. La cámara te lleva a cada pieza, te dice qué medir y sigue según lo que respondas. Puedes girar el auto con el dedo y tocar cualquier pieza.</p>${botones(['vuelve', 'Partir', 'solo'])}`; }
-  return { soltar() { cont.removeEventListener('click', clic); A.soltar(); }, A, st };
+  else if (op.ver && comp[partir(op.ver)[0]]) { st.modo = 'auto'; cont.querySelector('[data-modo=auto]').classList.add('si'); A.trabaja(SANO); mirar(op.ver); }
+  else { A.trabaja(SANO); lejos(null, 900); cont.querySelector('[data-modo=auto]').classList.add('si'); st.modo = 'auto'; hoja.innerHTML = `<h2 tabindex="-1">${esc(c.nombre)}</h2><p>${D.length} paradas. La cámara te lleva a cada pieza, te dice qué medir y sigue según lo que respondas. Puedes girar el auto con el dedo y tocar cualquier pieza.</p>${botones(['vuelve', 'Partir', 'solo'])}`; }
+  dibujo();
+  return { soltar() { cont.removeEventListener('click', clic); D2?.soltar(); A.soltar(); }, A, st };
 }

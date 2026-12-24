@@ -227,7 +227,8 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 
 - `#/viaje/<circuito>?cod=…`: `js/viaje.js` (paradas, práctica, recorrido) sobre `js/auto3d.js` (carrocería, piezas, arnés y cámara, todo dibujado por código). Se cargan solo al entrar; `ruta()` llama a `viaje.soltar()` al salir.
 - `conocimiento/autos/grand-i10-3d.js`: posición de cada enchufe en metros (x frente, y arriba, z acompañante), zona desde donde se mira y tramos del arnés. Un circuito nuevo solo necesita que su conector esté ahí. Son posiciones aproximadas, sacadas de vistas de arnés: la página lo dice.
-- Otro auto: agregar su slug a `EN_3D` en `js/app.js` y separar de `auto3d.js` las medidas de la carrocería.
+- Otro auto: seguir `conocimiento/COMO-AGREGAR-UN-AUTO.md`. Se registra en `MODELOS_3D` (`conocimiento/autos-3d.js`), usa el molde `molde-3d.js` y se mide con `node conocimiento/medir-auto.mjs <slug> --detalle`.
 - `vendor/three/`: three.js recortado con esbuild (ver LEEME.txt). Si se usa una clase nueva hay que rehacerlo.
 - Las paradas sin `ver` ni conector nombrado muestran el auto completo. Si el equipo va lento baja la resolución solo; sin WebGL se avisa y se manda al dibujo.
 - te-v86: `A.trabaja(activo, malas)` prende luces, limpiaparabrisas, ventilador y bocina con el `activo` de `resolver`; la práctica parte por `sintoma(f)`; la punta negra del tester solo se dibuja en pruebas de voltaje (`irA(id, { tester: 'voltaje' })`). El enchufe de frente sale de `caraPieza`: donde no se conoce la forma, no aparece.
+- te-v87: la lupa (`.vj-lupa`) es una segunda escena dibujada en el mismo lienzo, con el enchufe de `formaPieza` y la punta en su pin. El diagrama de abajo y el 3D se siguen (`sigue(ref)` y `alTocar(ref)` de `vivo.js`); en práctica el diagrama no muestra la lectura.

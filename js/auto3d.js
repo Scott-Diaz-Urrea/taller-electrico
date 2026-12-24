@@ -1,7 +1,7 @@
 // Grand i10 en 3D, dibujado por código: carrocería, vano motor, interior, arnés y una cámara que viaja de pieza en pieza.
 // No usa modelos ni imágenes de terceros. Medidas generales del auto: 3,765 m de largo, 1,66 de ancho, 1,52 de alto, 2,425 entre ejes.
 import * as T from '../vendor/three/three.js';
-import { SITIO, NUDOS, TRAMOS, MIRA } from '../conocimiento/autos/grand-i10-3d.js';
+import { BASE } from '../conocimiento/molde-3d.js';
 import { hexColor } from './colores.js';
 
 const V3 = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, corta = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -26,7 +26,7 @@ function malla(f, nu, nv, mat) { // superficie de f(u, v), con u y v de 0 a 1
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return new T.Mesh(g, mat);
 }
 
-function armarAuto() {
+function armarAuto(W) { // W: estira el molde a las medidas del auto; nada si son las del molde
   const M = (color, metalness = 0, roughness = .6, mas = {}) => new T.MeshStandardMaterial({ color, metalness, roughness, side: T.DoubleSide, ...mas });
   const m = { pintura: M('#c9ced3', .55, .32, { transparent: true }), negro: M('#141416', .1, .6, { transparent: true }), vidrio: M('#20282e', .2, .08, { transparent: true, opacity: .42, depthWrite: false }), dentro: M('#1b1c1f', 0, .9, { transparent: true }), goma: M('#101011', 0, .92), llanta: M('#aab0b6', .8, .32), cromo: M('#dfe3e6', .9, .2, { transparent: true }), faro: M('#cfdbe3', .2, .06, { transparent: true, opacity: .38, depthWrite: false }), rojo: M('#a3121a', .1, .22, { transparent: true, opacity: .92, emissive: '#5a0006', emissiveIntensity: .6 }), ambar: M('#d9822b', .1, .3, { transparent: true }),
     rejilla: M('#4b4e52', .5, .4, { transparent: true }), azul: M('#2f6fb3', 0, .5), luzdial: M('#e9ecee', 0, .5, { emissive: '#c9d4da', emissiveIntensity: .5 }), metal: M('#8d9296', .7, .42), hierro: M('#5c6064', .6, .5), plastico: M('#26282b', .05, .7), bateria: M('#1a1a1b', 0, .5), tela: M('#3a3d42', 0, .95), panel: M('#2b2d31', 0, .8, { transparent: true }), tablero: M('#4a4d53', 0, .8, { transparent: true }), frontal: M('#2c2f34', .1, .5, { transparent: true }), tapa: M('#33363a', .1, .6), blanco: M('#d9dbd8', 0, .6), cobre: M('#a08050', .7, .4) };
@@ -144,6 +144,10 @@ for (const [u, r] of [[.93, .056], [.74, .046]]) { const c = nariz(s * u, .82), 
   // sombra en el suelo
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x2 = cv.getContext('2d'), gr = x2.createRadialGradient(128, 128, 30, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 256, 256);
   const so = new T.Mesh(new T.CircleGeometry(1, 48), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false })); so.rotation.x = -H; so.scale.set(2.5, 1.5, 1); so.position.y = .004; auto.add(so);
+  // Se estira a las medidas del auto. Lo dibujado en su lugar (en el origen) se deforma punto por punto; las piezas sueltas solo se corren.
+  const lleva = (o, g) => { const w = [o.position.x + g[0], o.position.y + g[1], o.position.z + g[2]], n = W(g);
+    if (w.every(v => Math.abs(v) < 1e-6) && o.geometry) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setXYZ(i, ...W([a.getX(i), a.getY(i), a.getZ(i)])); a.needsUpdate = true; o.geometry.computeVertexNormals(); o.position.set(-n[0], -n[1], -n[2]); } else { const q = W(w); o.position.set(q[0] - n[0], q[1] - n[1], q[2] - n[2]); } };
+  if (W) { for (const g of [capo, puerta, porton]) { const p = g.position.toArray(); for (const o of g.children) lleva(o, p); g.position.set(...W(p)); } for (const o of auto.children) if (![capo, puerta, porton].includes(o)) lleva(o, [0, 0, 0]); }
   return { auto, m, capo, puerta, porton, plumas, vent };
 }
 
@@ -165,7 +169,7 @@ function simbolo(k) {
 
 // camino de un cable por el arnés, de un sitio a otro
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-function camino(a, b) {
+function camino(a, b, { NUDOS, TRAMOS }) {
   if (dist(a, b) < .32) return [a, [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + .022, (a[2] + b[2]) / 2], b];
   const n = Object.keys(NUDOS), D = { }, de = {}, listo = new Set(); for (const k of n) { const d = dist(a, NUDOS[k]); D[k] = d * d * 3 + d; } // entra por el nudo cercano
   for (;;) { const k = n.filter(x => !listo.has(x)).sort((x, y) => D[x] - D[y])[0]; if (!k) break; listo.add(k); for (const [p, q] of TRAMOS) { const o = p === k ? q : q === k ? p : null; if (o && D[k] + dist(NUDOS[k], NUDOS[o]) < D[o]) { D[o] = D[k] + dist(NUDOS[k], NUDOS[o]); de[o] = k; } } }
@@ -174,13 +178,14 @@ function camino(a, b) {
 }
 
 export function crearAuto3d(cont, op = {}) {
+  const { MIRA } = op.modelo, igual = Object.entries(BASE).every(([k, v]) => op.modelo.medidas[k] === v);
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   R.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 800 ? 1.6 : 1.8)); R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; cont.append(R.domElement);
   R.domElement.setAttribute('aria-hidden', 'true');
   const S = new T.Scene(); S.background = new T.Color('#1b1c1e'); const pm = new T.PMREMGenerator(R); S.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; S.environmentIntensity = .75; pm.dispose();
   const luz = new T.DirectionalLight('#ffffff', 1.6); luz.position.set(2.5, 5, -3); S.add(luz, new T.HemisphereLight('#ffffff', '#3a3a38', .7));
   const suelo = new T.Mesh(new T.CircleGeometry(6, 64), new T.MeshStandardMaterial({ color: '#2a2b2d', roughness: .95 })); suelo.rotation.x = -Math.PI / 2; S.add(suelo);
-  const A = armarAuto(); S.add(A.auto); const cam = new T.PerspectiveCamera(42, 1, .02, 40), ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = .22; ctl.maxDistance = 6.5; ctl.maxPolarAngle = Math.PI * .97; ctl.enablePan = false;
+  const A = armarAuto(igual ? null : op.modelo.W); S.add(A.auto); const cam = new T.PerspectiveCamera(42, 1, .02, 40), ctl = new T.OrbitControls(cam, R.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.minDistance = .22; ctl.maxDistance = 6.5; ctl.maxPolarAngle = Math.PI * .97; ctl.enablePan = false;
   const lampara = new T.DirectionalLight('#ffffff', 1.3); lampara.position.set(0, .3, 0); lampara.target.position.set(0, 0, -1); cam.add(lampara, lampara.target); S.add(cam); // luz que acompaña a la cámara, para el tablero y el vano motor
   const capaP = new T.Group(), capaC = new T.Group(); S.add(capaP, capaC);
   const aro = new T.Group(), roj = new T.Color('#ff2a2a'), ama = new T.Color('#f5dc00'), matA = new T.MeshBasicMaterial({ color: ama, transparent: true, depthTest: false }); // aro que marca la pieza, siempre a la vista
@@ -201,7 +206,7 @@ export function crearAuto3d(cont, op = {}) {
     for (const { id, k, sitio } of ps) { const g = simbolo(k), n = en.get(sitio.cod) || 0; en.set(sitio.cod, n + 1); const col = n % 4, fila = n / 4 | 0, junto = /^caja[mp]$/.test(sitio.cod); // varias en la misma caja: una al lado de la otra
       const p = junto ? sitio.cod === 'cajam' ? [sitio.p[0] + .085 - col * .055, sitio.p[1] + .03, sitio.p[2] - .05 + fila * .055] : [sitio.p[0] - .075, sitio.p[1] + .05 - fila * .05, sitio.p[2] - .075 + col * .048] : [sitio.p[0], sitio.p[1] + n * .035, sitio.p[2] + (n % 2 ? .02 : 0)];
       g.position.set(...p); if (sitio.cod === 'cajap') g.rotation.y = -Math.PI / 2; g.userData.id = id; g.scale.setScalar(op.explora ? .9 : 1.1); capaP.add(g); piezas.set(id, { g, p, sitio, k }); }
-    hilos.forEach((h, i) => { const a = piezas.get(h.de), b = piezas.get(h.a); if (!a || !b) return; const w = ((i * 37) % 11 - 5) * .0042, pts = camino(a.p, b.p).map((q, j, l) => j && j < l.length - 1 ? V3(q[0] + w, q[1] + w * .8, q[2] + w) : V3(...q)), cv = new T.CatmullRomCurve3(pts, false, 'centripetal'), largo = cv.getLength();
+    hilos.forEach((h, i) => { const a = piezas.get(h.de), b = piezas.get(h.a); if (!a || !b) return; const w = ((i * 37) % 11 - 5) * .0042, pts = camino(a.p, b.p, op.modelo).map((q, j, l) => j && j < l.length - 1 ? V3(q[0] + w, q[1] + w * .8, q[2] + w) : V3(...q)), cv = new T.CatmullRomCurve3(pts, false, 'centripetal'), largo = cv.getLength();
       const mat = new T.MeshStandardMaterial({ color: h.color ? hexColor(h.color) : h.rol === 'masa' ? '#26282a' : '#c62828', roughness: .5, transparent: true }), t = new T.Mesh(new T.TubeGeometry(cv, Math.max(12, Math.min(160, largo * 46 | 0)), .0042, 7), mat); capaC.add(t); cables.push({ ...h, i: h.i ?? i, t, mat, cv, largo }); });
     sucio = 30;
   }
@@ -242,13 +247,35 @@ export function crearAuto3d(cont, op = {}) {
   }
 
   // ---- puntas del tester: la roja en el pin que se mide y la negra en el negativo de la batería ----
-  const punta = (color, orden) => { const g = new T.Group(), M = c => new T.MeshStandardMaterial({ color: c, roughness: .45, metalness: .1, transparent: true, depthTest: false }), cil = (r0, r1, h, y, c) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 16), M(c)); o.position.y = y; o.renderOrder = orden++; g.add(o); return o; };
+  const punta = (color, orden, S1 = S) => { const g = new T.Group(), M = c => new T.MeshStandardMaterial({ color: c, roughness: .45, metalness: .1, transparent: true, depthTest: false }), cil = (r0, r1, h, y, c) => { const o = new T.Mesh(new T.CylinderGeometry(r0, r1, h, 16), M(c)); o.position.y = y; o.renderOrder = orden++; g.add(o); return o; };
     const cv = new T.CatmullRomCurve3([V3(0, .165, 0), V3(0, .20, 0), V3(.03, .235, .01), V3(.09, .235, .02), V3(.15, .19, .02), V3(.20, .10, .02)]), k = new T.Mesh(new T.TubeGeometry(cv, 30, .0032, 7), M(color)); k.renderOrder = orden++; g.add(k);
-    cil(.0028, .0006, .05, .025, '#d9dcde'); cil(.0062, .0042, .11, .105, color); cil(.0098, .0098, .006, .058, color); cil(.0045, .0062, .012, .165, '#1a1a1b'); g.visible = false; S.add(g); return g; };
+    cil(.0028, .0006, .05, .025, '#d9dcde'); cil(.0062, .0042, .11, .105, color); cil(.0098, .0098, .006, .058, color); cil(.0045, .0062, .012, .165, '#1a1a1b'); g.visible = false; S1.add(g); return g; };
   const pRoja = punta('#d8261c', 40), pNegra = punta('#3a3c40', 50), arriba = V3(0, 1, 0); let toca = 1, dirT = V3(0, 1, 0), escT = 1;
   function pon(q, w) { // la punta entra desde el lado de la cámara
     const d = w.cam.clone().sub(w.p), k = d.length(); d.normalize(); const lado = V3(d.x, d.y, d.z).cross(arriba).normalize(), sube = lado.clone().cross(d); dirT = d.multiplyScalar(.45).addScaledVector(lado, -.75).addScaledVector(sube, .55).normalize(); escT = corta(k * 1.5, .7, 1.7);
-    pRoja.quaternion.setFromUnitVectors(arriba, dirT); pRoja.scale.setScalar(escT); pRoja.visible = true; toca = quieto ? 1 : 0; pNegra.quaternion.setFromUnitVectors(arriba, V3(.25, .9, .35).normalize()); pNegra.scale.setScalar(escT); pNegra.position.set(1.345, .83, -.28);
+    pRoja.quaternion.setFromUnitVectors(arriba, dirT); pRoja.scale.setScalar(escT); pRoja.visible = true; toca = quieto ? 1 : 0; pNegra.quaternion.setFromUnitVectors(arriba, V3(.25, .9, .35).normalize()); pNegra.scale.setScalar(escT); pNegra.position.set(...op.modelo.W([1.345, .83, -.28]));
+  }
+
+  // ---- lupa: el enchufe de la pieza en 3D, con sus pines, sus cables de color y la punta en el pin que se mide ----
+  const S2 = new T.Scene(), camL = new T.PerspectiveCamera(30, 1, .1, 120), enc = new T.Group(); S2.background = new T.Color('#2c2e31'); S2.environment = S.environment; S2.environmentIntensity = .8; { const l = new T.DirectionalLight('#ffffff', 1.5); l.position.set(3, 5, 6); S2.add(l, enc); }
+  const puntaL = punta('#d8261c', 40, S2); let lupa = null; // { d: distancia, caja: elemento de la página que marca su lugar }
+  function enchufe(f, donde) {
+    limpia(enc); puntaL.visible = false; lupa = null; sucio = 30; if (!f || !donde) return;
+    const { W, H, celdas } = f, M = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .5, metalness: .05, ...o }), caja = (a, b, c, x, y, z, mat, r = .12) => { const o = new T.Mesh(new T.RoundedBoxGeometry(a, b, c, 3, r), mat); o.position.set(x, y, z); enc.add(o); return o; }, X = x => x - W / 2, Y = y => H / 2 - y, neg = M('#1d1e21'), k = Math.max(W, H * 1.4);
+    const px = Math.min(96, 2000 / W), foto = lienzo(Math.ceil(W * px), Math.ceil(H * px), c => { c.scale(px, px); c.fillStyle = '#131416'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (const q of celdas) { const g = .07, x = q.x + g, y = q.y + g, w = q.w - 2 * g, h = q.h - 2 * g, r = f.redondo ? Math.min(w, h) / 2 : .1; c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = q.color || '#3a3c40'; c.fill(); if (q.franja) { c.save(); c.clip(); c.fillStyle = q.franja; c.fillRect(x, y + h * .74, w, h * .16); c.restore(); }
+        if (q.si) { c.lineWidth = .11; c.strokeStyle = '#f5dc00'; c.stroke(); } c.fillStyle = q.clara ? '#161614' : '#fff'; c.font = `700 ${Math.min(.52, w * (String(q.n).length > 1 ? .62 : .8))}px Saira, sans-serif`; c.fillText(q.n, x + w / 2, y + h * (q.franja ? .42 : .52)); } });
+    foto.colorSpace = T.SRGBColorSpace; foto.anisotropy = 4;
+    caja(W + .5, H + .5, 2, 0, 0, -1.05, neg, .16); const cara = new T.Mesh(new T.BoxGeometry(W + .12, H + .12, .04), new T.MeshBasicMaterial({ map: foto, toneMapped: false })); enc.add(cara);
+    for (const s of [-1, 1]) { caja(.17, H + .5, .5, s * (W / 2 + .17), 0, .18, neg, .06); caja(W + .5, .17, .5, 0, s * (H / 2 + .17), .18, neg, .06); } caja(Math.min(W * .5, 1.9), .28, 1.3, 0, H / 2 + .4, -.6, M('#34363b'), .08); // borde y seguro
+    const con = celdas.filter(q => q.color), fin = V3(-W * .1, -H / 2 - .9, -4.6 - k * .12); for (const q of con) { const x = X(q.x + q.w / 2), y = Y(q.y + q.h / 2), g = .6 / Math.sqrt(con.length + 2), cv = new T.CatmullRomCurve3([V3(x, y, -1.9), V3(x, y, -2.7), V3(lerp(x, fin.x, .75), lerp(y, fin.y, .6), -3.9), V3(fin.x + x / W * g, fin.y + y / H * g, fin.z), V3(fin.x + x / W * g - .6, fin.y - 1.8, fin.z - 1)]); enc.add(new T.Mesh(new T.TubeGeometry(cv, 22, Math.min(.15, .1 + 1 / con.length * .1), 7), M(q.color, q.si ? { emissive: q.color, emissiveIntensity: .35 } : {}))); }
+    const a = celdas.find(q => q.si); if (a && f.tester) { puntaL.visible = true; puntaL.position.set(X(a.x + a.w / 2), Y(a.y + a.h * .5), .06); puntaL.scale.setScalar(Math.min(k, 9) * 4.2 + 8); puntaL.quaternion.setFromUnitVectors(arriba, V3(.62, .38, .72).normalize()); }
+    lupa = { k, H, caja: donde, pin: a && k > 9 ? [X(a.x + a.w / 2), Y(a.y + a.h / 2)] : null };
+  }
+  function pintaLupa() {
+    if (!lupa || viaje) { lupa && lupa.caja.classList.add('espera'); return; } lupa.caja.classList.remove('espera'); const e = cont.getBoundingClientRect(), r = lupa.caja.getBoundingClientRect(), w = r.width, h = r.height; if (w < 20) return;
+    camL.aspect = w / h; const gr = lupa.caja.classList.contains('amplia'), cerca = lupa.pin, [px, py] = cerca ? lupa.pin : [0, 0], k = cerca ? gr ? w < 520 ? 7.5 : 12 : 6 : lupa.k, alto = cerca ? 3 : lupa.H, g = quieto || lento > 2 ? .35 : .35 + Math.sin(reloj * .6) * .22, d = Math.max((k + 1.1) / camL.aspect, alto + 1.6) / 2 / Math.tan(Math.PI / 12) * 1.08 + .6; camL.position.set(px + Math.sin(g) * d, py + d * .2, Math.cos(g) * d); camL.lookAt(px, py - .05, cerca ? 0 : -.4); camL.updateProjectionMatrix();
+    const y = e.bottom - r.bottom, x = r.left - e.left; R.setViewport(x, y, w, h); R.setScissor(x, y, w, h); R.setScissorTest(true); R.render(S2, camL); R.setScissorTest(false); R.setViewport(0, 0, cont.clientWidth, cont.clientHeight);
   }
 
   // ---- cámara ----
@@ -292,16 +319,15 @@ export function crearAuto3d(cont, op = {}) {
     ped = 0; if (!vivo) return; ped = requestAnimationFrame(cuadro); const real = ahora - antes || 16, dt = Math.min(lento > 1 ? 160 : 50, real); antes = ahora; if (document.hidden || !cont.isConnected) return; reloj += dt / 1000;
     let mueve = false; const paso = quieto ? 1 : 1 - Math.exp(-dt / 260); for (const k of ['capo', 'puerta', 'porton', 'tab']) if (Math.abs(abre[k] - meta[k]) > .001) { abre[k] += (meta[k] - abre[k]) * paso; mueve = true; } if (Math.abs(ver - meta.ver) > .004) { ver += (meta.ver - ver) * paso; mueve = true; } if (mueve) pinta();
     if (viaje) { const j = viaje; j.t = Math.min(1, j.t + dt / j.dur); const s = j.t * j.t * (3 - 2 * j.t); if (j.cv) cam.position.copy(j.cv.getPoint(s)); ctl.target.lerpVectors(j.a, j.b, corta(s * 1.25)); cam.lookAt(ctl.target); mueve = true; if (j.t >= 1) { viaje = null; ctl.enabled = true; j.fin?.(); } } else ctl.update();
-    const anima = !quieto && lento < 3 && (aro.visible || corre || luces.length || gira || barre); if (!mueve && toca >= 1 && sucio-- <= 0 && (!anima || ahora - ultimo < 30)) return; if (ahora - ultimo < 400 && real < 1000) ritmo(real); ultimo = ahora;
+    const anima = !quieto && lento < 3 && (aro.visible || corre || lupa || luces.length || gira || barre); if (!mueve && toca >= 1 && sucio-- <= 0 && (!anima || ahora - ultimo < 30)) return; if (ahora - ultimo < 400 && real < 1000) ritmo(real); ultimo = ahora;
     if (aro.visible) { const d = cam.position.distanceTo(aro.position), e = corta(d * .95, .22, 1.6), w = (reloj % 1.5) / 1.5; aro.quaternion.copy(cam.quaternion); aro.scale.setScalar(e); aro.userData.b.scale.setScalar(1 + w * .9); matA.opacity = 1; }
     if (corre) for (const b of flujo.children) b.position.copy(corre.cv.getPointAt((b.userData.f + reloj * .35 / Math.max(.4, corre.largo)) % 1));
     mueveTrabajo(dt); if (pRoja.visible) { if (!viaje && toca < 1) toca = Math.min(1, toca + dt / 450); const f = 1 - (1 - toca) ** 3; pRoja.position.set(...activa.p).addScaledVector(dirT, .16 * escT * (1 - f)); }
-    R.render(S, cam); op.cuadro?.(activa && !viaje ? (() => { pt.copy(aro.position).project(cam); return pt.z < 1 ? [(pt.x + 1) / 2 * cont.clientWidth, (1 - pt.y) / 2 * cont.clientHeight] : null; })() : null);
+    R.render(S, cam); pintaLupa(); op.cuadro?.(activa && !viaje ? (() => { pt.copy(aro.position).project(cam); return pt.z < 1 ? [(pt.x + 1) / 2 * cont.clientWidth, (1 - pt.y) / 2 * cont.clientHeight] : null; })() : null);
   }
   const ro = new ResizeObserver(() => { const w = cont.clientWidth, h = cont.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 50 : 40; cam.updateProjectionMatrix(); sucio = 30; }); ro.observe(cont);
   cam.position.set(3.4, 1.9, -3.1); ctl.target.copy(mira0); pinta(); ped = requestAnimationFrame(cuadro);
-  return { poner, trabaja, irA, general, hilo, camara: cam, control: ctl, rayos(si) { clearTimeout(reposo); meta.ver = si ? .16 : 1; sucio = 60; }, falla(si) { mala = si; matA.color.copy(si ? roj : ama); sucio = 10; }, prueba([a, b, c, v]) { Object.assign(meta, { capo: a, puerta: b, porton: c, ver: v }); sucio = 60; }, get mala() { return mala; }, get enViaje() { return !!viaje; },
+  return { poner, trabaja, enchufe, irA, general, hilo, camara: cam, control: ctl, rayos(si) { clearTimeout(reposo); meta.ver = si ? .16 : 1; sucio = 60; }, falla(si) { mala = si; matA.color.copy(si ? roj : ama); sucio = 10; }, prueba([a, b, c, v]) { Object.assign(meta, { capo: a, puerta: b, porton: c, ver: v }); sucio = 60; }, get mala() { return mala; }, get enViaje() { return !!viaje; },
     zoom(f) { if (viaje) return; cam.position.sub(ctl.target).multiplyScalar(f).clampLength(ctl.minDistance, ctl.maxDistance).add(ctl.target); sucio = 30; },
-    soltar() { vivo = false; clearTimeout(reposo); cancelAnimationFrame(ped); ro.disconnect(); ctl.dispose(); S.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose(); } }); S.environment?.dispose(); halo.dispose(); haz.dispose(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); } };
+    soltar() { vivo = false; clearTimeout(reposo); cancelAnimationFrame(ped); ro.disconnect(); ctl.dispose(); enchufe(null); S2.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); S.traverse(o => { o.geometry?.dispose(); const m = o.material; if (m) { m.map?.dispose(); m.dispose(); } }); S.environment?.dispose(); halo.dispose(); haz.dispose(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); } };
 }
-export { SITIO };

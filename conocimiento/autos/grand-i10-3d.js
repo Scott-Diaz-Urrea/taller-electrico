@@ -1,3 +1,5 @@
+import { modelo3d } from '../molde-3d.js';
+
 // Dónde va cada enchufe del Grand i10 en el auto 3D. Metros: x hacia el frente (0 = entre los dos ejes), y hacia arriba desde el
 // suelo, z hacia el lado del acompañante. Sale de las vistas de arnés de Hyundai (i10 2014, que usa los mismos códigos de enchufe):
 // son posiciones aproximadas, buenas para saber dónde mirar, no para taladrar.
@@ -21,28 +23,8 @@ const T = {
     D31 -.52 .74 -.70;D35 -.60 .52 -.74;D38 -.96 .66 -.74;D39 -.46 .42 -.74;D41 -.52 .74 .70;D45 -.60 .52 .74;D48 -.96 .66 .74;D49 -.46 .42 .74`,
   atras: `F14 -1.58 .88 -.66;F15 -1.58 .88 .66;F13 -1.42 .66 -.62;F11 -1.76 .36 -.40;R01 -1.70 .68 .00;R04 -1.70 .72 -.04;R03 -1.68 .92 .00;R05 -1.44 1.36 .00;R06 -1.56 1.12 -.58;R07 -1.56 1.12 .58;R08 -1.74 .84 .06;R15 -1.76 .48 .00;R11-L -1.74 .50 -.50;R11-CL -1.79 .50 -.18;R11-CR -1.79 .50 .18;R11-R -1.74 .50 .50;F16 -1.74 .82 -.10;GF01 -1.50 .62 -.66;GF02 -1.50 .62 .66;GR01 -1.68 .74 -.06`,
 };
-export const SITIO = new Map(Object.entries(T).flatMap(([zona, t]) => t.split(';').map(x => { const [k, ...p] = x.trim().split(/\s+/); return [k, { p: p.map(Number), zona }]; })));
 // piezas sin enchufe propio
-const SIN = [[/relé de (accesorios|contacto)/i, 'M10'], [/relé (de los alzavidrios|del desempañador|de neblineros|del neblinero|de las tomas|de luces de posición)|caja del panel|IG2/i, 'cajap'], [/^relé|fusible/i, 'cajam'], [/antena interior 1/i, 'M13'], [/embrague del compresor/i, 'E128'], [/caja de cambios/i, 'E101']];
+const SIN = [[/relé de (accesorios|contacto)/i, 'M10'], [/relé (de los alzavidrios|del desempañador|de neblineros|del neblinero|de las tomas|de luces de posición)|caja del panel|IG2/i, 'cajap'], [/^relé|fusible/i, 'cajam'], [/puerta del acompañante/i, 'F06'], [/puerta del conductor/i, 'F05'], [/antena interior 1/i, 'M13'], [/embrague del compresor/i, 'E128'], [/caja de cambios/i, 'E101']];
 const ZONA = { motor: 'GE102', tablero: 'M01', consola: 'M07', volante: 'M02-R', maletero: 'GF01', frente: 'GE103', estanque: 'F09', patente: 'F16', luneta: 'R06', guantera: 'M17', techo: 'F17', cajas: 'cajap', pedales: 'E139', caja: 'E101', ecu: 'E100', pilares: 'F05', asiento: 'F19', di: 'E126', dd: 'E127', ti: 'F14', td: 'F15', radiador: 'E141', escape: 'E116-1' };
-const busca = cod => SITIO.has(cod) ? cod : [cod.replace(/-[A-Z]$/, ''), cod.replace(/-.*$/, ''), cod.replace(/[A-Z]$/, '')].find(x => SITIO.has(x));
-// sitio de una pieza: { p, zona, cod }. texto: el punto que nombra la prueba, para saber cuál masa es
-export function sitioDe(c, k, texto = '') {
-  let cod;
-  if (k.tipo === 'bateria') cod = 'bat';
-  else if (k.tipo === 'fusible') cod = /panel/i.test(k.ubicacion || '') ? 'cajap' : 'cajam';
-  else if (k.tipo === 'masa') { const de = t => (t.match(/G[EFMR]\d\d/g) || []).map(busca).find(Boolean); cod = de(texto) || de(k.nombre) || busca(ZONA[c.donde?.masa] || 'GE102'); }
-  else if (k.conector) cod = (k.conector.match(/[A-Z]\d{2,3}[A-Z]?(-[A-Z0-9]+)?/g) || []).map(busca).find(Boolean);
-  cod ||= SIN.find(([r]) => r.test(k.nombre))?.[1] || busca(ZONA[c.donde?.[k.id]] || 'M01');
-  return { ...SITIO.get(cod), cod };
-}
-// por dónde pasa el arnés: nudos y tramos entre ellos
-export const NUDOS = { mi: [1.12, .84, -.44], mc: [1.36, .90, -.12], md: [1.10, .86, .50], fi: [1.62, .74, -.46], fd: [1.62, .74, .48], paso: [.94, .76, -.46], panel: [.78, .74, -.60], t1: [.78, .84, -.36], t2: [.78, .84, .02], t3: [.78, .82, .46], con: [.58, .46, 0], pi: [.72, .30, -.70], pd: [.72, .30, .70],
-  si: [-.10, .27, -.70], sd: [-.10, .27, .70], ci: [-.95, .38, -.64], cd: [-.95, .38, .64], ai: [-1.45, .72, -.64], ad: [-1.45, .72, .64], ti: [-1.32, 1.38, -.52], tg: [-1.60, 1.04, -.52], pc: [-1.68, .84, -.10], alto: [.55, 1.24, .62], tc: [.28, 1.42, .05], est: [-.72, .36, -.2], bajo: [.95, .42, .02], vi: [.72, .70, -.76], vd: [.72, .70, .76], zi: [-.42, .60, -.75], zd: [-.42, .60, .75], par: [-1.72, .50, -.40] };
-export const TRAMOS = 'mi-mc mi-md mi-fi md-fd mc-bajo mi-paso paso-panel panel-t1 t1-t2 t2-t3 t2-con panel-pi t3-pd pi-si pd-sd si-ci sd-cd ci-ai cd-ad ai-ti ti-tg tg-pc sd-alto alto-tc ci-est pi-vi pd-vd si-zi sd-zd ai-par si-con mi-fi'.split(' ').map(x => x.split('-'));
-// desde dónde se mira cada zona: [corrimiento de la cámara, punto de paso por fuera, qué se abre, transparente]
-export const MIRA = {
-  motor: { d: [.42, .62, 0], fuera: [3.1, 1.75, 0], abre: ['capo'] }, frente: { d: [.95, .35, 0], fuera: [3.3, 1.3, 0], ver: .35 }, abajo: { d: [.35, .75, -.9], fuera: [.6, 1.4, -3.1], ver: .12 }, rueda: { d: [.35, .32, 1.05], fuera: [0, 1.1, 3.1], lado: 1, ver: .3 },
-  conductor: { d: [-.62, .30, -.06], fuera: [-.1, 1.35, -2.5], abre: ['puerta'], dentro: 1 }, acompanante: { d: [-.74, .34, -.34], fuera: [-.1, 1.35, -2.5], abre: ['puerta'], dentro: 1 }, techo: { d: [-.55, -.18, -.18], fuera: [-.1, 1.35, -2.5], abre: ['puerta'], dentro: 1 }, pilares: { d: [.25, .3, 1.15], fuera: [0, 1.3, 3.1], lado: 1, ver: .14 },
-  puertas: { d: [.18, .28, 1.05], fuera: [0, 1.3, 3.1], lado: 1, ver: .14 }, atras: { d: [-1.0, .32, 0], fuera: [-3.2, 1.5, 0], ver: .3 },
-};
+// medidas del auto, en metros. volDel: del eje delantero a la punta. enMolde: las posiciones de arriba están en las medidas del molde.
+export default modelo3d({ sitios: T, sin: SIN, zonas: ZONA, enMolde: true, medidas: { largo: 3.765, ancho: 1.66, alto: 1.52, ejes: 2.425, volDel: .735 } });

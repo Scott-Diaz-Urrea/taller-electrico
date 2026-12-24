@@ -50,6 +50,15 @@ export function caraPieza(c, k, pin) {
   const w = W + 28, h = e.filas.length * 42 + 36;
   return `<figure class="cn-cara"><figcaption>Enchufe ${esc(cual)}${act ? `: el pin ${esc(act[2])} es el marcado` : ''}</figcaption><div class="cn-rueda"><svg viewBox="0 0 ${w} ${h}" style="width:${Math.round(w * (cols > 12 ? 1 : 1.15))}px" role="img" aria-label="${esc(`Enchufe ${cual} de ${k.nombre}${act ? ', pin ' + act[2] : ''}`)}"><rect class="cn-c" x="${(w - seguro) / 2}" y="3" width="${seguro}" height="20" rx="4"/><rect class="cn-c" x="3" y="13" width="${w - 6}" height="${h - 16}" rx="${e.redondo ? 22 : 9}"/>${celdas}</svg></div><p>Visto por el frente${e.macho ? ', es el lado macho,' : ''} con los cables hacia atrás y el seguro arriba. Confirma con el color del cable.</p></figure>`;
 }
+// Lo mismo para dibujarlo en 3D: tamaño en pines y cada casilla con su lugar, número y color. Nulo si no se conoce la forma.
+export function formaPieza(c, k, pin) {
+  const auto = autoDeCircuito(c.id); if (!auto || !k) return null; const casilla = (n, x, y, w, h, [a, f] = [], si) => ({ n, x, y, w, h, color: HEX[a], franja: HEX[f], clara: !!HEX[a] && claro(HEX[a]), si });
+  if (k.tipo === 'computador') { if (!/^E100-K$/.test(k.conector || auto.conector || '')) return null; const de = n => colorDe(auto.pines[n]?.[0] || ''), n1 = String(pin);
+    return { cual: 'E100-K', W: 25, H: 4.8, celdas: [...FILAS.flatMap(([a], r) => Array.from({ length: 22 }, (_, i) => casilla(a - i, i, r * 1.2, 1, 1.2, de(a - i), String(a - i) === n1))), ...GRUESOS.flatMap((l, r) => l.map((n, i) => casilla(n, 22.200 + i * 1.4, r * 1.6, 1.4, 1.6, de(n), String(n) === n1)))] }; }
+  const n = k.pin?.[pin] || (/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) ? pin : ''), [cual, num] = n && k.conector ? enchufeDe(k, n) : [k.conector], e = auto.enchufes?.[cual]; if (!e) return null;
+  const u = usos(auto)[cual] || {}, W = Math.max(...e.filas.map(f => f.length));
+  return { cual, W, H: e.filas.length * 1.1, redondo: e.redondo, celdas: e.filas.flatMap((f, r) => { const w = Math.min(W / f.length, 1.5), x0 = (W - w * f.length) / 2; return f.map((n, i) => n === '_' ? null : casilla(n, x0 + i * w, r * 1.1, w, 1.1, u[n], n === num)).filter(Boolean); }) };
+}
 // Lista de los pines de una pieza dentro del circuito: número, color y a dónde va cada uno.
 export function tablaPines(c, k, pin) {
   const auto = autoDeCircuito(c.id), nom = id => c.componentes.find(x => x.id === id), filas = [];

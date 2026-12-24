@@ -249,7 +249,7 @@ export const CIRCUITOS_AUTO = [
     comps: [BAT, F26, ECU, { id: 'emb', tipo: 'interruptor', nombre: 'Interruptor de embrague', conector: 'E136', pin: { entrada: '1', salida: '2' } }, tierra('Masas GE102 y GE104')],
     cx: [...NUCLEO, ['ecu.33', 'emb.entrada', 'mando', 'Br/O'], ['emb.salida', 'masa.masa', 'masa', 'B/O']],
     vivo: { ...nucleo({ 33: 'tira12' }), controles: [{ id: 'emb', txt: 'Interruptor cerrado', comp: 'emb' }] }, donde: { emb: 'pedales' },
-    diag: [['Señal en el interruptor.', V, 'Pin 1 (café con línea naranja) del E136', 'Contacto dado, pisando y soltando', 'Cambia entre voltaje y casi 0 V', 'No cambia: interruptor desajustado o malo. Sin voltaje nunca: cable al pin 33.', 'emb.entrada'], ['Masa del interruptor.', CD, 'Pin 2 (negro con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Masa GE104.', 'emb.salida']],
+    diag: [['Señal en el interruptor.', V, 'Pin 1 (café con línea naranja) del E136', 'Contacto dado, pisando y soltando', 'Cambia entre voltaje y casi 0 V', 'No cambia: interruptor desajustado o malo. Sin voltaje nunca: cable al pin 33.', 'emb.entrada'], ['Masa del interruptor.', CD, 'Pin 2 (negro con línea naranja) a negativo de batería', DADO, 'Casi 0 V', 'Masa GE104.', 'emb.salida'], ['Cable al computador.', R, 'Del pin 1 del E136 al pin 33 del E100-K', 'Batería desconectada, los dos conectores desenchufados', 'Suena', 'Cable cortado: el computador no se entera del pedal.', 'ecu.33']],
   }),
   circuito({
     id: 'g4la_velocidad', base: 'sensor_5v', nombre: 'Velocidad del vehículo', desc: 'En los autos sin ABS el computador lee directo el sensor de la rueda delantera derecha. Con ABS no usa este sensor: la velocidad llega desde el módulo ABS (E117, pin 25) por el pin 39, cable café.',

@@ -46,9 +46,9 @@ function rotulo(k, angosto) {
   if (!rs && k.amperes) cods[cods.length - 1] += ` · ${String(k.amperes).replace('.', ',')} A`;
   const w = 56 + (k.cols - 1) * MED.COL, dentro = angosto && MODULOS.includes(k.tipo) && k.cols > 1, bajo = angosto && !dentro && k.bajo;
   const max = angosto ? (dentro ? Math.floor((w - 12) / 6.6) : 11) : k.tipo === 'conmutador' ? 14 : k.caja ? 19 : 17;
-  const ls = renglones(angosto ? String(k.nombre).replace(/cilindro (?=\d)/, 'cil.\u00a0') : k.nombre, max, dentro ? 3 : angosto ? 4 : real && !sinDato ? 2 : 3);
-  const lugar = angosto && k.ubicacion?.length > 27 ? k.ubicacion.replace(/ *\(.*\)/, '') : k.ubicacion; // el lugar completo se lee al tocar el fusible
-  const ub = rs ? [] : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : real && lugar ? renglones(lugar, angosto ? 14 : max + 4, 2) : [];
+  const ls = renglones(angosto ? String(k.nombre).replace(/cilindro (?=\d)/, 'cil.\u00a0') : k.nombre, max, dentro ? 3 : angosto ? 4 : 3);
+  const lugar = k.ubicacion?.length > 27 ? k.ubicacion.replace(/ *\(.*\)/, '') : k.ubicacion; // el lugar completo se lee al tocar el fusible
+  const ub = rs ? [] : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : real && lugar ? renglones(lugar, angosto ? 14 : max + 6, 2) : [];
   const xr = k.caja ? w + 10 : k.tipo === 'bocina' || k.tipo === 'solenoide' ? 64 : 54;
   const tw = Math.max(...cods.map(t => largo(t, 14.5)), ...ls.map(t => largo(t, 13)), ...ub.map(t => largo(t, 12)));
   return { real, rs, cods, ls, ub, dentro, bajo, xr, ancho: dentro ? w + 4 : bajo ? Math.ceil(k.caja ? Math.max(w + 2, w / 2 + tw / 2 + 4) : 28 + Math.max(tw / 2, 24) + 2) : Math.ceil(xr + 6 + tw) };
@@ -383,7 +383,7 @@ export function crearVivo(cont, c, op = {}) {
           ${lee ? `<p class="v-caida${lee.no ? ' alto' : ''}">${esc(lee.exp)}</p>` : st.negra ? `<p class="v-caida">${esc(caida(r))}</p>` : ''}
           ${apoyo()}
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
-          ${cableDe(r)}${tablaPines(c, k, r.slice(r.indexOf('.') + 1)) || dibujoPieza(base, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
+          ${op.en3d ? `<p><a class="boton" href="${esc(op.en3d(r))}">Verlo en el auto en 3D</a></p>` : ''}${cableDe(r)}${tablaPines(c, k, r.slice(r.indexOf('.') + 1)) || dibujoPieza(base, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
           ${t && !noMedir(c, r) ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">${PIDE[st.util]}</p>`);
     } else if (st.modo === 'ruta') {
@@ -469,7 +469,7 @@ export function crearVivo(cont, c, op = {}) {
     // el pin más cercano a donde se tocó
     const ref = refs.map(r => [r, Math.hypot(puntos[r]?.[0] - x, puntos[r]?.[1] - y)]).sort((a, b) => a[1] - b[1])[0]?.[0];
     if (!ref) return;
-    if (st.poneNegra) { st.negra = ref; st.poneNegra = false; resolverYPintar(); } else poner(ref, 'medir');
+    if (st.poneNegra) { st.negra = ref; st.poneNegra = false; resolverYPintar(); } else { poner(ref, 'medir'); op.alTocar?.(ref); }
   }
   // en el teléfono, el dibujo queda justo bajo la cabecera y los botones a la vista
   const encuadrar = () => { if (innerWidth < 1000 && !cont.classList.contains('total')) scrollTo({ top: cont.querySelector('.v-hoja').getBoundingClientRect().top + scrollY - 64 }); };
@@ -489,6 +489,8 @@ export function crearVivo(cont, c, op = {}) {
   if (op.modo) { if (op.modo !== 'medir') st.falla = null; if (op.modo === 'ruta' || op.modo === 'fallas') st.punto = null; st.modo = op.modo; if (op.modo === 'guia') st.guia = { m: [] }; }
   resolverYPintar();
   return {
+    // lo usa el viaje en 3D: marca el mismo punto sin mover la página. lee: mostrar o no el voltaje
+    sigue(ref, { falla = null, lee = true } = {}) { st.falla = falla && FALLAS.find(f => f.id === falla.id) || falla; st.modo = 'medir'; st.negra = null; st.punto = ref && puntos[ref] ? ref : null; resolverYPintar(); if (st.punto) { if (!lee) lectura(ref, null); centrar(ref); } }, soltar() { ro.disconnect(); },
     foco() { cont.querySelector('[data-solo]')?.focus({ preventScroll: true }); }, encuadrar,
     pieza(id) { if (otro) return otro.pieza(id); if (solo && !solo.ks.has(id)) return redibujar(true).pieza(id); const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
       const k = c.componentes.find(k => k.id === id); if (!k) return; // la masa no es un punto del dibujo: cada pieza lleva la suya

@@ -241,6 +241,8 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Contacto de parada del limpiaparabrisas: pieza `interruptor` con `aMasa` (abierta, deja su salida a masa) unida al pin `P` del conmutador, que en apagado queda unido a la salida 1. Un control con `sigue: <otro control>` se pone en 1 al accionar el otro y vuelve solo a 0 un momento después de apagarlo.
 - `conocimiento/autos/grand-i10-fusibles.js`: lo que alimenta cada fusible, en lenguaje de taller. Se muestra `facil`; `circ` (texto del manual) no se toca porque los circuitos buscan por él.
 
+- te-v90: `zona()` crea las secciones de los focos que se encienden (`frente-1baja`, `atras1freno`…: zona, lado y función); `trabaja()` las prende según el nombre de la ampolleta. Las piezas de la puerta del conductor y sus cables giran con ella (`conPuerta()`). El mapa chico del diagrama (`.v-mapa` en `vivo.js`) aparece solo cuando el dibujo no cabe.
+
 ## Fotos del auto (te-v88)
 
 - `#/fotos/<slug>[/e/<enchufe>|/z/<motor|tablero|frente>]`: `js/fotos-vista.js`. Todo se calcula en el equipo; las fotos no se envían.

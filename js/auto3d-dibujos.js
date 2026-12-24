@@ -26,6 +26,8 @@ export const piloto = () => lienzo(768, 512, (x, w, h) => {
   bloque(245, 330, '#f5a640', '#c9711a', 14); bloque(352, 432, '#f6f8f8', '#b9c0c4', 10);
   x.strokeStyle = 'rgba(255,200,200,.5)'; x.lineWidth = 5; elipse(x, 270, 128, 160, 78); x.stroke(); x.strokeStyle = '#3d0408'; x.lineWidth = 14; x.strokeRect(0, 0, w, h);
 });
+// Brillo de una sección encendida: centro claro y borde suave
+export const brillo = () => lienzo(128, 128, x => { const d = x.createImageData(128, 128); for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) { const u = Math.abs(i - 63.5) / 63.5, v = Math.abs(j - 63.5) / 63.5, r = (u ** 4 + v ** 4) ** .25, a = Math.max(0, Math.min(1, (1 - r) * 3.2)), k = (j * 128 + i) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = 255; d.data[k + 3] = 255 * a * a * (3 - 2 * a); } x.putImageData(d, 0, 0); });
 // Rejilla de panal para la toma de aire; `cromo`: con marco claro
 export const panal = (n = 26, m = 9) => lienzo(1024, 384, (x, w, h) => { x.fillStyle = '#060607'; x.fillRect(0, 0, w, h); const p = w / n, q = h / m; x.strokeStyle = '#4a4e53'; x.lineWidth = 5; for (let j = -1; j <= m; j++) for (let i = -1; i <= n; i++) { const cx = (i + (j % 2 ? .5 : 0)) * p, cy = j * q; camino(x, [cx, cy + q * .3], [cx + p / 2, cy], [cx + p, cy + q * .3], [cx + p, cy + q]); x.stroke(); } const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.3, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 export const panelRadiador = () => lienzo(512, 320, (x, w, h) => { x.fillStyle = '#74797d'; x.fillRect(0, 0, w, h); x.fillStyle = '#3c4043'; for (let i = 0; i < 64; i++) x.fillRect(i * 8, 0, 4, h); x.fillStyle = '#8f9599'; for (let j = 0; j < 20; j++) x.fillRect(0, j * 16, w, 4); });

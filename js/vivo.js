@@ -275,12 +275,21 @@ export function crearVivo(cont, c, op = {}) {
     : `<button type="button" class="v-sw" role="switch" data-ctl="${esc(k.id)}"><i></i>${esc(k.txt)}</button>`;
   cont.className = W > 780 ? 'vivo ancho' : 'vivo'; // un circuito largo ocupa toda la fila, con el tester debajo
   cont.innerHTML = `${culpa?.f ? `<div class="v-culpa" role="group" aria-label="Ver el circuito"><button type="button" data-culpa="mal">Con la falla</button><button type="button" data-culpa="bien">Como debe estar</button></div>` : ''}${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
-    <div class="v-hoja">${parte ? `<p class="v-solo"><span>${solo ? '<b>Camino de la falla</b>' : '<b>Circuito completo</b>'}${solo ? parte.ks.size - 2 : c.componentes.length - 2} de ${c.componentes.length - 2} piezas</span><button type="button" class="boton chico" data-solo>${solo ? 'Ver completo' : 'Ver solo la falla'}</button></p>` : ''}<div class="v-scroll"></div>
+    <div class="v-hoja">${parte ? `<p class="v-solo"><span>${solo ? '<b>Camino de la falla</b>' : '<b>Circuito completo</b>'}${solo ? parte.ks.size - 2 : c.componentes.length - 2} de ${c.componentes.length - 2} piezas</span><button type="button" class="boton chico" data-solo>${solo ? 'Ver completo' : 'Ver solo la falla'}</button></p>` : ''}<div class="v-scroll"></div><div class="v-mapa" aria-hidden="true" hidden></div>
       <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : baseDe(c) === 'ventilador_interior' || c.id.endsWith('_ventilador') ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
       <div class="v-herr">${conColor ? '<button type="button" class="ancho-b" data-z="c" aria-pressed="false" title="Pintar cada cable con su color real">Color</button>' : ''}<button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
     <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['ruta', 'Recorrido'], ['guia', 'Buscar falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
   const sc = cont.querySelector('.v-scroll'), cuerpo = cont.querySelector('.v-cuerpo'); sc.append(svg);
+  // el circuito completo en chico, cuando no cabe: muestra qué trabaja fuera de la vista y lleva ahí al tocarlo
+  const mapa = cont.querySelector('.v-mapa'), mm = el('svg', { viewBox: `${x0} ${y0} ${W} ${A}` }, mapa);
+  el('path', { d: barra.getAttribute('d'), class: 'pos' }, mm); const mHilos = hilos.map(h => h && el('path', { d: h.fl.getAttribute('d') }, mm));
+  el('rect', { x: xBat - 22, y: yBat - 24, width: 60, height: 48, rx: 6 }, mm); const mPiezas = comps.map(k => [k.id, k.caja ? el('rect', { x: k.x, y: k.y + 8, width: 56 + (k.cols - 1) * MED.COL, height: H - 16, rx: 8 }, mm) : el('circle', { cx: k.x + 28, cy: k.y + H / 2, r: 21 }, mm)]);
+  const marco = el('rect', { class: 'marco', rx: 8 }, mm);
+  const enMapa = () => { const cabe = W * esc1 <= sc.clientWidth + 12; if (mapa.hidden !== cabe) mapa.hidden = cabe; if (cabe) return; marco.setAttribute('x', x0 + sc.scrollLeft / esc1 + 5); marco.setAttribute('width', Math.min(W, sc.clientWidth / esc1) - 10); marco.setAttribute('y', y0 + sc.scrollTop / esc1 + 5); marco.setAttribute('height', Math.min(A, sc.clientHeight / esc1) - 10); };
+  const irMapa = ev => { const r = mm.getBoundingClientRect(); sc.scrollLeft = (ev.clientX - r.left) / r.width * W * esc1 - sc.clientWidth / 2; sc.scrollTop = (ev.clientY - r.top) / r.height * A * esc1 - sc.clientHeight / 2; };
+  mapa.addEventListener('pointerdown', ev => { mapa.setPointerCapture(ev.pointerId); irMapa(ev); }); mapa.addEventListener('pointermove', ev => { if (ev.buttons) irMapa(ev); }); sc.addEventListener('scroll', enMapa, { passive: true });
 
+  let esc1 = 1;
   // ---------- pintar ----------
   function resolverYPintar() {
     sol = resolver(c, st.e, st.falla);
@@ -307,6 +316,8 @@ export function crearVivo(cont, c, op = {}) {
       k.selector?.(a);
       for (const [p, l] of k.patas || []) { const r = id + '.' + p; if (r in V) l.setAttribute('class', 'v-pata ' + (tono[r] || color(r, V[r], V, /masa/.test(p)))); }
     }
+    hilos.forEach((h, i) => h && mHilos[i].setAttribute('class', ['pos', 'sen', 'mas', 'cortado'].filter(x => h.g.classList.contains(x)).join(' ') + (h.g.classList.contains('fluye') ? ' fluye' : '')));
+    for (const [id, m] of mPiezas) m.setAttribute('class', nodos[id].g.classList.contains('mal') ? 'mal' : nodos[id].g.classList.contains('on') && !/^(fusible|interruptor|conmutador|rele)$/.test(nodos[id].k.tipo) ? 'on' : '');
     for (const q of etqs) { const v = V[q.ref]; q.t.textContent = num(v); q.g.setAttribute('class', v > 7 ? 'pos' : v > 1 ? 'sen' : ''); }
     svg.classList.toggle('con-color', st.colores); cont.querySelector('[data-z="c"]')?.setAttribute('aria-pressed', st.colores); for (const k of comps) k.mueve?.(st.e);
     cont.querySelectorAll('[data-culpa]').forEach(b => { const si = !!st.falla === (b.dataset.culpa === 'mal'); b.classList.toggle('si', si); b.setAttribute('aria-pressed', si); });
@@ -435,8 +446,7 @@ export function crearVivo(cont, c, op = {}) {
 
   // ---------- acciones ----------
   const poner = (ref, modo) => { st.punto = ref; if (modo) st.modo = modo; resolverYPintar(); };
-  let esc1 = 1;
-  const escalar = (n, cx = sc.clientWidth / 2) => { const v = Math.max(.4, Math.min(2.6, n)), k = v / esc1, x = (sc.scrollLeft + cx) * k - cx; esc1 = v; svg.style.width = W * v + 'px'; sc.scrollLeft = x; };
+  const escalar = (n, cx = sc.clientWidth / 2) => { const v = Math.max(.4, Math.min(2.6, n)), k = v / esc1, x = (sc.scrollLeft + cx) * k - cx; esc1 = v; svg.style.width = W * v + 'px'; sc.scrollLeft = x; enMapa(); };
   const ajustar = () => { if (!sc.clientWidth) return; const f = (sc.clientWidth - 2) / W, total = cont.classList.contains('total'); esc1 = 1; escalar(total ? Math.max(.62, Math.min(f, (sc.clientHeight - 8) / A, 1.7)) : angosto && f >= .63 ? Math.min(f, 1.15) : Math.max(.74, Math.min(f, 1.15))); };
   function centrar(ref) { const p = puntos[ref]; if (!p) return; sc.scrollTo({ left: (p[0] - x0) * esc1 - sc.clientWidth / 2, top: (p[1] - y0) * esc1 - sc.clientHeight / 2, behavior: 'smooth' }); }
   // cambia entre el camino de la falla y el circuito completo, en un contenedor nuevo y con los mandos como estaban

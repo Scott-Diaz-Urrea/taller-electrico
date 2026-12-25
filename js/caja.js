@@ -30,6 +30,12 @@ export function fichaPuesto(a, c, k, modulo, abierto) {
 }
 const AVISO = (v, caja) => caja === 'panel' ? `Caja de ${VERSION[v]}. Si la tuya tiene otra cantidad de puestos, busca el nombre en la tapa.` : `Caja de ${VERSION[v]}.`;
 
+// El mismo circuito con el puesto de cada fusible, para que el diagrama lo muestre: k.puesto = { n, tapa, caja }.
+export function conPuestos(a, c, modulo) {
+  if (!tieneCajas(a) || !c.real) return c;
+  return { ...c, componentes: c.componentes.map(k => { const p = k.tipo === 'fusible' && puestoDe(a, c, k, modulo); return p ? { ...k, puesto: { n: p.n, tapa: p.tapa, caja: p.caja === 'panel' ? 'Panel' : 'Motor' } } : k; }) };
+}
+
 // Los fusibles de un circuito, marcados en sus cajas.
 export function cajasDeCircuito(a, c, modulo) {
   if (!tieneCajas(a)) return ''; const v = versionDe(a, c, modulo), l = c.componentes.map(k => puestoDe(a, c, k, modulo)).filter(p => p && !p.rele);

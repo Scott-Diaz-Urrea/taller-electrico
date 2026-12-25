@@ -13,7 +13,7 @@ export async function imprimirCircuito(c, { arm, auto, version }) {
   const svg = tmp.querySelector('.vivo-svg').cloneNode(true); tmp.remove();
   svg.querySelectorAll('.v-punta, .v-voltios, .v-flujo, .v-toque').forEach(x => x.remove());
   svg.removeAttribute('style'); svg.querySelectorAll('[tabindex]').forEach(x => x.removeAttribute('tabindex'));
-  const vistos = new Set(), fs = (arm?.e.fusibles || []).filter(f => { const k = f.caja + f.pos + f.circ; return !vistos.has(k) && vistos.add(k); });
+  const vistos = new Set(), fs = (arm?.e.fusibles || c.componentes.filter(k => k.puesto).map(k => ({ pos: `${k.puesto.n} ${k.puesto.tapa}`, amp: k.amperes, circ: k.nombre, caja: k.puesto.caja === 'Panel' ? 'Caja del panel' : 'Caja del motor' }))).filter(f => { const k = f.caja + f.pos + f.circ; return !vistos.has(k) && vistos.add(k); });
   const h = document.createElement('div'); h.id = 'impreso';
   h.innerHTML = `<header><div><h1>${esc(c.nombre)}</h1><p>${auto ? esc(version.startsWith(auto.modelo) ? auto.marca + ' ' + version : auto.marca + ' ' + auto.modelo + (version ? ' · ' + version : '')) : 'Circuito general'}</p></div></header>
     <div class="im-datos">${linea('Patente')}${linea('Kilometraje')}${linea('Fecha')}${linea('Mecánico')}</div>

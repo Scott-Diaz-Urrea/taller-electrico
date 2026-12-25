@@ -5,7 +5,7 @@ import { PRUEBAS } from '../conocimiento/mediciones.js';
 import { muestra, nombreColor, caraPieza, formaPieza } from './conector.js';
 import { enFoto, recorte, pinEnFoto } from './foto-lugar.js';
 import { pinturaDe } from './fotos-auto.js';
-import { fichaPuesto, tieneCajas } from './caja.js';
+import { fichaPuesto, tieneCajas, conPuestos } from './caja.js';
 import { PLANOS, puestoDe, versionDe } from '../conocimiento/autos/grand-i10-cajas.js';
 import { conModulo } from '../conocimiento/autos.js';
 
@@ -44,7 +44,7 @@ export async function crearViaje(cont, c, op = {}) {
   const cara = (k, p) => { const f = caraPieza(c, k, p); return f ? `<details class="vj-cara" ${st.cara ? 'open' : ''}><summary>Ver el enchufe de frente</summary>${f}</details>` : ''; };
   // el diagrama sigue al auto, y al tocarlo la cámara va a ese punto
   const dib = cont.querySelector('.vj-dib'), lupa = cont.querySelector('.vj-lupa'); let D2 = null, ult = null;
-  async function dibujo() { if (!dib.open || D2) return; const { crearVivo } = await import('./vivo.js'); if (D2 || !dib.isConnected) return; D2 = crearVivo(dib.querySelector('div'), c, { completo: true, alTocar: r => mirar(r) }); dib.querySelector('.vivo').classList.add('solo-dibujo'); if (ult) D2.sigue(...ult); }
+  async function dibujo() { if (!dib.open || D2) return; const { crearVivo } = await import('./vivo.js'); if (D2 || !dib.isConnected) return; D2 = crearVivo(dib.querySelector('div'), op.a ? conPuestos(op.a, c, modulo) : c, { completo: true, alTocar: r => mirar(r) }); dib.querySelector('.vivo').classList.add('solo-dibujo'); if (ult) D2.sigue(...ult); }
   const sigue = (ref, o) => { ult = [ref, o]; if (dib.open) D2?.sigue(ref, o); };
   dib.addEventListener('toggle', () => { if (!dib.open) return; if (D2) ult && D2.sigue(...ult); else dibujo(); });
   function ponLupa(ref, tester) { const [id, p] = ref ? partir(ref) : [], f = ref && formaPieza(c, comp[id], p); lupa.hidden = !f; if (f) lupa.firstChild.textContent = `${f.cual}${pinDe(ref) ? ', pin ' + pinDe(ref).replace(/^.*-/, '').replace(/^[A-C]/, '') : ''}`; A.enchufe(f && { ...f, tester }, lupa); }

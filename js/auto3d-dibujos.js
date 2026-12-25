@@ -48,6 +48,17 @@ export const cuadro = () => lienzo(1024, 376, (x, w, h) => {
   for (const [cy, a, b, t] of [[150, 'C', 'H', 1.5], [290, 'E', 'F', 1.72]]) { escala(850, cy, 78, 1.22 * P, 1.78 * P, 2, 2, a === 'C' ? 2 : 9, null, 0); aguja(850, cy, 62, t * P, 17); x.fillStyle = B; x.font = '600 26px Saira, sans-serif'; x.fillText(a, 764, cy - 44); x.fillText(b, 936, cy - 44); }
   camino(x, [372, 376], [420, 268], [580, 268], [628, 376]); x.closePath(); x.fillStyle = '#17191c'; x.fill(); x.strokeStyle = '#3a3e42'; x.lineWidth = 6; x.stroke(); camino(x, [400, 368], [434, 282], [566, 282], [600, 368]); x.closePath(); x.fillStyle = '#3a474d'; x.fill(); x.fillStyle = '#e4f1f5'; x.font = '600 28px Saira, sans-serif'; x.fillText('– – – km', 505, 306); x.font = '600 22px Saira, sans-serif'; x.fillText('ODO  – – –', 500, 346);
 });
+// Tablero de dos tonos: arriba y al centro oscuro, abajo claro. De lado a lado del auto, y de abajo hacia arriba.
+export const tablero = () => lienzo(1024, 512, (x, w, h) => { const Y = v => h * (1 - v), Z = z => w * (z + .7) / 1.4;
+  x.fillStyle = '#4a4d53'; x.fillRect(0, 0, w, h); x.fillStyle = '#b5a998'; x.fillRect(0, Y(.37), w, h); x.fillStyle = 'rgba(70,58,44,.10)'; for (let j = 0; j < 40; j++) for (let i = 0; i < 128; i++) x.fillRect(i * 8 + (j % 2) * 4, Y(.37) + j * 5, 2, 2);
+  x.fillStyle = '#2c2f34'; x.beginPath(); x.moveTo(Z(-.30), Y(.40)); x.lineTo(Z(.30), Y(.40)); x.bezierCurveTo(Z(.29), Y(.16), Z(.21), Y(.05), Z(.15), Y(0)); x.lineTo(Z(-.15), Y(0)); x.bezierCurveTo(Z(-.21), Y(.05), Z(-.29), Y(.16), Z(-.30), Y(.40)); x.fill();
+  x.fillStyle = '#25272b'; x.fillRect(0, Y(.375), w, 5); });
+// Mando del aire: tres perillas con su escala, y los botones de aire acondicionado, recirculación y luneta
+export const clima = () => lienzo(768, 300, (x, w, h) => { x.fillStyle = '#17181a'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e4e7e9';
+  const P = Math.PI, marca = (cx, a, r, t) => { x.font = '600 26px Saira, sans-serif'; x.fillText(t, cx + Math.cos(a) * r, 150 + Math.sin(a) * r); }; for (let i = 0; i < 5; i++) marca(384, P * (.8 + i * .35), 104, i);
+  x.lineWidth = 13; for (const [a, b, c] of [[.75, 1.5, '#2f7fe0'], [1.5, 2.25, '#e23a2f']]) { x.strokeStyle = c; x.beginPath(); x.arc(638, 150, 92, a * P, b * P); x.stroke(); }
+  x.strokeStyle = '#e4e7e9'; x.lineWidth = 5; for (let i = 0; i < 7; i++) { const a = P * (.8 + i * .233); camino(x, [130 + Math.cos(a) * 86, 150 + Math.sin(a) * 86], [130 + Math.cos(a) * 104, 150 + Math.sin(a) * 104]); x.stroke(); }
+  x.font = '600 30px Saira, sans-serif'; x.fillText('A/C', 511, 42); x.strokeRect(236, 26, 42, 30); camino(x, [246, 64], [246, 26]); x.stroke(); camino(x, [262, 64], [262, 26]); x.stroke(); });
 // Radio con CD y pantalla azul
 export const radio = () => lienzo(768, 400, (x, w, h) => { x.fillStyle = '#1a1b1e'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; const tecla = (a, b, c, d, t, px = 20) => { x.beginPath(); x.roundRect(a, b, c, d, 5); x.fillStyle = '#2b2e32'; x.fill(); x.fillStyle = '#d6dadd'; x.font = `600 ${px}px Saira, sans-serif`; x.fillText(t, a + c / 2, b + d / 2 + 1); };
   x.fillStyle = '#050506'; x.fillRect(90, 26, 560, 14); x.fillStyle = '#1f3fd0'; x.fillRect(176, 66, 380, 130); x.fillStyle = '#0a1240'; x.font = '600 62px Saira, sans-serif'; x.fillText('FM 101.3', 366, 134);

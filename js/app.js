@@ -26,7 +26,7 @@ import { MODELOS_3D } from '../conocimiento/autos-3d.js';
 import { cargarFotos } from './fotos-auto.js';
 import { dondeEsta } from './piezas.js';
 import { enOtroAnio, cambios, resumenAnios, sinComparar } from '../conocimiento/entre-anios.js';
-import { tieneCajas, montarCajas, cajasDeCircuito } from './caja.js';
+import { tieneCajas, montarCajas, cajasDeCircuito, conPuestos } from './caja.js';
 import { AUTOS, autoReal, motoresDe, elegirMotor, aniosDe, anioElegido, elegirAnio, anioDeMarca, conModulo, elegirModulo, tieneParejas, seVe, generalDe, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
 import { caraConector, detallePin, cable, muestra, nombreColor } from './conector.js';
 import { pasoEnDibujo } from '../conocimiento/simular.js';
@@ -1026,7 +1026,7 @@ function dondeReal(c, m, r) {
     <div class="grandes dos">${grande(url + '&buscar=1', 'medidor', 'Buscar la falla con el tester', 'Te dice dónde medir y va descartando', 'principal')}${grande(url, 'esquema', 'Todas las pruebas del circuito', esc(circ.nombre))}</div>
     <p class="fuente">El código indica el circuito que falla. La medición confirma si es la pieza, el cable o el conector.${circ.real ? ' ' + esc(a.aviso) : ''}</p>`;
 }
-function montarCodigo(c, m) { const d = document.getElementById('vivo-cod'), r = d && codigoReal(c, m); if (r) visor = crearVivo(d, r.circ, { culpa: culpaDe(c, r) }); }
+function montarCodigo(c, m) { const d = document.getElementById('vivo-cod'), r = d && codigoReal(c, m); if (r) visor = crearVivo(d, r.a?.slug ? conPuestos(r.a, r.circ, conModulo(r.a.slug)) : r.circ, { culpa: culpaDe(c, r) }); }
 function dondeRevisar(c, m, tabla) {
   const real = codigoReal(c, m); if (real) { codigoPendiente = ''; return dondeReal(c, m, real); }
   const este = m && autoReal(slug(m)), otro = este && motoresDe(este.slug).find(x => x.codigos[c]);
@@ -1286,8 +1286,8 @@ function vistaCircuito(id, q) {
     await esperar(cargarCodigos(), 'Cargando los códigos');
     const l = c.real ? Object.keys(propio.codigos).filter(x => propio.codigos[x].circ === id) : codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
-  visor = crearVivo(document.getElementById('vivo'), dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')), en3d: c.real && EN_3D.has(propio.slug) ? r => url3d(c, 'ver=' + encodeURIComponent(r)) : null });
-  document.getElementById('imprimir-c').addEventListener('click', () => esperar(import('./imprimir.js').then(x => x.imprimirCircuito(c, { arm, auto: m, version: c.real ? propio.nombre : arm ? versionTabla(arm.t) : '' })), 'Preparando la hoja'));
+  visor = crearVivo(document.getElementById('vivo'), c.real ? conPuestos(propio, dib, conModulo(propio.slug)) : dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')), en3d: c.real && EN_3D.has(propio.slug) ? r => url3d(c, 'ver=' + encodeURIComponent(r)) : null });
+  document.getElementById('imprimir-c').addEventListener('click', () => esperar(import('./imprimir.js').then(x => x.imprimirCircuito(c.real ? conPuestos(propio, c, conModulo(propio.slug)) : c, { arm, auto: m, version: c.real ? propio.nombre : arm ? versionTabla(arm.t) : '' })), 'Preparando la hoja'));
   app.querySelectorAll('.entre-anios [data-ir]').forEach(b => b.addEventListener('click', () => { document.getElementById('vivo').scrollIntoView({ block: 'start', behavior: 'smooth' }); visor.ir(b.dataset.ir); }));
   app.querySelectorAll('[data-pieza], [data-pl]').forEach(b => b.addEventListener('click', () => visor.pieza(b.dataset.pieza || b.dataset.pl)));
   pintarDiagnostico(c);

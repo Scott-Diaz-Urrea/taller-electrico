@@ -270,6 +270,10 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Puesto del fusible en los diagramas (te-v97)
+- `conPuestos()` (`js/caja.js`) deja `k.puesto = { n, tapa, caja }` y `rotulo()` lo escribe: «F22 · LUZ BAJA · 20 A» y abajo «Motor: H/LAMP LO». En el teléfono va en dos líneas para no ensanchar el dibujo. Hay que pasarlo en cada `crearVivo` y en `imprimirCircuito`.
+- Interior y vano motor del 3D según fotos del auto chileno: tablero de dos tonos, volante de tres brazos, mando del aire y depósito de refrigerante delante de la batería.
+
 ### Carrocería del Grand i10 en 3D (te-v96)
 - Pliegues del costado y labio de los arcos en `costado()`; pliegues del capó en `filo()`. Lo que se apoya en el costado (molduras, manillas, tapa de bencina) los sigue solo.
 - Llanta según el año (`nuevo`): ocho rayos rectos hasta 2017 y ocho de dos tonos desde 2018. Al cambiar la forma hay que rehacer `icons/grand-i10-2013.webp` y `-2018.webp`.

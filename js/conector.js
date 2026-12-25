@@ -4,6 +4,8 @@ import { autoDeCircuito, colorDe } from '../conocimiento/autos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const HEX = Object.fromEntries(COLORES_CABLE.map(c => [c.id, c.hex]));
+// color de un cable en uno de sus extremos: algunos cambian en el camino (x.otro)
+export const colorEn = (x, r) => x.otro && x.otro.ref === r ? [x.otro.color, x.otro.franja] : [x.color, x.franja];
 export const nombreColor = (color, franja) => color ? color + (franja ? ' con línea ' + ({ negro: 'negra', blanco: 'blanca', rojo: 'roja', amarillo: 'amarilla', naranjo: 'naranja', rosado: 'rosada' }[franja] || franja) : '') : '';
 export const muestra = (color, franja) => `<i class="cable-m" style="--c:${HEX[color] || '#999'};--f:${HEX[franja] || HEX[color] || '#999'}" aria-hidden="true"></i>`;
 export const cable = cod => { const [c, f] = colorDe(cod); return `${muestra(c, f)}${esc(nombreColor(c, f))}`; };
@@ -34,7 +36,7 @@ export function usos(auto) {
   for (const c of auto.circuitos) for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) {
     const i = r.indexOf('.'), k = c.componentes.find(z => z.id === r.slice(0, i)), p = r.slice(i + 1), n = k?.pin?.[p] || (k?.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : '');
     if (!k?.conector || !n || !x.color) continue;
-    const [e, m] = enchufeDe(k, n); (u[e] ||= {})[m] = [x.color, x.franja];
+    const [e, m] = enchufeDe(k, n); (u[e] ||= {})[m] = colorEn(x, r);
   }
   vistoEn.set(auto, u); return u;
 }
@@ -70,7 +72,7 @@ export function tablaPines(c, k, pin) {
   for (const [p, n] of num ? num.map(p => [p, p.replace(/^([A-C])/, `${k.conector}-$1 · `)]) : Object.entries(k.pin)) {
     const x = c.conexiones.filter(w => w.desde === k.id + '.' + p || w.hasta === k.id + '.' + p)[0]; if (!x) continue;
     const otro = x.desde === k.id + '.' + p ? x.hasta : x.desde, i = otro.indexOf('.'), o = nom(otro.slice(0, i)), op = o.tipo === 'computador' ? `${o.nombre}, pin ${otro.slice(i + 1)}` : x.tierra ? `Masa ${x.tierra}` : o.nombre;
-    filas.push([n, `<tr class="${p === pin ? 'si' : ''}"><td><b>${esc(n)}</b></td>${auto?.sinColor ? '' : `<td>${muestra(x.color, x.franja)}${esc(nombreColor(x.color, x.franja))}</td>`}<td>${esc(op)}</td></tr>`]);
+    filas.push([n, `<tr class="${p === pin ? 'si' : ''}"><td><b>${esc(n)}</b></td>${auto?.sinColor ? '' : `<td>${muestra(...colorEn(x, k.id + '.' + p))}${esc(nombreColor(...colorEn(x, k.id + '.' + p)))}</td>`}<td>${esc(op)}</td></tr>`]);
   }
   return `${caraPieza(c, k, pin)}<table class="tabla cn-t"><caption>${k.conector ? 'Conector ' + esc(k.conector) : esc(k.nombre)}</caption><tr><th>Pin</th>${auto?.sinColor ? '' : '<th>Cable</th>'}<th>Va a</th></tr>${filas.sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true })).map(f => f[1]).join('')}</table>`;
 }

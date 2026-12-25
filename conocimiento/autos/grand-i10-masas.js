@@ -17,3 +17,9 @@ const DONDE = { GE101: 'vano motor, detrás de la batería', GE102: 'vano motor,
   GM01: 'detrás de la consola central', GM02: 'detrás de la consola central', GM03: 'detrás del tablero, lado del conductor', GM04: 'detrás del tablero, lado del conductor', GM05: 'detrás del tablero, lado del acompañante',
   GF01: 'maletero, costado izquierdo', GF02: 'maletero, costado derecho', GF03: 'piso, junto a la puerta del conductor', GF04: 'piso, junto a la puerta del acompañante', GF05: 'piso, bajo la consola central', GF06: 'bajo el asiento trasero, costado izquierdo', GR01: 'dentro del portón' };
 export const lugarMasa = g => DONDE[g] || '';
+// Cables que cambian de color en el camino: el dibujo lleva un color y aquí va el que se ve en este otro extremo (circuito/pieza.pin).
+// Con «:color» vale solo para el cable que el dibujo lleva de ese color, cuando al mismo pin llegan varios.
+const OTRO = lista('cierre_sb/cha.2=P cierre_sb/cha.1=W espejos/dv.+=Br espejos/dh.-=Br microfono/ant.alimentación=B bencina/flo.a=G/O bencina/flo.b=R tablero/flo.a=G/O tablero/flo.b=R freno_mano/tab.A25=W/B inmovilizador/imm.4=L viraje/izd.+:Y=G viraje/ded.+:Br=O/B viraje/pal.2:O/B=L plegado/man.9:Y/B=Y altura_faros/per.3:P=L');
+export const otroColor = (id, r, cod) => { const k = `${id.replace(/^g\dla_/, '')}/${r}`, o = OTRO[`${k}:${cod}`] || OTRO[k]; return o === cod ? undefined : o; };
+// Piezas que hacen masa por su cuerpo aunque la lista de masas del circuito no lo diga (sale de las notas del circuito).
+export const POR_CUERPO = { 'freno_mano/fma': 'carrocería' };

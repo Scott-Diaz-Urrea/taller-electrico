@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Un cable, dos colores (te-v100)
+- Hay cables que cambian de color en el camino (empalme o caja). `x.otro = { ref, color, franja }` guarda el color del extremo distinto; sale de `OTRO` (`grand-i10-masas.js`), solo con lo que dicen las notas o los pasos con fuente. Con `:color` vale solo para el cable que lleva ese color en el dibujo.
+- Para pintar o nombrar un cable en una pieza se usa `colorEn(x, ref)` (`js/conector.js`), no `x.color`: la tabla de pines, la cara del enchufe y el viaje 3D muestran lo que se ve ahí.
+- `POR_CUERPO`: contactos que hacen masa por su apoyo (freno de mano).
+
 ### Cada masa en su punto (te-v99)
 - El viaje 3D crea una pieza por punto (`masa@GE104`) y cada cable con `tierra` llega al suyo. `lugarMasa()` (`grand-i10-masas.js`) dice dónde está en palabras.
 - `cuerpo` en una conexión: la pieza hace masa por su apoyo (motor, compresor o carrocería), sin cable. Sale del nombre de la masa del circuito; en el dibujo se rotula y en el 3D no se dibuja cable.

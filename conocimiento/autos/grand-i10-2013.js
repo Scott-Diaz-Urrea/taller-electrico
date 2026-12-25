@@ -132,8 +132,8 @@ const SIN_LAMINA = new Set(['posicion_cm', 'cierre_cm', 'posicion_sb', 'iluminac
 const FUERA = new Set(['posicion', 'cierre', 'diurnas', 'alarma', 'sensores']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
 // color por punto, en todos los circuitos
-const COLOR = { 'ecu.18': 'W', 'ecu.19': 'P', 'ecu.13': 'L', 'rad.B11': 'G' };
-const TXT = [['Pin 18 (rojo con línea naranja)', 'Pin 18 (blanco)'], ['rosado con línea negra al pin 19', 'rosado al pin 19'], ['pin 11 (gris) con accesorios', 'pin 11 (verde) con accesorios']];
+const COLOR = { 'ecu.18': 'W', 'ecu.19': 'P', 'ecu.13': 'L', 'rad.11': 'G', 'rad.B11': 'G' };
+const TXT = [['pin 2 (rosado con línea negra) del E144', 'pin 2 (rosado) del E144'], ['Pin 18 (rojo con línea naranja)', 'Pin 18 (blanco)'], ['rosado con línea negra al pin 19', 'rosado al pin 19'], ['pin 11 (gris) con accesorios', 'pin 11 (verde) con accesorios']];
 // por circuito: color, cables que se quitan o agregan, piezas, textos, notas que se quitan (sin) o se agregan (mas)
 const alPal = { quita: ['bcm', 'tab', 'fme', 'f31'], pal: { entrada: '1', salida: '5' }, cx: [['relp.85', 'pal.entrada', 'mando', 'P/B'], ['pal.salida', 'masa.masa', 'masa', 'B']], vivo: { mod: undefined, orden: {}, contacto: [], controles: [{ id: 'pal', txt: 'Luces de posición', comp: 'pal' }] } };
 const ORDEN_PAL = ['Orden del relé.', V, 'M02-L, pin 1 (rosado con línea negra)', 'Encendiendo y apagando', '12 V apagadas, casi 0 V encendidas', 'No baja: palanca, o su masa en el pin 5 (negro, GM04). Baja y no prenden: relé. Sin voltaje: fusible B+3 de 40 A o bobina del relé.', 'pal.entrada'];

@@ -9,7 +9,7 @@ import { luces, REEMPLAZA_LUCES } from './grand-i10-luces.js';
 import { mas, REEMPLAZA_MAS } from './grand-i10-mas.js';
 import { puertas, REEMPLAZA_PUERTAS } from './grand-i10-puertas.js';
 import { ENCHUFES } from './grand-i10-enchufes.js';
-import { masaDe } from './grand-i10-masas.js';
+import { masaDe, otroColor, POR_CUERPO } from './grand-i10-masas.js';
 import { releDe } from './grand-i10-cajas.js';
 
 const COL = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
@@ -85,7 +85,7 @@ export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, 
   if (cx.some(x => x[1] === 'ecu.30')) cx = [...cx].sort((a, b) => lugar(a) - lugar(b));
   return {
     id, base, nombre, desc, componentes: comps, real: true, variantes: notas, donde: { ecu: 'ecu', masa: 'motor', ...donde },
-    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)); return { desde, hasta, rol, ...(tierra ? { tierra } : hasta === 'masa.masa' && cuerpo && !cod && !desde.startsWith('bat.') ? { cuerpo } : {}), ...(cod ? { cod, color, franja } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
+    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)), suyo = POR_CUERPO[`${id.replace(/^g\dla_/, '')}/${desde.slice(0, desde.indexOf('.'))}`] || cuerpo, en = cod && [desde, hasta].find(r => otroColor(id, r, cod)), [c2, f2] = en ? colores(otroColor(id, en, cod)) : []; return { desde, hasta, rol, ...(tierra ? { tierra } : hasta === 'masa.masa' && suyo && !cod && !desde.startsWith('bat.') ? { cuerpo: suyo } : {}), ...(cod ? { cod, color, franja } : {}), ...(en ? { otro: { ref: en, color: c2, franja: f2 } } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
     vivo: { ...vivo, controles: [...(sinLlave ? [] : [llave]), ...(vivo.controles || [])] },
     diagnostico: diag.map(([paso, prueba, punto2, condicion, esperado, siNo, ver]) => ({ paso, medir: { prueba, punto: punto2, condicion }, esperado, siNo, ver })),
   };

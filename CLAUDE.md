@@ -270,6 +270,10 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Carrocería del Grand i10 en 3D (te-v96)
+- Pliegues del costado y labio de los arcos en `costado()`; pliegues del capó en `filo()`. Lo que se apoya en el costado (molduras, manillas, tapa de bencina) los sigue solo.
+- Llanta según el año (`nuevo`): ocho rayos rectos hasta 2017 y ocho de dos tonos desde 2018. Al cambiar la forma hay que rehacer `icons/grand-i10-2013.webp` y `-2018.webp`.
+
 ### Cajas de fusibles del Grand i10 (te-v95)
 - Datos en `conocimiento/autos/grand-i10-cajas.js`; dibujo y explorador en `js/caja.js`; la cara de las cajas del 3D se pinta con el mismo plano (`caraCaja`).
 - Tres versiones: **s** (2013 a 2017 sin módulo, etiqueta del manual del propietario de Hyundai Chile), **c** (2013 a 2017 con módulo, SD100 del i10 de 2014) y **n** (2018 a 2019, SD100 de 2019). Los números de s y c calzan con los que citan las láminas del manual de taller.

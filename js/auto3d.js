@@ -19,7 +19,9 @@ const esq = u => { u = Math.abs(u); return .55 * u ** 2.4 + .45 * u ** 8; }, rep
 const panza = curva([[0, .945], [.25, .995], [.55, 1], [.74, .992], [.86, .965], [1, .93]]);
 const riel = curva([[-1.42, 1.365], [-1.1, 1.42], [-.6, 1.455], [-.1, 1.455], [.34, 1.395]]), anchoTecho = curva([[-1.42, .55], [-.6, .6], [-.1, .6], [.34, .575]]);
 const abajo = x => { let y = .21; for (const e of [EJE, -EJE]) { const d = Math.abs(x - e); if (d < ARCO) y = Math.max(y, .30 + Math.sqrt(ARCO * ARCO - d * d)); } return y; };
-const costado = (x, y) => { const f = corta((y - .21) / (linea(x) - .21)); let z = ancho(x) * panza(f); for (const e of [EJE, -EJE]) z += .014 * Math.exp(-(((x - e) / .36) ** 2)) * (1 - f); return z + .009 * Math.exp(-(((y - (.735 - .035 * x)) / .035) ** 2)); }; // con el quiebre del costado a la altura de las manillas
+const costado = (x, y) => { const f = corta((y - .21) / (linea(x) - .21)); let z = ancho(x) * panza(f); for (const e of [EJE, -EJE]) z += .014 * Math.exp(-(((x - e) / .36) ** 2)) * (1 - f); const p = y - (.772 - .052 * x), h = y - (.455 - .045 * x); // p: pliegue que sube hacia el piloto, con sombra debajo; h: hundido de las puertas, sobre la moldura
+  z += .013 * (p > 0 ? Math.exp(-((p / .070) ** 2)) : Math.exp(-((p / .026) ** 2))) * corta((x + 1.62) * 6) * corta((1.12 - x) * 4) - .012 * Math.exp(-((h / .085) ** 2)) * corta((x + .98) * 7) * corta((.92 - x) * 7);
+  for (const e of [EJE, -EJE]) { const d = Math.hypot(x - e, y - .30) - ARCO; z += .010 * Math.exp(-((d / .024) ** 2)); } return z; }; // labio del tapabarros
 const vidrioAd = t => lerp(1.0, .34, t ** .95), vidrioAt = t => lerp(-1.56, -1.36, t);
 const lateral = (x, t) => [x, lerp(linea(x), riel(corta(x, -1.42, .34)), t), lerp(.93 * ancho(x), anchoTecho(corta(x, -1.42, .34)), t + .16 * t * (1 - t))];
 
@@ -54,7 +56,7 @@ function armarAuto(W, cil4 = 4, nuevo = false) { // W: estira el molde a las med
   const B = -.20, C = t => lerp(-1.045, -.92, t);
   for (const s of [-1, 1]) {
     auto.add(pano(s, .803, 1.70, 0, m.pintura, 40), pano(s, -1.60, -1.043, 0, m.pintura, 34), pano(s, -1.037, B - .003, .27, m.pintura));
-    auto.add(malla((u, v) => { const x = lerp(-.86, .86, u), y = lerp(.19, .264, v); return [x, y, s * (costado(x, y) - .012)]; }, 20, 2, m.negro));
+    auto.add(malla((u, v) => { const x = lerp(-.893, .893, u), y = lerp(.212, .265, v); return [x, y, s * (costado(x, y) - .003 - .012 * (1 - v) ** 2)]; }, 24, 4, m.pintura), malla((u, v) => { const x = lerp(-.88, .88, u), y = lerp(.175, .214, v); return [x, y, s * (costado(x, .214) - .020 - .02 * (1 - v))]; }, 24, 2, m.negro)); // zócalo
     const pd = [pano(s, B + .003, .797, .27, m.pintura), ventana(s, t => Math.min(.80, vidrioAd(t) - .055), () => B + .035, .03, .93, m.vidrio), ventana(s, t => vidrioAd(t) - .02, t => vidrioAd(t) - .06, 0, 1, m.negro, 1.004), ventana(s, t => Math.min(.80, vidrioAd(t) - .03), () => B, .92, 1, m.pintura, 1.003), ventana(s, () => .80, () => B, -.012, .035, m.negro, 1.004), ventana(s, () => B + .045, () => B - .045, 0, .97, m.negro, 1.004)];
     pd.push(malla((u, v) => { const x = lerp(B + .02, .78, u), y = lerp(.29, linea(x) - .01, v); return [x, y, s * (costado(x, y) - .075 - .03 * Math.exp(-(((v - .72) / .1) ** 2)))]; }, 20, 12, m.panel)); // tapiz de la puerta
     const moldura = (a, b) => malla((u, v) => { const x = lerp(a, b, u), t = (.775 - x) / 1.635, h = lerp(.03, .125, t) * Math.min(1, (1.004 - t) * 16) ** .5, y = .335 + .03 * (1 - t) + h * v, e = Math.min(1, 14 * Math.min(u, 1 - u)); return [x, y, s * (costado(x, y) + .013 * e * Math.sin(Math.PI * lerp(.08, .92, v)))]; }, 40, 6, m.negro); // cuña que crece hacia atrás
@@ -63,8 +65,10 @@ function armarAuto(W, cil4 = 4, nuevo = false) { // W: estira el molde a las med
     auto.add(ventana(s, () => B - .055, C, .03, .93, m.vidrio), ventana(s, () => B, C, .92, 1, m.pintura, 1.003), ventana(s, () => B - .03, C, -.012, .035, m.negro, 1.004), ventana(s, t => C(t) + .02, t => C(t) - .05, 0, .97, m.negro, 1.004), ventana(s, t => C(t) - .05, vidrioAt, 0, 1, m.pintura));
     auto.add(ventana(s, t => vidrioAd(t) + .012, t => vidrioAd(t) - .03, 0, 1, m.pintura, 1.006));
     // manillas y espejos
-    for (const [x, g] of [[-.10, s < 0 ? puerta : auto], [-.93, auto]]) { const h = new T.Mesh(new T.RoundedBoxGeometry(.17, .026, .03, 3, .012), m.pintura); h.position.set(x, .83, s * (costado(x, .83) + .012)); g === auto ? auto.add(h) : pon(g, h); }
-    const es = new T.Mesh(new T.RoundedBoxGeometry(.10, .125, .19, 5, .045), m.pintura); es.position.set(.72, 1.01, s * .925); es.rotation.y = s * .16; const br = new T.Mesh(new T.RoundedBoxGeometry(.06, .03, .1, 2, .01), m.negro); br.position.set(.73, .965, s * .82); s < 0 ? pon(puerta, es, br) : auto.add(es, br);
+    for (const [x, g] of [[-.10, s < 0 ? puerta : auto], [-.93, auto]]) { const y = .845 - .05 * x * .6, h = new T.Mesh(new T.RoundedBoxGeometry(.165, .024, .026, 4, .011), m.pintura), hueco = malla((u, v) => { const a = u * Math.PI * 2, px = x + .004 + Math.cos(a) * .066 * v, py = y - .001 + Math.sin(a) * .029 * v; return [px, py, s * (costado(px, py) + .0025)]; }, 28, 3, m.dentro); h.position.set(x, y, s * (costado(x, y) + .017)); h.rotation.z = -.035; g === auto ? auto.add(hueco, h) : pon(g, hueco, h); }
+    { const cy = 1.005, gota = (k, x0) => (u, v) => { const a = u * Math.PI * 2, t = v * Math.PI / 2, c = Math.cos(a), n = Math.sin(a), alto = lerp(.068, .046, (c + 1) / 2) * (n < 0 ? .82 : 1); return [x0 + k * Math.cos(t) ** .8, cy + n * alto * Math.sin(t) ** .7 + .008 * c, s * (.930 + c * .108 * Math.sin(t) ** .7)]; }; // cáscara: la cara plana mira hacia atrás
+      const cas = malla(gota(.105, .700), 30, 10, m.pintura), aro = malla((u, v) => { const p = gota(0, .700)(u, 1), k = lerp(1, .86, v); return [.700 - .004 * v, cy + (p[1] - cy) * k, s * (.930 + (s * p[2] - .930) * k)]; }, 30, 2, m.negro), luna = malla((u, v) => { const p = gota(0, .700)(u, 1), k = .86 * v; return [.697, cy + (p[1] - cy) * k, s * (.930 + (s * p[2] - .930) * k)]; }, 30, 2, m.optica);
+      const pie = new T.Mesh(new T.RoundedBoxGeometry(.075, .030, .13, 3, .012), m.negro); pie.position.set(.735, .952, s * .835); pie.rotation.x = -s * .18; s < 0 ? pon(puerta, cas, aro, luna, pie) : auto.add(cas, aro, luna, pie); }
     // tapiz de la puerta trasera, forro del pilar y del maletero
     auto.add(malla((u, v) => { const x = lerp(-.89, .0, u), y = lerp(.29, linea(x) - .002, v); return [x, y, s * (costado(x, y) - (.06 + (x < B ? .025 * Math.exp(-(((v - .72) / .1) ** 2)) : 0)) * Math.min(1, (1 - v) * 9 + .12))]; }, 22, 18, m.panel), malla((u, v) => { const x = lerp(-1.585, -.5, u), y = lerp(.38, linea(x) - .002, v); return [x, y, s * (costado(x, y) - .05 * Math.min(1, (1 - v) * 9 + .12))]; }, 20, 18, m.panel), ventana(s, t => C(t) - .04, t => vidrioAt(t) + .015, 0, .98, m.forro, .945));
     // borde de la rueda, cerrado por dentro
@@ -73,9 +77,9 @@ function armarAuto(W, cil4 = 4, nuevo = false) { // W: estira el molde a las med
     auto.add(malla((u, v) => { const x = lerp(1.0, 1.70, u), a = [x, linea(x), s * .93 * ancho(x)], b = filo(u, s); return [lerp(a[0], b[0], v), lerp(a[1], b[1], v) + .012 * Math.sin(Math.PI * v), lerp(a[2], b[2], v)]; }, 20, 6, m.pintura));
   }
   // capó: borde del parabrisas atrás, borde de la máscara adelante
-  function filo(s, w) { const q = 1 - w * w, a = [1.02 + .13 * q, .93 + .055 * q, .69 * w], h = .91 * w, b = [1.695 + .125 * (1 - esq(h)), lerp(linea(1.70), .835, 1 - h * h) - .001, .605 * w]; return [lerp(a[0], b[0], s), lerp(a[1], b[1], s) + .055 * Math.sin(Math.PI * s) * (.45 + .55 * q), lerp(a[2], b[2], s)]; }
+  function filo(s, w) { const q = 1 - w * w, a = [1.02 + .13 * q, .93 + .055 * q, .69 * w], h = .91 * w, b = [1.695 + .125 * (1 - esq(h)), lerp(linea(1.70), .835, 1 - h * h) - .001, .605 * w]; const pl = Math.abs(w) - lerp(.74, .52, s); return [lerp(a[0], b[0], s), lerp(a[1], b[1], s) + .055 * Math.sin(Math.PI * s) * (.45 + .55 * q) + .011 * Math.sin(Math.PI * corta(s)) ** .6 * (pl < 0 ? Math.exp(-((pl / .20) ** 2)) : Math.exp(-((pl / .05) ** 2))) , lerp(a[2], b[2], s)]; }
   auto.add(malla((u, v) => { const p = filo(.062 * u, lerp(-1, 1, v)); p[1] -= .012 * Math.sin(Math.PI * u); return p; }, 5, 30, m.pie)); // rejilla al pie del parabrisas
-  pon(capo, malla((u, v) => filo(lerp(.06, 1, u), .985 * reparte(v)), 26, 34, m.pintura), malla((u, v) => { const p = filo(lerp(.08, .97, u), lerp(-.94, .94, v)); p[1] -= .022; return p; }, 12, 12, m.negro));
+  pon(capo, malla((u, v) => filo(lerp(.06, 1, u), .985 * reparte(v)), 26, 72, m.pintura), malla((u, v) => { const p = filo(lerp(.08, .97, u), lerp(-.94, .94, v)); p[1] -= .022; return p; }, 12, 12, m.negro));
   // frente
   const fondo = curva([[0, .10], [.12, .20], [.42, .255], [.62, .225], [.85, .165], [1, .125]]);
   const nariz = (u, v, o = 0) => { const q = 1 - esq(u), y = lerp(.21, lerp(linea(1.70), .835, 1 - u * u), v); return [1.70 + fondo(v) * q + o, y, u * (costado(1.70, y) + o * Math.abs(u) ** 4)]; };
@@ -138,9 +142,13 @@ function armarAuto(W, cil4 = 4, nuevo = false) { // W: estira el molde a las med
 
   // ruedas
   for (const x of [EJE, -EJE]) for (const s of [-1, 1]) {
-    const r = new T.Group(); r.position.set(x, .285, s * .715); const t = new T.Mesh(new T.TorusGeometry(.222, .063, 16, 44), m.goma); t.scale.z = 1.35;
-    const fo = new T.Mesh(new T.CylinderGeometry(.172, .172, .07, 32), m.dentro); fo.rotation.x = Math.PI / 2; const di = new T.Mesh(new T.CylinderGeometry(.115, .115, .012, 32), m.hierro); di.rotation.x = Math.PI / 2; di.position.z = s * .04; const ar = new T.Mesh(new T.TorusGeometry(.166, .012, 10, 44), m.llanta); ar.position.z = s * .062; const cu = new T.Mesh(new T.CylinderGeometry(.034, .042, .03, 24), m.llanta); cu.rotation.x = s * Math.PI / 2; cu.position.z = s * .062; r.add(t, fo, di, ar, cu);
-    for (let i = 0; i < 5; i++) for (const k of [-.13, .13]) { const a = i / 5 * Math.PI * 2, y = new T.Mesh(new T.RoundedBoxGeometry(.026, .145, .022, 2, .008), m.llanta), b = a + k * .55; y.position.set(Math.sin(b) * .098, Math.cos(b) * .098, s * .06); y.rotation.z = -a - k * 1.25; r.add(y); } auto.add(r);
+    const r = new T.Group(); r.position.set(x, .285, s * .715); const gira = (pf, mat, n = 48) => malla((u, v) => { const a = u * Math.PI * 2, k = v * (pf.length - 1), q = Math.min(pf.length - 2, k | 0), R = lerp(pf[q][0], pf[q + 1][0], k - q), z = lerp(pf[q][1], pf[q + 1][1], k - q); return [Math.cos(a) * R, Math.sin(a) * R, s * z]; }, n, pf.length - 1, mat); // cuerpo de revolución: [radio, hacia afuera]
+    const goma = gira([[.188, -.075], [.222, -.088], [.262, -.084], [.281, -.066], [.285, -.03], [.285, .03], [.281, .066], [.262, .084], [.226, .087], [.206, .080], [.190, .070]], m.goma), aro = gira([[.186, .020], [.184, .062], [.192, .078], [.201, .078], [.199, .066]], m.llanta), pozo = gira([[.186, .055], [.182, .010], [.05, .004], [.0, .004]], m.dentro);
+    const disco = gira([[.0, .022], [.118, .022], [.122, .016], [.122, .006]], m.hierro), cubo = gira([[.052, .050], [.046, .064], [.030, .068], [.0, .069]], m.llanta, 30), tapa = gira([[.024, .0705], [.0, .072]], m.negro, 24); r.add(goma, aro, pozo, disco, cubo, tapa);
+    const rayo = (a, w0, w1, giro, mat, sale = 0) => malla((u, v) => { const R = lerp(.036, .188, v), w = lerp(w0, w1, v) * (u - .5), t = a + giro * v * v, k = Math.abs(u - .5) * 2, z = .066 + .006 * Math.sin(Math.PI * v) - .016 * k ** 4 + sale; return [Math.cos(t) * R - Math.sin(t) * w, Math.sin(t) * R + Math.cos(t) * w, s * z]; }, 6, 8, mat);
+    if (nuevo) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; r.add(rayo(a, .026, .078, .10, m.tapa), rayo(a + .02, .013, .046, .10, m.llanta, .0035)); } // 2018: ocho rayos de dos tonos
+    else for (let i = 0; i < 8; i++) r.add(rayo(i / 8 * Math.PI * 2, .026, .042, 0, m.llanta)); // 2013: ocho rayos rectos
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .39, p = new T.Mesh(new T.CylinderGeometry(.0065, .0065, .012, 6), m.hierro); p.rotation.x = Math.PI / 2; p.position.set(Math.cos(a) * .038, Math.sin(a) * .038, s * .066); r.add(p); } auto.add(r);
   }
   // ---- lo que hay dentro ----
   const pieza = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(g, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); auto.add(o); return o; };

@@ -243,6 +243,9 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 
 - te-v90: `zona()` crea las secciones de los focos que se encienden (`frente-1baja`, `atras1freno`…: zona, lado y función); `trabaja()` las prende según el nombre de la ampolleta. Las piezas de la puerta del conductor y sus cables giran con ella (`conPuerta()`). El mapa chico del diagrama (`.v-mapa` en `vivo.js`) aparece solo cuando el dibujo no cabe.
 
+- te-v91: `armarAuto(W, cilindros, nuevo)`: `nuevo` dibuja el frente y la cola de 2018 a 2019 (parrilla de panal, luz diurna junto al neblinero, franja negra trasera); sin él, los de 2013 a 2017. Las formas salen de mirar fotos del lanzamiento en Chile (2014 y julio de 2017); ninguna foto se guarda ni se publica. El interior es el mismo en todos los años.
+- `conocimiento/entre-anios.js`: compara un circuito con el del otro grupo de años, terminal por terminal. Si uno de los dos no tiene lámina propia (`nivel: 'no'`) no se compara. `icons/grand-i10-2013.webp` y `-2018.webp` son capturas del propio 3D: se rehacen si cambia la carrocería.
+
 ## Fotos del auto (te-v88)
 
 - `#/fotos/<slug>[/e/<enchufe>|/z/<motor|tablero|frente>]`: `js/fotos-vista.js`. Todo se calcula en el equipo; las fotos no se envían.

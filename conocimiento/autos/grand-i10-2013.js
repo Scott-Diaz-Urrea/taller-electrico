@@ -180,7 +180,8 @@ export function de2013(base) {
   const reemplaza = Object.fromEntries(Object.entries(base.reemplaza).map(([g, id]) => [g, { posicion: pre + 'posicion_sb', cierre: pre + 'cierre_sb' }[corto(id)] || id]).filter(([, id]) => circuitos.some(c => c.id === id)));
   return {
     ...base, nombre: base.nombre.replace(',', ' 2013 a 2017,'), fuente: tres ? `Esquema de Hyundai 2015, G 1.0 MPI, y ${MT[0].toLowerCase() + MT.slice(1)}` : MT, pines, circuitos, reemplaza, enchufes: Object.fromEntries(Object.entries(base.enchufes).filter(([k]) => k !== 'M22')),
-    anio: { id: '2013', desde: 2013, hasta: 2017, etiqueta: '2013 a 2017', aviso: 'Se dibuja el auto sin módulo de carrocería. Para saber si el tuyo lo trae, cuenta los cables del botón de emergencia: con ocho no lo trae, con cuatro sí. Con módulo, las luces salen directo de la caja del panel y sus dibujos no corresponden.' },
+    dudaAnio: 'El frente nuevo llegó a Chile en julio de 2017. Si un 2017 lo trae, mira el cable del pin 18 del computador (E100-K): blanco es la lámina de 2013 a 2017, y rojo con línea naranja la de 2018 a 2019.', 
+    anio: { id: '2013', desde: 2013, hasta: 2017, etiqueta: '2013 a 2017', foto: 'icons/grand-i10-2013.webp', sena: 'Parrilla con barras horizontales. Atrás, reflectores rojos alargados en el parachoques.', aviso: 'Se dibuja el auto sin módulo de carrocería. Para saber si el tuyo lo trae, cuenta los cables del botón de emergencia: con ocho no lo trae, con cuatro sí. Con módulo, las luces salen directo de la caja del panel y sus dibujos no corresponden.' },
   };
 }
 
@@ -191,5 +192,5 @@ export function de2018(base) {
     const k = corto(c.id), estado = /^(caja|selector)$/.test(k) || DEL_RESTO.has(k) ? { nivel: 'no', txt: 'La lámina es de 2013 a 2017: no hay una de 2018 a 2019. Confirma pin y color en el auto antes de cortar o empalmar.' } : /europeo|i10 2014|manual de taller/i.test(c.fuente || '') && !/^(bocina|frenos|retroceso|viraje|abs)$/.test(k) ? { nivel: 'parte', txt: IA18 } : { nivel: 'si', txt: base.id === '1.0' && DE_MOTOR.has(k) ? 'Tomado de los esquemas de Hyundai de 2015 y 2019. Comprueba el color del cable antes de cortar.' : SI18 };
     return { ...c, estado };
   });
-  return { ...base, nombre: base.nombre.replace(',', ' 2018 a 2019,'), circuitos, anio: { id: '2018', desde: 2018, hasta: 2019, etiqueta: '2018 a 2019', aviso: 'El esquema es de 2019. No hay uno propio de 2018: en ese año comprueba el color del cable antes de cortar.' } };
+  return { ...base, nombre: base.nombre.replace(',', ' 2018 a 2019,'), circuitos, dudaAnio: 'El frente nuevo llegó a Chile en julio de 2017. Si un 2017 lo trae, mira el cable del pin 18 del computador (E100-K): blanco es la lámina de 2013 a 2017, y rojo con línea naranja la de 2018 a 2019.', anio: { id: '2018', desde: 2018, hasta: 2019, etiqueta: '2018 a 2019', foto: 'icons/grand-i10-2018.webp', sena: 'Parrilla de panal. Atrás, franja negra con reflectores redondos. La luz diurna, si la trae, va junto al neblinero.', aviso: 'El esquema es de 2019. No hay uno propio de 2018: en ese año comprueba el color del cable antes de cortar.' } };
 }

@@ -50,7 +50,7 @@ function rotulo(k, angosto) {
   const max = angosto ? (dentro ? Math.floor((w - 12) / 6.6) : 11) : k.tipo === 'conmutador' ? 14 : k.caja ? 19 : 17;
   const ls = renglones(angosto ? String(k.nombre).replace(/cilindro (?=\d)/, 'cil.\u00a0') : k.nombre, max, dentro ? 3 : angosto ? 4 : 3);
   const lugar = k.ubicacion?.length > 27 ? k.ubicacion.replace(/ *\(.*\)/, '') : k.ubicacion; // el lugar completo se lee al tocar el fusible
-  const ub = rs ? [] : k.puesto ? renglones(`${k.puesto.caja}: ${k.puesto.tapa}`, angosto ? 17 : max + 4, 2) : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : k.tapa ? renglones('Tapa: ' + k.tapa, angosto ? 15 : max + 4, 3) : real && lugar ? renglones(lugar, angosto ? 14 : max + 6, 2) : [];
+  const ub = rs ? [] : k.puesto ? renglones(`${k.puesto.caja}: ${k.puesto.tapa}`, angosto ? 17 : max + 4, 2) : k.sitio ? k.sitio.map(t => angosto ? t.replace('Caja del', 'Caja') : t) : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : k.tapa ? renglones('Tapa: ' + k.tapa, angosto ? 15 : max + 4, 3) : real && lugar ? renglones(lugar, angosto ? 14 : max + 6, 2) : [];
   const xr = k.caja ? w + 10 : k.tipo === 'bocina' || k.tipo === 'solenoide' ? 64 : 54;
   const tw = Math.max(...cods.map(t => largo(t, 14.5)), ...ls.map(t => largo(t, 13)), ...ub.map(t => largo(t, 12)));
   return { real, rs, cods, ls, ub, dentro, bajo, xr, ancho: dentro ? w + 4 : bajo ? Math.ceil(k.caja ? Math.max(w + 2, w / 2 + tw / 2 + 4) : 28 + Math.max(tw / 2, 24) + (tw > 68 ? 9 : 2)) : Math.ceil(xr + 6 + tw) };

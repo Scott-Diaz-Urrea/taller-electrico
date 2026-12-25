@@ -3,7 +3,7 @@
 // Cada pieza se arma mirando hacia +x (el lado de la cámara) y crearAuto3d la gira según la zona.
 import * as T from '../vendor/three/three.js';
 
-const AMP = { 5: '#c98a4b', 7.5: '#8a5a33', 10: '#d32f2f', 15: '#2f7fd6', 20: '#f2c500', 25: '#e9e9e4', 30: '#2e9b4f', 40: '#e07a1f', 50: '#455a68', 80: '#30363c', 125: '#30363c' }; // los mismos del diagrama
+export const AMP = { 5: '#c98a4b', 7.5: '#8a5a33', 10: '#d32f2f', 15: '#2f7fd6', 20: '#f2c500', 25: '#e9e9e4', 30: '#2e9b4f', 40: '#e07a1f', 50: '#455a68', 80: '#30363c', 125: '#30363c' }; // los mismos del diagrama
 const NEGRO = '#2b2d31', GRIS = '#4a4e54', METAL = '#a3a9ae', PIN = '#c9ced3', Q = Math.PI / 2;
 const metal = { metalness: .75, roughness: .35 };
 

@@ -381,6 +381,7 @@ export function crearVivo(cont, c, op = {}) {
     if (f.tipo === 'corto') return 'No pongas otro fusible para probar. Saca el quemado y conecta una lámpara de prueba entre sus dos contactos: mientras haya corto, enciende. Desconecta piezas de a una y mueve el arnés; cuando se apaga, encontraste el tramo.';
     if (f.cable !== undefined) return /^Masa/.test(f.txt) ? 'Limpia y aprieta el punto de masa. Con el circuito funcionando, la caída a negativo de batería debe ser casi 0 V.' : 'Mide continuidad del cable con la batería desconectada y revisa conectores, empalmes y zonas donde el arnés roza o se dobla.';
     if (k?.tipo === 'fusible') return `${k.codigo ? `Es el ${/^\d|^N/.test(k.codigo) ? 'fusible ' : ''}${k.codigo}${k.amperes ? ` de ${k.amperes} A` : ''}${k.ubicacion ? ` (${k.ubicacion})` : ''}. ` : ''}Si se vuelve a cortar, hay un corto o un consumo que buscar: no pongas uno de más amperaje.`;
+    if (k?.placa) return 'Este relé va fijo en la placa de su caja: no se saca ni se cambia por otro. Mide que le lleguen la orden y la alimentación. Si están bien y no entrega voltaje, se repara o se cambia la caja.';
     if (k?.tipo === 'rele') return 'Cámbialo por otro igual de la misma caja para confirmar.';
     return COMPONENTES.find(t => t.id === k?.tipo)?.comoProbar[0] || '';
   }

@@ -266,6 +266,15 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 
 - `js/auto3d-piezas.js`: `formaDe(k)` elige la forma por tipo, nombre o conector y `pieza3d(k)` la dibuja mirando hacia +x. Un tipo nuevo de pieza se agrega ahí; lo que no calza sale como enchufe corriente.
 - Las funciones que comparten conector son una sola pieza; al volver a tocarla se pasa a la función siguiente.
-- Fusibles y relés van sentados en la cara de su caja, en filas de 4: **no es su puesto real**. El viaje manda a mirar la tapa. Cuando se tenga el plano de la tapa, cambiar `poner()` en `js/auto3d.js` y ese texto en `js/viaje.js`.
+- Fusibles y relés van en su puesto real de la caja (te-v95). En otro auto sin plano, `poner()` los sienta en filas de 4.
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
+
+### Cajas de fusibles del Grand i10 (te-v95)
+- Datos en `conocimiento/autos/grand-i10-cajas.js`; dibujo y explorador en `js/caja.js`; la cara de las cajas del 3D se pinta con el mismo plano (`caraCaja`).
+- Tres versiones: **s** (2013 a 2017 sin módulo, etiqueta del manual del propietario de Hyundai Chile), **c** (2013 a 2017 con módulo, SD100 del i10 de 2014) y **n** (2018 a 2019, SD100 de 2019). Los números de s y c calzan con los que citan las láminas del manual de taller.
+- El manual del propietario muestra un cuarto panel («Tipo B», 7 columnas por 6 filas) sin etiqueta: la app manda a buscar por el nombre. No inventar su orden.
+- PDM 2: el esquema dice 10 A y el manual del propietario 7,5 A. Se avisa y manda la tapa.
+- Los relés de estas cajas son de placa (`placa: true`, lo pone `circuito()`): nunca aconsejar cambiarlos por otro igual. Los del panel sin módulo no salen en la tapa ni en las láminas.
+- En 2013 a 2017 el desempañador va con RR HTD de 30 A en el panel (lo alimenta B+4 de 50 A) y las tomas de 12 V no llevan relé (SD945-3).
+- `verificar.mjs` exige que cada fusible de un circuito tenga puesto en su versión y con los mismos amperes.

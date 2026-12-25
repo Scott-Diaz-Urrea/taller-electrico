@@ -1,5 +1,6 @@
 // Valida la base de conocimiento y genera CONOCIMIENTO.md para revisarla.
 // Uso: node taller-electrico/conocimiento/verificar.mjs
+import { puestoDe, PLANOS } from './autos/grand-i10-cajas.js';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { NIVELES, CONFIANZAS } from './formato.js';
 import * as N from './normas.js';
@@ -94,10 +95,13 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
 // Autos con pines propios: cada cable llega al pin del computador con el color que dice la lista de pines, los códigos apuntan a piezas que existen.
 const FUS = desempacar(JSON.parse(readFileSync(new URL('../datos/fusibles.json', import.meta.url), 'utf8'))), tablaAuto = a => FUS.find(t => t.id === a.tabla).cajas.flatMap(c => c.fusibles);
 FACIL.cajas.forEach((l, i) => { const fs = FUS.find(t => t.id === FACIL.tabla).cajas[i].fusibles; if (l.length !== fs.length) err(`fusibles del Grand i10, caja ${i + 1}: ${l.length} textos para ${fs.length} fusibles`); l.forEach(([pos], j) => { if (fs[j]?.pos !== pos) err(`fusibles del Grand i10, caja ${i + 1}, fila ${j + 1}: dice ${pos} y en la tabla va ${fs[j]?.pos}`); }); });
+for (const [v, P] of Object.entries(PLANOS)) for (const [caja, b] of Object.entries(P)) for (const p of b.puestos) for (const q of b.puestos) if (p.num < q.num && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) err(`caja ${caja} ${v}: ${p.n} y ${q.n} se tapan`);
 for (const a of AUTOS) {
   const circuitoPorId = id => a.circuitos.find(c => c.id === id) || CIRCUITOS.find(c => c.id === id);
   if (a.anio?.id === '2013' && a.circuitos.some(c => c.conexiones.some(x => x.cod && !x.resp))) err(`${a.slug} ${a.id}: un cable no dice con qué está respaldado`);
   if (a.anio && a.circuitos.some(c => !c.estado?.txt)) err(`${a.slug} ${a.id} ${a.anio.id}: un circuito no dice si está confirmado para esos años`);
+  // cada fusible de un circuito tiene su puesto en la caja de su versión, con los mismos amperes
+  for (const mod of [false, true]) for (const c of a.circuitos) if (a.slug === 'hyundai-grand-i10') for (const k of c.componentes) if (k.tipo === 'fusible' || k.placa) { const p = puestoDe(a, c, k, mod); if (!p) err(`${c.id}: ${k.nombre} no tiene puesto en la caja`); else if (!p.rele && p.amp !== k.amperes && p.nombre !== 'PDM 2') err(`${c.id}: ${k.nombre} dice ${k.amperes} A y el puesto ${p.n} es de ${p.amp} A`); }
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
       const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);

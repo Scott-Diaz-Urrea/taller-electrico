@@ -10,6 +10,7 @@ import { mas, REEMPLAZA_MAS } from './grand-i10-mas.js';
 import { puertas, REEMPLAZA_PUERTAS } from './grand-i10-puertas.js';
 import { ENCHUFES } from './grand-i10-enchufes.js';
 import { masaDe } from './grand-i10-masas.js';
+import { releDe } from './grand-i10-cajas.js';
 
 const COL = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
 export const colores = cod => cod.split('/').map(c => COL[c]);
@@ -75,7 +76,7 @@ const nucleo = (pines = {}, orden = {}) => ({ mod: { ecu: { alim: ['18'], masa: 
 const D30 = { 30: ['masa', 'pin:18'] };
 
 export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, diag, notas = [] }) {
-  vivo = { contacto: ['f26'], ...vivo };
+  vivo = { contacto: ['f26'], ...vivo }; comps = comps.map(k => k.tipo === 'rele' && !k.placa && releDe(k.nombre) ? { ...k, placa: true } : k); // relés soldados a la placa de su caja: no se cambian por otro
   const sinLlave = vivo.controles?.some(k => k.id === 'contacto') || !comps.some(k => vivo.contacto.includes(k.id)); // ya la trae, o no depende de ella
   const pinDe = Object.fromEntries(comps.map(k => [k.id, k.pin])), punto = r => { const i = r.indexOf('.'), k = r.slice(0, i), p = r.slice(i + 1); return vivo.mod?.[k] ? p : pinDe[k]?.[p]; };
   // con relé, los pines 30 y 18 van al final: el computador queda bajo las piezas que maneja
@@ -227,7 +228,7 @@ export const CIRCUITOS_AUTO = [
       ['Masa de la bomba.', CD, 'Pin 5 (negro) a negativo de batería', 'Bomba trabajando', 'Menos de 0,1 V', 'Limpia y aprieta la masa GF06.', 'bom.-'],
       ['Fusible de la bomba.', V, 'Fusible BOMBA DE COMBUSTIBLE de 15 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Quemado: antes de cambiarlo mide si la bomba está trabada o el cable rosado está a masa.', 'f17.salida'],
       ['Mando del relé.', V, 'Pin 52 del computador (amarillo con línea naranja)', 'Al dar contacto', 'Baja a casi 0 V por unos segundos', 'Se queda en 12 V: el computador no da la orden, revisa la señal de cigüeñal y el inmovilizador. Sin voltaje: bobina del relé o cable.', 'ecu.52'],
-      ['Relé.', V, 'Borne 87', 'Bomba con orden', '12 V', 'Con mando y fusible buenos: cambia el relé.', 'relb.87']],
+      ['Relé.', V, 'Borne 87', 'Bomba con orden', '12 V', 'Con mando y fusible buenos: el relé no pega. Va fijo en la placa de la caja del motor: se repara o se cambia la caja.', 'relb.87']],
     notas: ['Con inmovilizador o botón de partida el mando del relé cambia de lugar: pin 75, cable azul. Lo trae si en el tablero se prende un auto con una llave al dar contacto.'],
   }),
   circuito({

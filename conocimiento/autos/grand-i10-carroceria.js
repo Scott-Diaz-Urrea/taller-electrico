@@ -47,7 +47,7 @@ export function carroceria({ circuito, piezas, tres }) {
         ['Masa.', CD, 'Pin 3 (negro) a negativo de batería', 'Ventilador con orden', 'Menos de 0,2 V', 'Limpia la masa GE103.', 'ven.-'],
         ['Fusible.', V, 'Fusible VENTILADOR de 40 A de la caja del motor, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Quemado: prueba el ventilador a mano, debe girar libre. Hay otro VENTILADOR de 40 A, que es el de la calefacción.', 'f23.salida'],
         ['Orden del computador.', V, 'Pin 31 (gris, baja) y pin 53 (blanco, alta)', 'Con orden de ventilador', 'Casi 0 V en el que trabaja', 'Se queda en 12 V: revisa la señal de temperatura y la de presión del A/C.', 'ecu.31'],
-        ['Relé.', V, 'Borne 87 del relé', 'Con orden', '12 V', 'Con fusible y orden buenos: cambia el relé. Son iguales: intercámbialos para probar.', 'relb.87']],
+        ['Relé.', V, 'Borne 87 del relé', 'Con orden', '12 V', 'Con fusible y orden buenos: el relé no pega. Va fijo en la placa de la caja del motor: no se intercambia, se repara o se cambia la caja.', 'relb.87']],
     }),
     circuito({
       id: 'g4la_aire', base: 'aire_acondicionado', nombre: 'Aire acondicionado (compresor)', desc: 'El botón A/C avisa al computador por dos cables. Si la presión del gas y la temperatura están bien, el computador pone a masa el pin 75, el relé cierra y el embrague del compresor pega.',
@@ -78,7 +78,7 @@ export function carroceria({ circuito, piezas, tres }) {
       cx: [['bat.+', 'f18.entrada', 'potencia'], ['f18.salida', 'relh.86', 'mando'], ['f18.salida', 'relh.30', 'potencia'], ['relh.85', 'pul.entrada', 'mando', 'G/B'], ['pul.salida', 'masa.masa', 'masa'], ['relh.87', 'boc.+', 'potencia', 'R'], ['boc.-', 'masa.masa', 'masa', 'B'], ['masa.masa', 'bat.-', 'masa']],
       vivo: { controles: [{ id: 'pul', txt: 'Apretar la bocina', comp: 'pul' }] }, donde: { boc: 'frente', pul: 'volante', masa: 'frente' },
       diag: [['Voltaje en la bocina.', V, 'Pin 2 (rojo) del E150', 'Apretando la bocina', '12 V', 'Con 12 V y no suena: masa GE103 o bocina.', 'boc.+'], ['Fusible.', V, 'Fusible BOCINA de 10 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Quemado: busca el cable rojo a masa cerca de la bocina.', 'f18.salida'],
-        ['Botón y cinta.', V, 'Pin 12 (verde con línea negra) del M02-R, en la cinta del volante', 'Apretando y soltando', '12 V suelto, casi 0 V apretado', 'Siempre 12 V: botón o cinta del volante. Siempre 0 V: relé o cable hacia la caja del motor.', 'pul.entrada'], ['Relé.', V, 'Borne 87 del relé', 'Apretando la bocina', '12 V', 'Con fusible y botón buenos: cambia el relé.', 'relh.87']],
+        ['Botón y cinta.', V, 'Pin 12 (verde con línea negra) del M02-R, en la cinta del volante', 'Apretando y soltando', '12 V suelto, casi 0 V apretado', 'Siempre 12 V: botón o cinta del volante. Siempre 0 V: relé o cable hacia la caja del motor.', 'pul.entrada'], ['Relé.', V, 'Borne 87 del relé', 'Apretando la bocina', '12 V', 'Con fusible y botón buenos: el relé no pega. Va fijo en la placa de la caja del motor: se repara o se cambia la caja.', 'relh.87']],
       notas: ['El cable del botón es azul en el compartimento del motor y verde con línea negra bajo el tablero.', 'Algunos autos traen dos bocinas: la segunda es el E120, con los mismos pines.', 'La masa de la bocina es la GE103; en el sedán, la GE105.', 'La bocina va en el volante junto al airbag: desconecta la batería y espera unos minutos antes de abrirlo.'],
     }),
     circuito({
@@ -178,7 +178,7 @@ export function carroceria({ circuito, piezas, tres }) {
         ['Masa de la luneta.', CD, 'Terminal R07 (negro) a negativo de batería', 'Desempañador puesto', 'Menos de 0,2 V', 'Limpia la masa GF01 y revisa el cable en la bisagra del portón.', 'lun.-'],
         ['Línea cortada.', V, 'Sobre cada línea de la luneta, por el centro', 'Desempañador puesto', 'Cerca de 6 V', '12 V o 0 V: esa línea está cortada. Se repara con pintura conductora.'],
         ['Fusible.', V, 'Fusible RR HTD de 40 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Quemado: busca el cable rojo a masa en la bisagra del portón.', 'f2.salida'],
-        ['Relé.', V, 'Borne 85 del relé', 'Contacto dado, botón apretado', 'Baja a casi 0 V', 'Baja y no sale voltaje por el 87: cambia el relé. No baja: mide el M01-B del tablero. El pin 19 (café) debe caer a 0 V al apretar el botón, y el 12 (amarillo) también.', 'reld.85'],
+        ['Relé.', V, 'Borne 85 del relé', 'Contacto dado, botón apretado', 'Baja a casi 0 V', 'Baja y no sale voltaje por el 87: el relé no pega, y va fijo en la placa de la caja del panel. No baja: mide el M01-B del tablero. El pin 19 (café) debe caer a 0 V al apretar el botón, y el 12 (amarillo) también.', 'reld.85'],
         ['Solo fallan los espejos.', V, 'Fusible RETROVISOR EXTERIOR de 10 A y pin 7 (rojo) de cada espejo', 'Desempañador puesto', '12 V', 'Con 12 V y no calienta: masa (GF03 izquierdo, GF04 derecho) o el cristal del espejo.', 'ei.+']],
       notas: ['La luz del botón se prende por el pin 16 (rosado) del M07.', 'En el sedán la luneta usa los enchufes F22 y F21 en vez de R06 y R07.', 'Los espejos calefaccionados dependen de la versión.'],
     }),

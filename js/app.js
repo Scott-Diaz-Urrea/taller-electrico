@@ -26,6 +26,7 @@ import { MODELOS_3D } from '../conocimiento/autos-3d.js';
 import { cargarFotos } from './fotos-auto.js';
 import { dondeEsta } from './piezas.js';
 import { enOtroAnio, cambios, resumenAnios, sinComparar } from '../conocimiento/entre-anios.js';
+import { tieneCajas, montarCajas, cajasDeCircuito } from './caja.js';
 import { AUTOS, autoReal, motoresDe, elegirMotor, aniosDe, anioElegido, elegirAnio, anioDeMarca, conModulo, elegirModulo, tieneParejas, seVe, generalDe, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
 import { caraConector, detallePin, cable, muestra, nombreColor } from './conector.js';
 import { pasoEnDibujo } from '../conocimiento/simular.js';
@@ -864,9 +865,10 @@ function vistaTabla(id) {
   const m = MODELOS_TOP.find(x => x.marca === t.marca && x.modelo === t.modelo);
   if (estadoTabla.id !== id) Object.assign(estadoTabla, { id, q: '', amp: null });
   const amps = [...new Set(t.cajas.flatMap(c => c.fusibles.map(f => f.amp)).filter(a => a !== undefined))].sort((a, b) => a - b);
-  const hayIngles = t.cajas.some(c => c.fusibles.some(f => f.en));
+  const hayIngles = t.cajas.some(c => c.fusibles.some(f => f.en)), real = m && autoReal(slug(m)), conCajas = real?.tabla === t.id && tieneCajas(real) ? real : null;
   app.innerHTML = `
     ${cabVersion(m, t, 'lista')}
+    ${conCajas ? `${selectorAnio(conCajas)}${selectorModulo(conCajas, n => conParam('modulo', n))}<section id="plano-cajas" class="cf-exp" aria-label="Dibujo de las cajas"></section>` : ''}
     <div class="filtros">
       <input class="buscador" id="qf" type="search" placeholder="¿Qué fusible buscas? Ej: radio" value="${esc(estadoTabla.q)}" autocomplete="off" aria-label="Buscar fusible">
       ${amps.length > 1 ? `<div class="amps" role="group" aria-label="Filtrar por amperaje">
@@ -874,7 +876,7 @@ function vistaTabla(id) {
         ${amps.map(a => `<button data-amp="${a}" class="${estadoTabla.amp === a ? 'si' : ''}">${colorFusible(a) ? `<i class="muestra" style="width:12px;height:12px;background:${colorFusible(a)}"></i>` : ''}${numCL(a)} A</button>`).join('')}
       </div>` : ''}
     </div>
-    <div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
+    ${conCajas ? `<h2>Lista completa</h2>${conCajas.anio.id === '2013' ? '<p class="sub">Esta lista es la de la tapa de 2018 a 2019. Para tu auto usa el dibujo de arriba.</p>' : ''}` : ''}<div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
     <p class="aviso"><b>Ante cualquier diferencia, vale la tapa de la caja.</b> Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' Este manual no da los amperajes: se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? (tercero(t) ? ' Algunos nombres de circuito están en inglés, como en la página.' : ' Los nombres de circuito están en inglés, como en el manual.') : ''}</p>
     <p class="fuente">Fuente: ${tercero(t) ? esc(tercero(t)) : 'manual del propietario oficial'}${t.fuente.edicion ? ' — ' + esc(t.fuente.edicion) : ''}${t.fuente.mercado ? ' (' + esc(t.fuente.mercado) + ')' : ''}.
       ${t.fuente.url ? `<a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">${tercero(t) ? 'Ver la página' : 'Ver el manual'} ↗</a>` : ''}</p>
@@ -888,6 +890,7 @@ function vistaTabla(id) {
     pintarCajas(t);
   }));
   pintarCajas(t);
+  if (conCajas) montarCajas(document.getElementById('plano-cajas'), conCajas, conModulo(conCajas.slug), { enlace: c => `#/c/${c.id}?auto=${conCajas.slug}&t=${t.id}` });
 }
 
 function pintarCajas(t) {
@@ -1263,7 +1266,7 @@ function vistaCircuito(id, q) {
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
     ${!c.real && a?.anio && m ? selectorAnio(a) + `<p class="aviso estado-anio"><b>${esc(a.anio.etiqueta)}.</b> Este dibujo muestra cómo funciona el circuito. No trae los pines ni los colores de cable de estos años.</p>` : ''}${c.real ? `${selectorAnio(propio)}${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}${c.pareja ? selectorModulo(propio, n => conModuloEn(c, n)) : ''}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>${estadoAnio(propio, c)}${entreAnios(propio, c)}` : ''}
     ${c.real && EN_3D.has(propio.slug) ? `<div class="grandes">${grande(url3d(c, cod ? 'cod=' + cod : ''), ICONO_3D, 'Recorrerlo en el auto en 3D', 'La cámara te lleva pieza por pieza, o practica con una falla escondida', 'principal')}</div>` : ''}<div id="vivo"></div>${tambienAlim(c, propio, cod)}
-    ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
+    ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}<div class="cf-circ">${cajasDeCircuito(propio, c, conModulo(propio.slug))}</div>` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
     <h2>Paso a paso con el tester</h2>
     <div id="diag"></div>

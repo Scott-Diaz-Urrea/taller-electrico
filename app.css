@@ -716,7 +716,8 @@ main > * { animation: entrar .16s ease-out; } @keyframes entrar { from { opacity
 .vj-causas { display: grid; gap: 8px; } .vj-causas button { min-height: 52px; padding: 10px 14px; border: 1px solid var(--linea-2); border-radius: var(--radio); background: var(--sup); text-align: left; font-weight: 500; cursor: pointer; } .vj-causas button:hover { border-color: var(--marca); }
 @media (max-width: 999px) { .vj-lupa:not(.amplia) { width: 106px; height: 88px; } .vj-nom { z-index: 1; } .vj-resp { position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 2; background: var(--sup); margin: 4px -16px 0; padding: 8px 16px; } }
 @media (max-height: 560px) { .vj-escena { position: relative; top: 0; height: 80vh; min-height: 220px; } }
-@media (min-width: 1000px) { .vj { grid-template-columns: minmax(0, 1fr) 400px; } .vj-escena { position: relative; top: 0; height: min(74vh, 720px); } .vj-hoja { max-height: min(74vh, 720px); overflow: auto; border-left: 1px solid var(--linea); } }
+@media (min-width: 1000px) { .vj-escena { top: 0; } }
+@media (min-width: 1160px) { .vj { grid-template-columns: minmax(0, 1fr) 400px; } .vj-escena { position: relative; top: 0; height: min(74vh, 720px); } .vj-hoja { max-height: min(74vh, 720px); overflow: auto; border-left: 1px solid var(--linea); } }
 
 /* ---- fotos del auto (js/fotos-vista.js) ---- */
 .boton > input[type=file] { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; pointer-events: none; }

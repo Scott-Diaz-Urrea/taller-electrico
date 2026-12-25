@@ -26,7 +26,7 @@ import { MODELOS_3D } from '../conocimiento/autos-3d.js';
 import { cargarFotos } from './fotos-auto.js';
 import { dondeEsta } from './piezas.js';
 import { enOtroAnio, cambios, resumenAnios, sinComparar } from '../conocimiento/entre-anios.js';
-import { AUTOS, autoReal, motoresDe, elegirMotor, aniosDe, anioElegido, elegirAnio, anioDeMarca, generalDe, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
+import { AUTOS, autoReal, motoresDe, elegirMotor, aniosDe, anioElegido, elegirAnio, anioDeMarca, conModulo, elegirModulo, tieneParejas, seVe, generalDe, circuitoPorId, autoDeCircuito, conCables, fallaDeCodigo } from '../conocimiento/autos.js';
 import { caraConector, detallePin, cable, muestra, nombreColor } from './conector.js';
 import { pasoEnDibujo } from '../conocimiento/simular.js';
 import { esperar, aviso, cargando } from './avisos.js';
@@ -291,6 +291,9 @@ const versionTabla = t => t.etiqueta.split(' · ')[0];
 const selectorMotor = (a, href, ayuda) => { const l = motoresDe(a.slug); return l.length < 2 ? '' : `<div class="motor-de"><b id="motor-de">Motor</b><nav class="segmentos" aria-labelledby="motor-de">${l.map(x => `<a href="${esc(href(x))}" class="${x === a ? 'si' : ''}" ${x === a ? 'aria-current="true"' : ''}>${esc(x.etiqueta)}</a>`).join('')}</nav>${ayuda ? `<p>${esc(a.cualTengo)}</p>` : ''}</div>`; };
 // El año del auto, igual que el motor: cambia el dibujo, los colores, los pines y las pruebas.
 const selectorAnio = (a, ayuda) => { const l = aniosDe(a.slug), va = anioElegido(a.slug); return l.length < 2 ? '' : `<div class="motor-de anio-de"><b id="anio-de">Año</b><nav class="segmentos" aria-labelledby="anio-de">${l.map(x => `<a href="${esc(conAnio(x))}" class="${x.id === a.anio.id ? 'si' : ''}" ${x.id === a.anio.id ? 'aria-current="true"' : ''}>${esc(x.etiqueta)}</a>`).join('')}</nav>${va ? '' : `<p class="aviso">Elige el año de tu auto: cambian cables y pines. Se está mostrando ${esc(a.anio.etiqueta)}.</p>`}${ayuda ? `<p>${esc(a.anio.aviso)}${l[l.length - 1].hasta < new Date().getFullYear() ? ` Desde ${l[l.length - 1].hasta + 1} es otra generación, con otros diagramas.` : ''}</p>` : ''}</div>`; };
+// Con o sin módulo de carrocería: mismo auto, otro cableado de luces y cierre. Se reconoce contando los cables del botón de emergencia.
+const selectorModulo = (a, href, ayuda) => { if (!tieneParejas(a)) return ''; const va = conModulo(a.slug); return `<div class="motor-de modulo-de"><b id="modulo-de">Botón de emergencia</b><nav class="segmentos" aria-labelledby="modulo-de">${[[0, '8 cables'], [1, '4 cables']].map(([n, t]) => `<a href="${esc(href(n))}" class="${va === !!n ? 'si' : ''}" ${va === !!n ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</nav><p>${va ? 'Con cuatro cables el auto trae módulo de carrocería: la caja del panel alimenta las luces directo.' : 'Con ocho cables el auto no trae módulo de carrocería: las luces van con relés y destellador.'}${ayuda ? ' Cambian los dibujos de luces, cierre y alarma.' : ''}</p></div>`; };
+const conParam = (k, v) => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set(k, v); return `${r}?${p}`; };
 const conAnio = x => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set('anio', x.desde); return `${r}?${p}`; };
 const estadoAnio = (a, c) => c.estado ? `<p class="${/^(si|igual)$/.test(c.estado.nivel) ? 'sub' : 'aviso'} estado-anio"><b>${esc(a.anio.etiqueta)}.</b> ${esc(c.estado.txt)}</p>` : '';
 // Qué cambia en el mismo circuito en el otro grupo de años. Cada fila lleva al punto en el dibujo.
@@ -310,17 +313,19 @@ function resumenDeAnios(m, a) {
   return `<details class="tarjeta entre-anios"><summary>¿De qué año es? Cómo reconocerlo</summary><div class="ea-fotos">${l.map(x => `<figure><img src="${esc(x.foto)}" alt="Frente y cola del ${esc(m.modelo)} ${esc(x.etiqueta)}" loading="lazy" width="560" height="680"><figcaption><b>${esc(x.etiqueta)}</b>${esc(x.sena)}</figcaption></figure>`).join('')}</div>${a.dudaAnio ? `<p>${esc(a.dudaAnio)}</p>` : ''}
     <h3>Sistemas que cambian</h3><ul class="ea-sis">${otros.map(x => `<li>${enl(x.c)} <small>${x.n} ${x.n === 1 ? 'diferencia' : 'diferencias'}</small></li>`).join('')}</ul>${n18.length ? `<p>En ${n18.length} sistemas más solo cambia el color del cable del pin 18 del computador.</p>` : ''}${[[r.soloAqui, a], [r.soloAlla, r.otro]].map(([l, x]) => l.length ? `<p><b>Solo con lámina de ${esc(x.anio.etiqueta)}:</b> ${esc(l.map(c => c.nombre.toLowerCase()).join(', '))}.</p>` : '').join('')}</details>`;
 }
+// enlace al mismo sistema en el otro cableado, sin salir de la pantalla
+const conModuloEn = (c, n) => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q), id = !!c.modulo === !!n ? c.id : c.pareja; p.delete('ver'); p.set('modulo', n); return `${r.replace(/^(#\/(?:c|viaje)\/).*/, `$1${id}`)}?${p}`; };
 const POR_VER = { parte: ' · confirmado en parte', no: ' · por confirmar en estos años' };
 const conMotor = x => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set('motor', x.id); return `${r}?${p}`; };
-const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? '' : ' y colores'} de este auto</h2>${selectorAnio(a, true)}${resumenDeAnios(m, a)}${selectorMotor(a, conMotor, true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
-  <div class="lista dos">${a.circuitos.map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, (c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas')) + (c.respaldo?.no ? ` · ${c.respaldo.no} ${c.respaldo.no === 1 ? 'cable' : 'cables'} por comprobar` : c.respaldo ? '' : POR_VER[c.estado?.nivel] || ''))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
+const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? '' : ' y colores'} de este auto</h2>${selectorAnio(a, true)}${resumenDeAnios(m, a)}${selectorMotor(a, conMotor, true)}${selectorModulo(a, n => conParam('modulo', n), true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
+  <div class="lista dos">${a.circuitos.filter(c => seVe(a, c)).map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, (c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas')) + (c.respaldo?.no ? ` · ${c.respaldo.no} ${c.respaldo.no === 1 ? 'cable' : 'cables'} por comprobar` : c.respaldo ? '' : POR_VER[c.estado?.nivel] || ''))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
 const seccionConector = (m, a) => `<h2 class="grande-2">Conector del computador</h2><p class="sub">${a.conector ? esc(a.conector) + ', 94' : 'Son 94'} pines. Toca un pin para ver qué hace y a dónde va.</p>
   <section class="tarjeta cn-caja" data-auto="${slug(m)}"><div class="cn-scroll">${caraConector(a)}</div><div class="cn-det" aria-live="polite"><p class="sub">Los pines en gris no se usan o no figuran en el esquema.</p></div></section>
   <details class="tarjeta"><summary>Lista de pines</summary><table class="tabla cn-t"><tr><th>Pin</th>${a.sinColor ? '' : '<th>Cable</th>'}<th>Qué hace</th></tr>${Object.entries(a.pines).map(([n, p]) => `<tr><td><b>${n}</b></td>${a.sinColor ? '' : `<td>${cable(p[0])}</td>`}<td>${esc(p[1])}<small>${esc(p[2])}${a.niveles[n] ? '. Debe marcar: ' + esc(a.niveles[n]) : ''}</small></td></tr>`).join('')}</table></details>`;
 const verPin = ev => { const p = ev.target.closest?.('.cn-caja [data-pin]'); if (!p) return; const caja = p.closest('.cn-caja'), a = autoReal(caja.dataset.auto); caja.querySelectorAll('.cn-p.si').forEach(x => x.classList.remove('si')); p.classList.add('si'); caja.querySelector('.cn-det').innerHTML = detallePin(a, p.dataset.pin, caja.dataset.auto, a.tabla); return true; };
 document.addEventListener('click', verPin);
 document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && verPin(ev)) ev.preventDefault(); });
-const cuantosCircuitos = m => { const a = autoReal(slug(m)); return Math.max(...armadosDe(m).map(t => esquemasDe(t).filter(e => !a?.reemplaza[e.id]).length)) + (a?.circuitos.length || 0); };
+const cuantosCircuitos = m => { const a = autoReal(slug(m)); return Math.max(...armadosDe(m).map(t => esquemasDe(t).filter(e => !a?.reemplaza[e.id]).length)) + (a?.circuitos.filter(c => seVe(a, c)).length || 0); };
 function seccionArmados(m) {
   const ts = armadosDe(m), real = autoReal(slug(m)); if (!ts.length) return '';
   if (real) {
@@ -1228,8 +1233,11 @@ const filasFusibles = fs => `<div class="filas">${fs.filter((f, i) => fs.findInd
 let visor = null;
 const verRef = (c, k) => { const x = k && c.conexiones.find(w => (w.color || w.pinDesde || w.pinHasta) && [w.desde, w.hasta].some(r => r.startsWith(k + '.'))); return x && [x.desde, x.hasta].find(r => r.startsWith(k + '.')); };
 const accionImprimir = `<button type="button" class="boton" id="imprimir-c">Imprimir hoja de trabajo</button>`;
+// Un circuito con dos cableados se abre en el elegido. Si el enlace trae un código o un punto, se respeta el que dice.
+function segunModulo(id, q) { const a = autoDeCircuito(id), c = a?.circuitos.find(x => x.id === id); if (!c?.pareja || q.get('cod') || q.get('ver') || !!c.modulo === conModulo(a.slug)) return id; return c.pareja; }
 function vistaCircuito(id, q) {
   const a = autoDeCircuito(id) || autoReal(q.get('auto')); if (a && !circuitoPorId(id)) id = generalDe(id) || id; id = a?.reemplaza[id] || id; // este auto tiene su propia versión de ese circuito
+  id = segunModulo(id, q);
   const propio = autoDeCircuito(id); if (propio) elegirMotor(propio.slug, propio.id); // los códigos y el conector siguen al motor de este circuito
   const c = circuitoPorId(id);
   if (!c) return noEncontrado();
@@ -1250,7 +1258,7 @@ function vistaCircuito(id, q) {
   app.innerHTML = `
     ${m ? bandaAuto(m, 'falla') + subtitulo(volverCod || `#/m/${slug(m)}/falla`, cod ? 'Código ' + cod : 'Todos los sistemas', esc(c.nombre)) : banda({ volver: cod ? [volverCod, 'Código ' + cod] : ['#/biblioteca/circuitos', 'Circuitos y diagnóstico'], titulo: esc(c.nombre) })}
     ${armados.length > 1 || (armados.length && !arm) ? `<label class="campo version-c">Versión del auto<select id="version-c">${arm ? '' : '<option value="">Elige la versión para ver sus fusibles</option>'}${armados.map(x => `<option value="${esc(x.t.id)}" ${x === arm ? 'selected' : ''}>${esc(versionTabla(x.t))}</option>`).join('')}</select></label>` : ''}
-    ${!c.real && a?.anio && m ? selectorAnio(a) + `<p class="aviso estado-anio"><b>${esc(a.anio.etiqueta)}.</b> Este dibujo muestra cómo funciona el circuito. No trae los pines ni los colores de cable de estos años.</p>` : ''}${c.real ? `${selectorAnio(propio)}${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>${estadoAnio(propio, c)}${entreAnios(propio, c)}` : ''}
+    ${!c.real && a?.anio && m ? selectorAnio(a) + `<p class="aviso estado-anio"><b>${esc(a.anio.etiqueta)}.</b> Este dibujo muestra cómo funciona el circuito. No trae los pines ni los colores de cable de estos años.</p>` : ''}${c.real ? `${selectorAnio(propio)}${selectorMotor(propio, x => { const p = new URLSearchParams(location.hash.split('?')[1] || ''); p.delete('ver'); p.set('auto', x.slug); return `#/c/${x.circuitos.find(y => y.id.slice(4) === id.slice(4))?.id || x.circuitos[0].id}?${p}`; })}${c.pareja ? selectorModulo(propio, n => conModuloEn(c, n)) : ''}<p class="sub">${propio.sinColor ? esc(propio.aviso) : 'Pines, colores de cable y conectores de este auto.'}</p>${estadoAnio(propio, c)}${entreAnios(propio, c)}` : ''}
     ${c.real && EN_3D.has(propio.slug) ? `<div class="grandes">${grande(url3d(c, cod ? 'cod=' + cod : ''), ICONO_3D, 'Recorrerlo en el auto en 3D', 'La cámara te lleva pieza por pieza, o practica con una falla escondida', 'principal')}</div>` : ''}<div id="vivo"></div>
     ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
@@ -1683,11 +1691,12 @@ let viaje = null;
 async function vistaViaje(id, q) {
   const a = autoDeCircuito(id) || autoReal(q.get('auto') || [...EN_3D][0]); if (!a || !EN_3D.has(a.slug) || !(autoDeCircuito(id) || generalDe(id) || a.reemplaza[id])) return noEncontrado();
   if (!autoDeCircuito(id)) id = a.reemplaza[generalDe(id) || id] || id;
+  id = segunModulo(id, q);
   const falta = !a.circuitos.some(c => c.id === id), c = falta ? a.circuitos.find(c => /_partida$/.test(c.id)) || a.circuitos[0] : circuitoPorId(id); // un sistema que no existe en los años elegidos
   elegirMotor(a.slug, a.id); const m = todos().find(x => slug(x) === a.slug), cod = leerCodigos(q.get('cod') || '')[0], r = cod && codigoReal(cod, m), culpa = r?.q.circ === c.id ? culpaDe(cod, r) : null;
   app.innerHTML = `${bandaAuto(m, 'falla')}${subtitulo(`#/c/${c.id}${cod ? '?auto=' + a.slug + '&cod=' + cod : ''}`, 'Ver el dibujo del circuito', esc(c.nombre) + ' en 3D')}
-    <div class="vj-auto">${selectorAnio(a)}${selectorMotor(a, x => `#/viaje/${x.circuitos.find(y => y.id.slice(4) === c.id.slice(4))?.id || x.circuitos[0].id}`)}</div>${falta ? '<p class="aviso">Ese sistema no tiene dibujo propio en estos años. Se muestra la partida: elige otro en la lista.</p>' : ''}
-    <label class="campo">Sistema<select id="viaje-c">${[...a.circuitos].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')).map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+    <div class="vj-auto">${selectorAnio(a)}${selectorMotor(a, x => `#/viaje/${x.circuitos.find(y => y.id.slice(4) === c.id.slice(4))?.id || x.circuitos[0].id}`)}${c.pareja ? selectorModulo(a, n => conModuloEn(c, n)) : ''}</div>${falta ? '<p class="aviso">Ese sistema no tiene dibujo propio en estos años. Se muestra la partida: elige otro en la lista.</p>' : ''}
+    <label class="campo">Sistema<select id="viaje-c">${a.circuitos.filter(x => seVe(a, x) || x.id === c.id).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')).map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
     <div id="viaje"><p class="sub">Preparando el auto en 3D…</p></div>
     <p class="fuente">El auto es un dibujo propio, con las medidas generales del ${esc(m.modelo)}. La posición de cada pieza es aproximada y sale de las vistas de arnés de Hyundai: sirve para saber dónde mirar. Con <a href="#/fotos/${a.slug}">fotos de tu auto</a> queda más exacta.${c.estado?.nivel === 'no' || c.estado?.nivel === 'parte' ? ' ' + esc(c.estado.txt) : ''}</p>`;
   document.getElementById('viaje-c').addEventListener('change', ev => { location.hash = `#/viaje/${ev.target.value}`; });
@@ -1705,6 +1714,7 @@ async function ruta() {
   const motor = location.hash.match(/[?&]motor=([\d.]+)/), deAuto = location.hash.match(/(?:^#\/(?:m|fotos)\/|[?&]auto=)([^/?&]+)/) || [0, 0].fill(AUTOS.find(x => x.circuitos.some(c => c.id === location.hash.match(/^#\/(?:viaje|c)\/([^/?&]+)/)?.[1]))?.slug, 1);
   if (motor && deAuto[1]) elegirMotor(deAuto[1], motor[1]);
   const anio = location.hash.match(/[?&]anio=(\d{4})/); if (anio && deAuto[1]) elegirAnio(deAuto[1], anio[1]);
+  const modulo = location.hash.match(/[?&]modulo=([01])/); if (modulo && deAuto[1]) elegirModulo(deAuto[1], modulo[1] === '1');
   await Promise.all([cargarTablas(), cargarDiagramas(), cargarClientes()]);
   if (!carpetaLista) { carpetaLista = true; await Promise.all([iniciarCarpeta().catch(() => {}), cargarCatalogo(), cargarLogos(), cargarFotos()]); }
   const seccionNueva = location.hash.replace(/^#/, '').split('/')[1] || '', antesDe = location.hash;

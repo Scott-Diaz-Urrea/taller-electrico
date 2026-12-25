@@ -9,13 +9,18 @@ export const AUTOS = [GRAND_I10, GRAND_I10_10].flatMap(a => [de2018(a), de2013(a
 const guarda = {}; // lo elegido en este equipo, por auto
 const leer = (k, s) => { const n = k + s; if (!(n in guarda)) { try { guarda[n] = localStorage.getItem(n); } catch { guarda[n] = null; } } return guarda[n]; };
 const poner = (k, s, v) => { if (leer(k, s) === v) return; guarda[k + s] = v; try { localStorage.setItem(k + s, v); } catch { /* sin almacenamiento: vale mientras la app esté abierta */ } };
-const MOTOR = 'taller_motor_', ANIO = 'taller_anio_', deSlug = s => AUTOS.filter(a => a.slug === s);
+const MOTOR = 'taller_motor_', ANIO = 'taller_anio_', MODULO = 'taller_modulo_', deSlug = s => AUTOS.filter(a => a.slug === s);
 // Grupos de años de un auto, del más antiguo al más nuevo.
 export const aniosDe = s => [...new Map(deSlug(s).filter(a => a.anio).map(a => [a.anio.id, a.anio])).values()].sort((a, b) => a.desde - b.desde);
 export const anioElegido = s => aniosDe(s).find(x => x.id === leer(ANIO, s));
 const delAnio = s => { const l = deSlug(s), x = anioElegido(s)?.id || l[0]?.anio?.id; return l.filter(a => a.anio?.id === x); };
 export const motoresDe = s => delAnio(s);
 export const elegirMotor = (s, id) => poner(MOTOR, s, id);
+// Con o sin módulo de carrocería, en los años en que el auto viene de las dos formas (circuitos con `pareja`).
+export const conModulo = s => leer(MODULO, s) === '1';
+export const elegirModulo = (s, si) => poner(MODULO, s, si ? '1' : '0');
+export const tieneParejas = a => a.circuitos.some(c => c.pareja);
+export const seVe = (a, c) => !c.pareja && !c.modulo || !tieneParejas(a) || !!c.modulo === conModulo(a.slug); // las listas muestran solo los dibujos del auto elegido
 // Recibe un año cualquiera (2016) y deja puesto el grupo que lo contiene. Devuelve false si ese año no está cubierto.
 export function elegirAnio(s, anio) { const x = aniosDe(s).find(y => +anio >= y.desde && +anio <= y.hasta); if (x) poner(ANIO, s, x.id); return !!x; }
 // Un VIN o un padrón ya dice el año: se deja puesto en los autos de esa marca.

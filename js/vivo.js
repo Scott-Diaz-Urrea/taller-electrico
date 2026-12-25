@@ -21,7 +21,7 @@ const txt = (g, s, x, y, cls) => { const t = el('text', { x, y, class: cls }, g)
 const PIN = { entrada: 'entrada', salida: 'salida', '+': 'positivo', '-': 'negativo', masa: 'masa', C: 'entrada', alimentación: 'alimentación', salidas: 'salida', entradas: 'entrada', S1: 'salida 1', S2: 'salida 2', S3: 'salida 3', S4: 'salida 4', '5V': 'cable de 5 V', señal: 'cable de señal', '5V 1': 'alimentación, pista 1', '5V 2': 'alimentación, pista 2', 'señal 1': 'señal, pista 1', 'señal 2': 'señal, pista 2', 'masa 1': 'masa, pista 1', 'masa 2': 'masa, pista 2' };
 const CORTO = { masa: '31', alimentación: '+30', contacto: '+15', salidas: 'OUT', entradas: 'IN', 'masa sensor': 'GND', señal: 'SIG', 'calef +': 'CAL+', 'calef -': 'CAL−', 'masa señal': 'GND', bomba: 'BOMBA', válvulas: 'VÁLV', testigo: 'TEST', 'sensor +': 'S+', 'sensor señal': 'SIG', 'CAN alto': 'CAN H', 'CAN bajo': 'CAN L', temp: 'TEMP', 'señal 1': 'SEÑ1', 'señal 2': 'SEÑ2', '5V 1': '5V', '5V 2': '5V', 'masa 1': 'GND', 'masa 2': 'GND', 'motor +': 'M+', 'motor -': 'M−' };
 // en las piezas con pines conocidos la masa es la del computador, no la carrocería
-const corto = (k, p) => k.volt && p.startsWith('5V') ? k.volt : k.pin && p === 'masa' ? 'GND' : CORTO[p] ?? p;
+const corto = (k, p) => k.corto?.[p] ? k.corto[p] : k.volt && p.startsWith('5V') ? k.volt : k.pin && p === 'masa' ? 'GND' : CORTO[p] ?? p;
 
 // "Relé del ventilador: borne 87"
 function nombrePunto(c, ref) {
@@ -380,7 +380,7 @@ export function crearVivo(cont, c, op = {}) {
   const apoyo = () => st.util === 'lamp' ? `<p class="v-negra"><button type="button" class="boton chico" data-pinza>Pasar la pinza al ${st.pinza === '-' ? 'positivo, para buscar masa' : 'negativo, para buscar positivo'}</button></p>`
     : `<p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>`;
   // el cable del punto elegido: su color y de qué pin a qué pin va
-  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
+  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (k.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
   function cableDe(r) {
     const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) return '';
     const cortado = st.falla?.tipo === 'abierta' && c.conexiones[st.falla.cable], otro = cortado && xs.includes(cortado) ? (cortado.desde === r ? cortado.hasta : cortado.desde) : null;

@@ -245,6 +245,9 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 
 - te-v91: `armarAuto(W, cilindros, nuevo)`: `nuevo` dibuja el frente y la cola de 2018 a 2019 (parrilla de panal, luz diurna junto al neblinero, franja negra trasera); sin él, los de 2013 a 2017. Las formas salen de mirar fotos del lanzamiento en Chile (2014 y julio de 2017); ninguna foto se guarda ni se publica. El interior es el mismo en todos los años.
 - `conocimiento/entre-anios.js`: compara un circuito con el del otro grupo de años, terminal por terminal. Si uno de los dos no tiene lámina propia (`nivel: 'no'`) no se compara. `icons/grand-i10-2013.webp` y `-2018.webp` son capturas del propio 3D: se rehacen si cambia la carrocería.
+- te-v92: de 2013 a 2017 el auto viene de dos formas, sin módulo de carrocería (botón de emergencia M22, ocho cables) y con módulo (M21, cuatro cables). Los circuitos con módulo están en `conocimiento/autos/grand-i10-2013-modulo.js` (ids `_cm`, campo `modulo: true`); `pareja` une cada uno con el dibujo sin módulo. Lo elegido se guarda en `taller_modulo_<slug>`, `?modulo=0|1` lo cambia por enlace, y las listas filtran con `seVe` (`conocimiento/autos.js`).
+- La caja del panel con módulo es una pieza sin enchufe: sus puntos se nombran por lo que hacen y el rótulo corto del dibujo va en `corto`. En `vivo.orden` el tercer dato dice de qué entrada sale el positivo (`['+', condición, 'batería uno']`), y `bajo:pieza.punto` mira el punto de otro módulo.
+- Las láminas de posición (SD928) y cierre (SD813) no están en el manual de 2013 a 2017: `posicion_cm` y `cierre_cm` usan las de la caja (SD952-3 y 5) y los pines de 2019, con sus cables marcados por comprobar.
 
 ## Fotos del auto (te-v88)
 

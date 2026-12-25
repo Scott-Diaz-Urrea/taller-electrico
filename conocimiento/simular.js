@@ -6,7 +6,7 @@ const OHM = { ampolleta: 7, led: 700, motor: 1.4, bocina: 2.5, solenoide: 13, bo
 
 // controles: lo que mueve el mecánico. pos = opciones de un conmutador o de un sensor.
 // contacto: fusibles que solo reciben corriente con la llave. trabajo: mandos con el circuito funcionando.
-// orden: qué salidas maneja cada módulo ('masa' o '+') y con qué condición: un mando, voltaje en un pin (pin:) o un pin puesto a masa (bajo:). & exige todas, | basta una.
+// orden: qué salidas maneja cada módulo ('masa' o '+') y con qué condición: un mando, voltaje en un pin (pin:) o un pin puesto a masa (bajo:; con punto, el de otro módulo que se lo avisa por la red). & exige todas, | basta una.
 // pasos: punto del dibujo para cada paso del diagnóstico (los circuitos nuevos lo traen en `ver`).
 const si = (id, txt, comp) => ({ id, txt, comp });
 export const VIVO = {
@@ -140,9 +140,9 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
           positivos.forEach(n => res(p(n), m, 80));
           if (hay(p('entradas'))) res(p('entradas'), m, 10000);
           const vivo = !mal && (!positivos.length || positivos.some(n => manda1.includes(n) && (V[p(n)] ?? 0) - (V[m] ?? 0) > 6));
-          for (const [pin, [a, cond]] of Object.entries(cfg.orden?.[k.id] || {}).flatMap(([n, o]) => Array.isArray(o[0]) ? o.map(x => [n, x]) : [[n, o]])) { // una salida puede tener dos órdenes: + o masa
-            const manda = cond.split('|').some(g => g.split('&').every(o => o === 'siempre' ? true : o.startsWith('bajo:') ? (V[p(o.slice(5))] ?? 9) - (V[m] ?? 0) < 3 : o.startsWith('pin:') ? (V[p(o.slice(4))] ?? 0) - (V[m] ?? 0) > 6 : o.includes('=') ? String(estado[o.split('=')[0]]) === o.split('=')[1] : !!estado[o]));
-            if (vivo && manda) a === 'masa' ? res(p(pin), m, 0.05) : res(p(q ? q.alim[0] : 'alimentación'), p(pin), 0.02);
+          for (const [pin, [a, cond, desde]] of Object.entries(cfg.orden?.[k.id] || {}).flatMap(([n, o]) => Array.isArray(o[0]) ? o.map(x => [n, x]) : [[n, o]])) { // una salida puede tener dos órdenes: + o masa
+            const manda = cond.split('|').some(g => g.split('&').every(o => o === 'siempre' ? true : o.startsWith('bajo:') ? (V[o.includes('.') ? o.slice(5) : p(o.slice(5))] ?? 9) - (V[m] ?? 0) < 3 : o.startsWith('pin:') ? (V[p(o.slice(4))] ?? 0) - (V[m] ?? 0) > 6 : o.includes('=') ? String(estado[o.split('=')[0]]) === o.split('=')[1] : !!estado[o]));
+            if (vivo && manda) a === 'masa' ? res(p(pin), m, 0.05) : res(p(desde || (q ? q.alim[0] : 'alimentación')), p(pin), 0.02); // desde: la entrada que alimenta esa salida, cuando el módulo tiene varias
           }
           if (q) {
             for (const [pin, f] of Object.entries(q.pines)) {

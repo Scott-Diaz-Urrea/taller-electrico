@@ -30,7 +30,7 @@ export async function crearViaje(cont, c, op = {}) {
   const hilos = c.conexiones.map((x, i) => ({ de: partir(x.desde)[0], a: partir(x.hasta)[0], color: x.color, rol: x.rol, i })).filter(h => comp[h.de] && comp[h.a]); A.poner(sitios, hilos);
   // la masa se muestra en el punto que nombra la prueba (GE102, GF01…)
   const llevaMasa = t => { const x = sitios.find(s => s.id === masa); if (!x) return; const s = sitioDe(c, x.k, t); if (s.cod !== x.sitio.cod) { x.sitio = s; A.poner(sitios, hilos); } };
-  const pinDe = r => { const [k, p] = partir(r); return comp[k]?.pin?.[p] || (/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : ''); };
+  const pinDe = r => { const [k, p] = partir(r); return comp[k]?.pin?.[p] || (comp[k]?.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : ''); };
   const cableDe = r => { const i = c.conexiones.findIndex(x => x.color && (x.desde === r || x.hasta === r)), j = i < 0 ? c.conexiones.findIndex(x => x.desde === r || x.hasta === r) : i; return j < 0 ? null : j; };
   const nombrePunto = r => { const k = comp[partir(r)[0]], p = pinDe(r); return `${k?.nombre || ''}${p ? ', pin ' + p : ''}`; };
   const ficha = r => { const [id] = partir(r), k = comp[id], s = sitios.find(x => x.id === id).sitio, i = cableDe(r), x = i !== null && c.conexiones[i];
@@ -52,7 +52,7 @@ export async function crearViaje(cont, c, op = {}) {
   const st = { cara: false, modo: '', paso: 0, res: {}, fallo: false, G: null, r: [], i: 0 }, D = c.diagnostico;
   const botones = (...b) => `<div class="vj-resp">${b.map(([acc, t, cl = '', extra = '']) => `<button type="button" class="boton ${cl}" data-acc="${acc}" ${extra}>${t}</button>`).join('')}</div>`;
   const barra = (i, n) => `<div class="vj-barra" role="img" aria-label="Parada ${i} de ${n}">${Array.from({ length: n }, (_, j) => `<i class="${j < i - 1 ? 'ya' : j === i - 1 ? 'si' : ''}${st.modo === 'auto' && st.res[j] === 'mal' ? ' mal' : ''}"></i>`).join('')}</div>`;
-  const enfoca = () => { hoja.querySelector('h2')?.focus({ preventScroll: true }); if (innerWidth < 1000) scrollTo(0, scrollY + cont.getBoundingClientRect().top - (document.querySelector('.top')?.offsetHeight || 0)); else cont.scrollIntoView({ block: 'nearest' }); }; // en el teléfono, el auto queda a la vista en cada parada
+  const enfoca = () => { hoja.querySelector('h2')?.focus({ preventScroll: true }); if (innerWidth < 1160) scrollTo(0, scrollY + cont.getBoundingClientRect().top - (document.querySelector('.top')?.offsetHeight || 0)); else cont.scrollIntoView({ block: 'nearest' }); }; // en el teléfono, el auto queda a la vista en cada parada
 
   // lo que hace el sistema: qué carga trabaja, cuál no y cuál trabaja con poca fuerza
   const CARGA = /^(ampolleta|led|motor|bocina|resistencia|motor_limpia|motor_partida|solenoide|bobina|bobina_doble|toma)$/, SANO = resolver(c, estadoInicial(c)).activo;

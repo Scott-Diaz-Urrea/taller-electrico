@@ -80,7 +80,7 @@ export function armar(circuitos, pinesDe, op = {}) {
       if (k.tipo === 'bateria' || k.tipo === 'masa') continue;
       const L = LETRA[k.tipo] || 'X';
       contador[L] = (contador[L] || 0) + 1;
-      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || k.conector || L + contador[L], conector: k.conector, pin: k.pin, volt: k.volt, amperes: k.amperes, ubicacion: k.ubicacion, reales: k.reales, pines: {} };
+      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || k.conector || L + contador[L], conector: k.conector, pin: k.pin, volt: k.volt, corto: k.corto, amperes: k.amperes, ubicacion: k.ubicacion, reales: k.reales, pines: {} };
       comps.push(o); porGid[o.gid] = o;
     }
     c.conexiones.forEach((x, k) => {

@@ -256,3 +256,8 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - `js/fotos-auto.js`: IndexedDB `taller_fotos`, por auto y grupo de años. `aplicar()` suma la forma a `auto.enchufes` y pasa a confirmados los cables con `resp: 'no'` (usa `dudas`, que pone `grand-i10-2013.js`). Un color distinto se avisa y nunca cambia la lámina.
 - `js/foto-lugar.js`: qué piezas se marcan en cada foto y el recorte que se ve en el viaje. La foto del frente no se exporta, por la patente.
 - Probado con fotos de ensayo dibujadas y con el propio 3D como foto, no con fotos reales de un auto.
+
+## Diagramas que caben en la pantalla (2026-12-25, te-v93)
+- `acomodar()` (js/vivo.js) baja piezas de fila (`op.baja` en `armar`) hasta que el dibujo quepa en `op.cabe`; prueba una pieza o parte de una fila a la vez, con tope de 500 ms, y recuerda el resultado por circuito y ancho. A 390 px (motor 1.2, 2013-2017) no caben 9 de 78 circuitos (antes 39). `armar` corre filas a la izquierda, da lugar a los cables que entran por el costado (`op.llega`) y no pasa cables sobre la batería.
+- `conocimiento/autos/grand-i10-masas.js`: `masaDe` rotula cada símbolo de masa (`conexion.tierra`). Solo escribe un punto que figure entre las masas de ese circuito; lo no sabido queda sin rótulo.
+- `fus` con nombre confuso (`CONFUSO`) muestra LUZ ALTA o LUZ BAJA y debajo `tapa`, lo que dice la caja. «Color real» se recuerda en `taller_dibujo_color`. Una salida de módulo apagada va en gris, no en negro.

@@ -9,6 +9,7 @@ import { luces, REEMPLAZA_LUCES } from './grand-i10-luces.js';
 import { mas, REEMPLAZA_MAS } from './grand-i10-mas.js';
 import { puertas, REEMPLAZA_PUERTAS } from './grand-i10-puertas.js';
 import { ENCHUFES } from './grand-i10-enchufes.js';
+import { masaDe } from './grand-i10-masas.js';
 
 const COL = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
 export const colores = cod => cod.split('/').map(c => COL[c]);
@@ -57,9 +58,11 @@ export const NIVELES = {
 // ---------- piezas que se repiten ----------
 const MOTOR = 'Compartimento del motor (junto a la batería)', PANEL = 'Panel del lado del conductor (bajo el tablero)';
 // nombre abreviado para el dibujo; la lista de fusibles muestra el completo
-const CORTO = { 'AIRE ACONDICIONADO 2': 'AIRE ACOND. 2', 'TABLERO DE INSTRUMENTOS': 'TABLERO INSTR.', 'INTERRUPTOR FRENO': 'INT. FRENO', 'PILOTO DE MARCHA ATRÁS': 'MARCHA ATRÁS', 'LIMPIAPARABRISAS TRASERO': 'LIMPIA TRASERO', 'ELEVALUNAS ELÉCTRICO IZQ': 'ELEVALUNAS IZQ', 'ELEVALUNAS ELÉCTRICO DCH': 'ELEVALUNAS DCH', 'RETROVISOR EXTERIOR': 'RETROVISOR EXT.', 'BOMBA DE COMBUSTIBLE': 'BOMBA COMB.' };
+const CORTO = { 'AIRE ACONDICIONADO 2': 'AIRE ACOND. 2', 'TABLERO DE INSTRUMENTOS': 'TABLERO INSTR.', 'INTERRUPTOR FRENO': 'INT. FRENO', 'PILOTO DE MARCHA ATRÁS': 'MARCHA ATRÁS', 'LIMPIAPARABRISAS TRASERO': 'LIMPIA TRASERO', 'ELEVALUNAS ELÉCTRICO IZQ': 'ELEVALUNAS IZQ', 'ELEVALUNAS ELÉCTRICO DCH': 'ELEVALUNAS DCH', 'RETROVISOR EXTERIOR': 'RETROVISOR EXT.', 'BOMBA DE COMBUSTIBLE': 'BOMBA COMB.', 'FARO DE LUCES DE CRUCE': 'LUZ BAJA', 'FAROS DE LUCES DE CRUCE': 'LUZ BAJA', 'FARO DE LA LUZ DE CAR-': 'LUZ ALTA' };
+// nombres que en la tapa no se entienden o vienen cortados: el dibujo muestra además lo que dice la tapa
+const CONFUSO = /^FAROS? DE L/;
 // usa: texto de la fila de la tabla, para los nombres que se repiten (hay tres VENTILADOR)
-const fus = (id, pos, amp, nombre, caja = MOTOR, usa) => ({ id, tipo: 'fusible', nombre, codigo: CORTO[pos] || pos, amperes: amp, ubicacion: caja, reales: [{ pos, amp, caja, usa }] });
+const fus = (id, pos, amp, nombre, caja = MOTOR, usa) => ({ id, tipo: 'fusible', nombre, codigo: CORTO[pos] || pos, ...(CONFUSO.test(pos) ? { tapa: pos } : {}), amperes: amp, ubicacion: caja, reales: [{ pos, amp, caja, usa }] });
 const BAT = { id: 'bat', tipo: 'bateria', nombre: 'Batería' }, ECU = { id: 'ecu', tipo: 'computador', nombre: 'Computador del motor', conector: 'E100-K' };
 const F26 = fus('f26', 'MOT', 10, 'Fusible del contacto del computador', PANEL), F16 = fus('f16', 'ECU1', 30, 'Fusible del relé de control del motor'), F27 = fus('f27', 'SENSOR1', 10, 'Fusible de sensores y válvulas'), F32 = fus('f32', 'INYECTOR', 10, 'Fusible de inyectores');
 const REL = { id: 'rel', tipo: 'rele', nombre: 'Relé de control del motor' }, tierra = nombre => ({ id: 'masa', tipo: 'masa', nombre });
@@ -80,7 +83,7 @@ export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, 
   if (cx.some(x => x[1] === 'ecu.30')) cx = [...cx].sort((a, b) => lugar(a) - lugar(b));
   return {
     id, base, nombre, desc, componentes: comps, real: true, variantes: notas, donde: { ecu: 'ecu', masa: 'motor', ...donde },
-    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : []; return { desde, hasta, rol, ...(cod ? { cod, color, franja } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
+    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)); return { desde, hasta, rol, ...(tierra ? { tierra } : {}), ...(cod ? { cod, color, franja } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
     vivo: { ...vivo, controles: [...(sinLlave ? [] : [llave]), ...(vivo.controles || [])] },
     diagnostico: diag.map(([paso, prueba, punto2, condicion, esperado, siNo, ver]) => ({ paso, medir: { prueba, punto: punto2, condicion }, esperado, siNo, ver })),
   };

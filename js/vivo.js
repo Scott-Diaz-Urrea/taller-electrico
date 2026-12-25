@@ -11,7 +11,8 @@ import { tablaPines, nombreColor, muestra, HEX } from './conector.js';
 import { cfgDe, baseDe, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara, noMedir } from '../conocimiento/simular.js';
 
 // En el teléfono el dibujo se arma más junto para que el circuito entero quepa a lo ancho.
-const AMPLIO = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 }, JUNTO = { ...AMPLIO, COL: 48, PIST: 13 };
+const AMPLIO = { H: 96, SLOT: 192, COL: 62, PIST: 15, M: 0, TEXTO: 150 }, JUNTO = { ...AMPLIO, COL: 46, PIST: 12 };
+const recuerda = k => { try { return !!localStorage.getItem('taller_dibujo_' + k); } catch { return false; } };
 let MED = AMPLIO; // medidas del dibujo que se está armando (se usan solo mientras se arma)
 const H = AMPLIO.H, NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,10 +49,10 @@ function rotulo(k, angosto) {
   const max = angosto ? (dentro ? Math.floor((w - 12) / 6.6) : 11) : k.tipo === 'conmutador' ? 14 : k.caja ? 19 : 17;
   const ls = renglones(angosto ? String(k.nombre).replace(/cilindro (?=\d)/, 'cil.\u00a0') : k.nombre, max, dentro ? 3 : angosto ? 4 : 3);
   const lugar = k.ubicacion?.length > 27 ? k.ubicacion.replace(/ *\(.*\)/, '') : k.ubicacion; // el lugar completo se lee al tocar el fusible
-  const ub = rs ? [] : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : real && lugar ? renglones(lugar, angosto ? 14 : max + 6, 2) : [];
+  const ub = rs ? [] : sinDato ? (angosto ? ['Ver la tapa', 'de la caja'] : ['Ver la tapa de la caja']) : k.tapa ? renglones('Tapa: ' + k.tapa, angosto ? 15 : max + 4, 3) : real && lugar ? renglones(lugar, angosto ? 14 : max + 6, 2) : [];
   const xr = k.caja ? w + 10 : k.tipo === 'bocina' || k.tipo === 'solenoide' ? 64 : 54;
   const tw = Math.max(...cods.map(t => largo(t, 14.5)), ...ls.map(t => largo(t, 13)), ...ub.map(t => largo(t, 12)));
-  return { real, rs, cods, ls, ub, dentro, bajo, xr, ancho: dentro ? w + 4 : bajo ? Math.ceil(k.caja ? Math.max(w + 2, w / 2 + tw / 2 + 4) : 28 + Math.max(tw / 2, 24) + 2) : Math.ceil(xr + 6 + tw) };
+  return { real, rs, cods, ls, ub, dentro, bajo, xr, ancho: dentro ? w + 4 : bajo ? Math.ceil(k.caja ? Math.max(w + 2, w / 2 + tw / 2 + 4) : 28 + Math.max(tw / 2, 24) + (tw > 68 ? 9 : 2)) : Math.ceil(xr + 6 + tw) };
 }
 // camino con esquinas redondeadas
 function camino(pts, r = 9) {
@@ -133,7 +134,7 @@ function caja(g, k, cid, dentro) {
     const x = px(v.col ?? 0), arriba = v.lado === 'arriba';
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
     if (k.pin?.[p] && k.tipo === 'conmutador') txt(g, k.pin[p], x + 7, arriba ? 24 : H - 15, 'v-pin num');
-    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl); if (!dentro) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
+    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl + (k.pin[p].length > 4 && k.cols > 1 ? ' largo' : '')); if (!dentro) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${mod && k.cols > 1 && corto(k, p).length > 5 ? ' largo' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
     const a = px(0), b = px(1);
@@ -152,7 +153,7 @@ function caja(g, k, cid, dentro) {
     const pal = L(g, xc, y0 + 22 * s, xc, y1 - 22 * s, 'v-selector');
     k.selector = v => { const r = !v && fin.P, [x, y] = r || fin[v] || [(xc + w) / 2 + 8, H / 2]; pal.setAttribute('x2', x); pal.setAttribute('y2', y); const [a, b] = r ? fin['1'] : [xc, y0 + 22 * s]; pal.setAttribute('x1', a); pal.setAttribute('y1', b); };
   } else if (mod) {
-    if (dentro) return w; // en su lugar va el nombre
+    if (dentro || k.cols === 1 && Object.keys(k.pines).length > 1) return w; // en su lugar va el nombre, o no cabe entre los pines
     const cx = w / 2; el('path', { d: k.tipo === 'obd' ? `M${cx - 20},${H / 2 - 9} h40 l-4,18 h-32 z` : `M${cx - 10},${H / 2 - 10} h20 v20 h-20 z M${cx - 5},${H / 2 - 10} v-4 M${cx + 5},${H / 2 - 10} v-4 M${cx - 5},${H / 2 + 10} v4 M${cx + 5},${H / 2 + 10} v4`, class: 'v-chip' }, g);
   } else if (['sonda_o2', 'sensor_5v'].includes(k.tipo)) el('path', { d: `M${(k.pin && k.tipo === 'sonda_o2' ? w - 40 : w / 2) - 16},${k.pin && k.tipo === 'sonda_o2' ? 34 : H / 2 + (k.pin ? 19 : 5)} q8,-18 16,-4 t16,-4`, class: 'v-fina' }, g);
   else { const ab = Object.values(k.pines).some(v => v.lado === 'abajo'), ar = Object.values(k.pines).some(v => v.lado === 'arriba'); simbolo(el('g', { transform: `translate(${w / 2},${H / 2 + (!k.pin || ab === ar ? 0 : ab ? -14 : 16)})` }, g), k, cid); }
@@ -178,21 +179,49 @@ function caminoFalla(c, culpa) {
   return ks.size > c.componentes.length - 2 ? null : { xs: [...xs].sort((a, b) => a - b), ks };
 }
 
+// hasta dónde llega el dibujo a la derecha
+const orilla = (mod, angosto) => Math.max(...mod.comps.map(k => k.x + (angosto ? rotulo(k, true).ancho : k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : Math.max(MED.SLOT, k.tipo === 'fusible' ? rotulo(k, false).ancho : 0) + 4)), ...mod.cables.flatMap(w => w.pts.map(p => p[0] + 14)));
+// Si el circuito es más ancho que la pantalla, baja piezas de fila hasta que quepa: hacia abajo se desliza con el dedo sin perder el hilo.
+// Prueba de a una pieza, de las filas que se pasan, y se queda con la que más angosta el dibujo.
+const YA = new Map();
+function acomodar(c, op, angosto, cabe) {
+  const arma = baja => { const m = armar([c], null, { ...op, baja, cabe }); m.W = orilla(m, angosto); m.filas = Math.max(...m.comps.map(k => k.rango)); m.nota = Math.max(m.W, cabe) + m.comps.reduce((t, k) => t + Math.max(0, k.x + 60 - cabe), 0) * .06; return m; };
+  const clave = `${c.id}|${c.componentes.length}|${angosto}|${Math.round(cabe / 40)}`;
+  if (YA.has(clave)) return arma(YA.get(clave));
+  let baja = {}, m = arma(baja), salto = 1; const fin = performance.now() + 500;
+  for (let n = 0; n < 14 && m.W > cabe && performance.now() < fin; n++) {
+    const orden = [...m.comps].sort((a, b) => b.x - a.x), tope = m.filas; let mejor = null;
+    // cada pieza sola, y la mitad derecha de cada fila
+    const pruebas = orden.map(k => [k]);
+    for (let r = 1; r <= tope; r++) { const f = orden.filter(k => k.rango === r); if (f.length > 2) for (const d of [2, 3]) pruebas.push(f.slice(0, Math.ceil(f.length / d))); }
+    for (const p of pruebas) {
+      if (performance.now() > fin) break;
+      const b = { ...baja }; for (const k of p) b[k.id] = (b[k.id] || 0) + salto;
+      const q = arma(b), nota = q.nota + (q.filas - m.filas) * 26 + p.length;
+      if (!mejor || nota < mejor.nota) mejor = { nota, b, q };
+    }
+    if (!mejor || mejor.q.nota >= m.nota - 4) { if (salto === 2) break; salto = 2; continue; } // de a una fila ya no mejora: prueba de a dos
+    salto = 1; baja = mejor.b; m = mejor.q;
+  }
+  YA.set(clave, baja); return m;
+}
+
 export function crearVivo(cont, c, op = {}) {
   const angosto = op.angosto ?? (cont.clientWidth > 0 && cont.clientWidth < 620);
   MED = angosto ? JUNTO : AMPLIO;
   const cfg = cfgDe(c), base = baseDe(c), conColor = c.conexiones.some(x => x.cod), culpa = op.culpa, bat = c.componentes.find(k => k.tipo === 'bateria').id, idMasa = c.componentes.find(k => k.tipo === 'masa').id;
   const parte = culpa && caminoFalla(c, culpa), solo = !op.completo && op.modo !== 'guia' && parte; // al abrir un código se dibuja solo su camino
-  const mod = armar([solo ? { ...c, componentes: c.componentes.filter(k => solo.ks.has(k.id)), conexiones: solo.xs.map(i => c.conexiones[i]) } : c], null, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : { holgura: k => k.tipo === 'fusible' ? rotulo(k, false).ancho : 0 }) }), { comps, cables, xBat, yBat, yBus } = mod;
+  const conTierra = c.conexiones.some(x => x.tierra), pieMasa = conTierra ? 14 : 0;
+  const mod = acomodar(solo ? { ...c, componentes: c.componentes.filter(k => solo.ks.has(k.id)), conexiones: solo.xs.map(i => c.conexiones[i]) } : c, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, pieMasa, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : { holgura: k => k.tipo === 'fusible' ? rotulo(k, false).ancho : 0 }) }, angosto, (op.cabe || cont.clientWidth || 900) / .74 - 6), { comps, cables, xBat, yBat, yBus } = mod;
   if (solo) for (const w of cables) for (const r of w.refs) r.k = solo.xs[r.k];
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
   const FALLAS = fallasDe(c), PULSO = new Set(cfg.pulso || []);
-  const st = { e: { ...estadoInicial(c), ...culpa?.estado }, falla: culpa?.f || null, punto: culpa?.ref || null, colores: false, negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
+  const st = { e: { ...estadoInicial(c), ...culpa?.estado }, falla: culpa?.f || null, punto: culpa?.ref || null, colores: recuerda('color'), negra: null, poneNegra: false, modo: 'medir', util: 'volt', pinza: '-', guia: null, voltios: false, paso: 0 };
   let sol = null, lee = null, ruta = [], CORTOS = null, aMasa = new Set(); // aMasa: puntos unidos a la masa por cables y contactos cerrados
 
   // ---------- hoja ----------
-  const x0 = angosto ? 6 : -6, y0 = 12, derecha = Math.max(...comps.map(k => k.x + (angosto ? rotulo(k, true).ancho : k.caja ? 56 + (k.cols - 1) * MED.COL + MED.TEXTO + 14 : Math.max(MED.SLOT, k.tipo === 'fusible' ? rotulo(k, false).ancho : 0) + 4)), ...cables.flatMap(w => w.pts.map(p => p[0] + 14)));
-  const abajo = Math.max(...comps.map(k => k.y + H + 44 + (k.bajo && angosto ? (c.real ? 25 : 14) + rotulo(k, true).ls.length * 14 : 0))), W = derecha - x0, A = abajo - y0;
+  const x0 = angosto ? 6 : -6, y0 = 12, derecha = orilla(mod, angosto);
+  const abajo = Math.max(...comps.map(k => k.y + H + 44 + pieMasa + (k.bajo && angosto ? (c.real ? 25 : 14) + rotulo(k, true).ls.length * 14 : 0))), W = derecha - x0, A = abajo - y0;
   const svg = el('svg', { viewBox: `${x0} ${y0} ${W} ${A}`, class: 'vivo-svg', role: 'group', 'aria-label': 'Circuito en vivo: ' + c.nombre });
   const capaC = el('g', {}, svg), capaT = el('g', {}, svg), capaK = el('g', {}, svg), capaV = el('g', { class: 'v-voltios' }, svg);
   const puntaN = el('g', { class: 'v-punta negra', style: 'display:none' }, svg);
@@ -214,13 +243,13 @@ export function crearVivo(cont, c, op = {}) {
     // desde la batería: el tramo común ya lo dibuja la barra
     const pts = w.f.de[0] === 'BAT' && w.pts.length > 2 ? w.pts.slice(2) : w.pts, d = camino(pts);
     el('path', { d, class: 'v-borde' }, g); el('path', { d, class: 'v-linea' }, g);
+    if (w.datos?.color) { const c1 = HEX[w.datos.color], clara = [1, 3, 5].reduce((t, i) => t + parseInt(c1.slice(i, i + 2), 16), 0) > 430; g.style.setProperty('--cable', c1); g.style.setProperty('--franja', HEX[w.datos.franja] || c1); g.style.setProperty('--corre', clara ? '#161614' : '#fff'); g.dataset.color = 1; el('path', { d, class: 'v-real-c' }, g); if (w.datos.franja) el('path', { d, class: 'v-real-f' }, g); }
     const fl = el('path', { d, class: 'v-flujo' }, g); el('path', { d, class: 'v-toque' }, g);
-    if (w.tierra) tierra(g, ...w.pts[1]);
+    if (w.tierra) { tierra(g, ...w.pts[1]); if (w.tierraEn) txt(g, w.tierraEn, w.pts[1][0], w.pts[1][1] + (w.datos?.cod ? 44 : 24), 'v-gnd'); }
     if (w.f.de[0] === 'BAT' && w.pts.length > 2) {
       el('circle', { cx: pts[0][0], cy: yBus, r: 4.500, class: 'v-nodo' }, g);
       if (cfg.contacto?.includes(w.b.slice(2))) { const t = el('g', { class: 'v-llave', transform: `translate(${pts[0][0]},${yBus + 21})` }, capaC); el('rect', { x: -14, y: -9, width: 28, height: 18, rx: 3 }, t); txt(t, '15', 0, 4.500, 'v-15'); }
     }
-    if (w.datos?.color) { g.style.setProperty('--cable', HEX[w.datos.color]); g.style.setProperty('--franja', HEX[w.datos.franja] || HEX[w.datos.color]); g.dataset.color = 1; el('path', { d, class: 'v-real-c' }, g); if (w.datos.franja) el('path', { d, class: 'v-real-f' }, g); }
     if (culpa && [w.a, w.b].includes('0:' + culpa.comp)) g.classList.add('de-culpa');
     if (culpa && (refDe(w.a, w.pa) === culpa.ref || refDe(w.b, w.pb) === culpa.ref)) g.classList.add('culpa');
     return { g, w, fl, inverso: w.f.de[0] !== w.a, fijas: ['de-culpa', 'culpa'].filter(x => g.classList.contains(x)).join(' ') };
@@ -254,7 +283,7 @@ export function crearVivo(cont, c, op = {}) {
     // el manual puede dar un fusible por lado o por versión: se escribe cada uno en su línea
     if (r.dentro) { const x = (56 + (k.cols - 1) * MED.COL) / 2; r.ls.forEach((t, i) => txt(g, t, x, H / 2 + 4.500 + (i - (r.ls.length - 1) / 2) * 14, 'v-nom dentro')); }
     else if (r.bajo) {
-      const x = k.caja ? (56 + (k.cols - 1) * MED.COL) / 2 : 28; let y = H + (Object.values(k.pines).some(v => v.lado === 'abajo') ? (c.real ? 51 : 40) : 10);
+      const x = k.caja ? (56 + (k.cols - 1) * MED.COL) / 2 : 28; let y = H + (Object.values(k.pines).some(v => v.lado === 'abajo') ? (c.real ? 51 : 40) + pieMasa : 10);
       r.cods.forEach(t => txt(g, t, x, y += 14, (r.real ? 'v-cod real' : 'v-cod') + ' centro')); r.ls.forEach(t => txt(g, t, x, y += 14, 'v-nom centro'));
     } else {
       let y = H / 2 - (r.cods.length * 14.500 + r.ls.length * 14 + r.ub.length * 12) / 2 + 11;
@@ -276,8 +305,8 @@ export function crearVivo(cont, c, op = {}) {
   cont.className = W > 780 ? 'vivo ancho' : 'vivo'; // un circuito largo ocupa toda la fila, con el tester debajo
   cont.innerHTML = `${culpa?.f ? `<div class="v-culpa" role="group" aria-label="Ver el circuito"><button type="button" data-culpa="mal">Con la falla</button><button type="button" data-culpa="bien">Como debe estar</button></div>` : ''}${cfg.controles.length ? `<div class="v-mandos" aria-label="Mandos del circuito">${cfg.controles.map(ctl).join('')}</div>` : ''}
     <div class="v-hoja">${parte ? `<p class="v-solo"><span>${solo ? '<b>Camino de la falla</b>' : '<b>Circuito completo</b>'}${solo ? parte.ks.size - 2 : c.componentes.length - 2} de ${c.componentes.length - 2} piezas</span><button type="button" class="boton chico" data-solo>${solo ? 'Ver completo' : 'Ver solo la falla'}</button></p>` : ''}<div class="v-scroll"></div><div class="v-mapa" aria-hidden="true" hidden></div>
-      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : baseDe(c) === 'ventilador_interior' || c.id.endsWith('_ventilador') ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span></p>
-      <div class="v-herr">${conColor ? '<button type="button" class="ancho-b" data-z="c" aria-pressed="false" title="Pintar cada cable con su color real">Color</button>' : ''}<button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
+      <div class="v-pie"><p class="v-ley"><span><i class="pos"></i>Con 12 V</span>${cfg.cincoV || cfg.senal || c.id === 'red_can' || c.id === 'sonda_oxigeno' || c.id === 'abs' ? '<span><i class="sen"></i>Señal</span>' : baseDe(c) === 'ventilador_interior' || c.id.endsWith('_ventilador') ? '<span><i class="sen"></i>Voltaje reducido</span>' : ''}<span><i class="mas"></i>Masa</span><span><i class="sin"></i>Sin corriente</span>${conTierra ? `<span class="v-masas">${esc(c.componentes.find(k => k.tipo === 'masa').nombre)}</span>` : ''}</p>
+      <div class="v-herr">${conColor ? '<button type="button" class="ancho-b" data-z="c" aria-pressed="false" title="Pintar cada cable con su color real">Color real</button>' : ''}<button type="button" data-z="v" aria-pressed="false" title="Mostrar los voltajes">V</button><button type="button" data-z="-" aria-label="Alejar">−</button><button type="button" data-z="+" aria-label="Acercar">+</button><button type="button" data-z="t" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></div></div>
     <div class="v-panel"><div class="v-tabs" role="tablist">${[['medir', 'Tester'], ['ruta', 'Recorrido'], ['guia', 'Buscar falla'], ['fallas', 'Simular falla']].map(([k, t]) => `<button type="button" role="tab" data-modo="${k}">${t}</button>`).join('')}</div><div class="v-cuerpo" aria-live="polite"></div></div>`;
   const sc = cont.querySelector('.v-scroll'), cuerpo = cont.querySelector('.v-cuerpo'); sc.append(svg);
   // el circuito completo en chico, cuando no cabe: muestra qué trabaja fuera de la vista y lleva ahí al tocarlo
@@ -339,7 +368,9 @@ export function crearVivo(cont, c, op = {}) {
   }
   // color de un punto: 12 V, señal (menos de 7 V), masa o suelto. Sin voltaje es masa solo si está unido a ella.
   const color = (ref, v, V, masa) => v > (cfg.cincoV ? 6 : 7) ? 'pos' : v > 1 || ((c.id === 'sonda_oxigeno' || cfg.mod) && v > .05 && /señal( \d)?$/.test(ref) && !/masa/.test(ref)) ? 'sen' : masa || conMasa(ref, V) ? 'mas' : 'sin';
-  function conMasa(ref, V) { return aMasa.has(ref) && Math.abs(V[ref]) < 1 || c.conexiones.some(x => (x.desde === ref || x.hasta === ref) && /masa\.masa/.test(x.hasta)) || Math.abs(V[ref]) < 1 && c.componentes.some(k => ref.startsWith(k.id + '.') && ['modulo', 'computador', 'modulo_abs'].includes(k.tipo)); }
+  // salida de un módulo que alimenta una pieza y está cortada: no tiene voltaje, pero tampoco es masa
+  const apagadas = new Set(Object.entries(cfg.mod || {}).flatMap(([id, m]) => Object.entries(cfg.orden?.[id] || {}).filter(([, o]) => o[0] === '+').map(([p]) => id + '.' + p)));
+  function conMasa(ref, V) { return aMasa.has(ref) && Math.abs(V[ref]) < 1 || c.conexiones.some(x => (x.desde === ref || x.hasta === ref) && /masa\.masa/.test(x.hasta)) || Math.abs(V[ref]) < 1 && c.componentes.some(k => ref.startsWith(k.id + '.') && ['modulo', 'computador', 'modulo_abs'].includes(k.tipo) && !apagadas.has(ref)); }
   const con = () => { const t = cfg.controles.map(k => k.pos ? k.pos.find(([v]) => String(v) === String(st.e[k.id]))?.[1] : `${k.txt}: ${st.e[k.id] ? 'sí' : 'no'}`); return t.length ? t.join(' · ') : ''; };
   const pantalla = (v, sub) => `<div class="v-tester"><b>${v}<small>V</small></b><span>${sub}</span></div>`;
   const NIV = () => { const [a, b] = escala(c), n = x => String(x).replace('.', ','); return [`Nada (menos de ${n(a)} V)`, `Bajo (${n(a)} a ${n(b)} V)`, `Bueno (más de ${n(b)} V)`]; };
@@ -447,7 +478,7 @@ export function crearVivo(cont, c, op = {}) {
   // ---------- acciones ----------
   const poner = (ref, modo) => { st.punto = ref; if (modo) st.modo = modo; resolverYPintar(); };
   const escalar = (n, cx = sc.clientWidth / 2) => { const v = Math.max(.4, Math.min(2.6, n)), k = v / esc1, x = (sc.scrollLeft + cx) * k - cx; esc1 = v; svg.style.width = W * v + 'px'; sc.scrollLeft = x; enMapa(); };
-  const ajustar = () => { if (!sc.clientWidth) return; const f = (sc.clientWidth - 2) / W, total = cont.classList.contains('total'); esc1 = 1; escalar(total ? Math.max(.62, Math.min(f, (sc.clientHeight - 8) / A, 1.7)) : angosto && f >= .63 ? Math.min(f, 1.15) : Math.max(.74, Math.min(f, 1.15))); };
+  const ajustar = () => { if (!sc.clientWidth) return; const f = (sc.clientWidth - 2) / W, total = cont.classList.contains('total'); esc1 = 1; escalar(total ? Math.max(.62, Math.min(f, (sc.clientHeight - 8) / A, 1.7)) : angosto && f >= .66 ? Math.min(f, 1.15) : Math.max(.74, Math.min(f, 1.15))); };
   function centrar(ref) { const p = puntos[ref]; if (!p) return; sc.scrollTo({ left: (p[0] - x0) * esc1 - sc.clientWidth / 2, top: (p[1] - y0) * esc1 - sc.clientHeight / 2, behavior: 'smooth' }); }
   // cambia entre el camino de la falla y el circuito completo, en un contenedor nuevo y con los mandos como estaban
   let otro = null, vuelve = 0;
@@ -463,7 +494,7 @@ export function crearVivo(cont, c, op = {}) {
     else if ((b = q('[data-util]'))) { st.util = b.dataset.util; st.poneNegra = false; resolverYPintar(); cuerpo.querySelector('.v-util .si')?.focus({ preventScroll: true }); }
     else if (q('[data-pinza]')) { st.pinza = st.pinza === '-' ? '+' : '-'; resolverYPintar(); }
     else if ((b = q('[data-negra]'))) { st.poneNegra = b.dataset.negra === 'si'; if (b.dataset.negra === 'bat') st.negra = null; resolverYPintar(); if (st.poneNegra) hoja(); }
-    else if ((b = q('[data-z]'))) { const z = b.dataset.z; if (z === 'c') { st.colores = !st.colores; resolverYPintar(); } else if (z === 'v') { st.voltios = !st.voltios; resolverYPintar(); } else if (z === 't') { cont.classList.toggle('total'); ajustar(); } else escalar(esc1 * (z === '+' ? 1.3 : 1 / 1.3)); }
+    else if ((b = q('[data-z]'))) { const z = b.dataset.z; if (z === 'c') { st.colores = !st.colores; try { localStorage.setItem('taller_dibujo_color', st.colores ? '1' : ''); } catch { /* sin memoria */ } resolverYPintar(); } else if (z === 'v') { st.voltios = !st.voltios; resolverYPintar(); } else if (z === 't') { cont.classList.toggle('total'); ajustar(); } else escalar(esc1 * (z === '+' ? 1.3 : 1 / 1.3)); }
     else if ((b = q('[data-culpa]'))) { st.falla = b.dataset.culpa === 'mal' ? culpa.f : null; st.modo = 'medir'; st.punto = culpa.ref; st.negra = null; st.util = 'volt'; resolverYPintar(); centrar(culpa.ref); }
     else if ((b = q('[data-ir]'))) { st.punto = b.dataset.ir; resolverYPintar(); centrar(st.punto); }
     else if ((b = q('[data-g]'))) { if (b.dataset.g === 'empezar') { st.guia = { m: [] }; st.falla = null; st.negra = null; } else { st.guia.m.pop(); st.guia.sig = undefined; } st.punto = null; resolverYPintar(); encuadrar(); }

@@ -80,7 +80,7 @@ export function armar(circuitos, pinesDe, op = {}) {
       if (k.tipo === 'bateria' || k.tipo === 'masa') continue;
       const L = LETRA[k.tipo] || 'X';
       contador[L] = (contador[L] || 0) + 1;
-      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || k.conector || L + contador[L], conector: k.conector, pin: k.pin, volt: k.volt, corto: k.corto, amperes: k.amperes, ubicacion: k.ubicacion, reales: k.reales, pines: {} };
+      const o = { gid: gidDe(k.id), ci, id: k.id, tipo: k.tipo, nombre: k.nombre, codigo: k.codigo || k.conector || L + contador[L], conector: k.conector, pin: k.pin, volt: k.volt, corto: k.corto, amperes: k.amperes, ubicacion: k.ubicacion, tapa: k.tapa, reales: k.reales, pines: {} };
       comps.push(o); porGid[o.gid] = o;
     }
     c.conexiones.forEach((x, k) => {
@@ -94,7 +94,7 @@ export function armar(circuitos, pinesDe, op = {}) {
         return;
       }
       const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota, cod: x.cod, resp: x.resp } : null;
-      cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos });
+      cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos, tierraEn: x.tierra });
     });
   });
 
@@ -135,6 +135,12 @@ export function armar(circuitos, pinesDe, op = {}) {
     if (antes.length && antes.every(w => w.a === BAT) && despues.length) rango[c.gid] = Math.max(1, Math.min(...despues.map(w => rango[w.b])) - 1);
   }
   comps.forEach(c => { c.rango = Math.max(1, rango[c.gid] ?? 1); });
+  // op.baja {id: filas}: piezas que bajan de fila para que el dibujo quepa a lo ancho; arrastran lo que cuelga de ellas
+  if (op.baja) {
+    const antes = new Map(comps.map(c => [c.gid, c.rango])), cuelga = dir.filter(w => antes.get(w.b) > antes.get(w.a));
+    comps.forEach(c => { c.rango += op.baja[c.id] || 0; });
+    for (let it = 0, cambio = true; cambio && it <= comps.length; it++) { cambio = false; for (const w of cuelga) if (porGid[w.b].rango <= porGid[w.a].rango) { porGid[w.b].rango = porGid[w.a].rango + 1; cambio = true; } }
+  }
   const maxR = Math.max(1, ...comps.map(c => c.rango));
   const rangoDe = g => g === BAT ? 0 : g === MASA ? maxR + 1 : porGid[g].rango;
 
@@ -200,20 +206,21 @@ export function armar(circuitos, pinesDe, op = {}) {
   // aire bajo cada fila: en vivo cabe ahí el símbolo de masa, y solo donde hay uno
   const conMasa = new Set(cables.filter(w => w.f.masa && !w.neg).map(w => porGid[w.f.de[0]]?.rango));
   const aire = op.aire || 0; // op.aire: lugar para el color de cada cable, sobre la pieza a la que llega
-  const baseDe = r => op.vivo ? (conMasa.has(r) ? (aire ? 50 : 38) : aire ? 20 : 14) : 16;
+  const baseDe = r => op.vivo ? (conMasa.has(r) ? (aire ? 50 : 38) + (op.pieMasa || 0) : aire ? 20 : 14) : 16;
   const pistas = r => Math.max(0, ...Object.values(pistasCirc).map(a => a[r] || 0));
 
   // ---- alturas de fila (compartidas por todos los circuitos) ----
   const yBus = M + 34;
   const yFila = [];
   let y = yBus + 46;
-  for (let r = 1; r <= maxR; r++) { yFila[r] = y; y += H + (op.vivo ? baseDe(r) + 4 : 34) + pistas(r) * PIST + 16 + aire; }
+  for (let r = 1; r <= maxR; r++) { y += (op.llega?.[r] || 0) * 11; yFila[r] = y; y += H + (op.vivo ? baseDe(r) + 4 : 34) + pistas(r) * PIST + 16 + aire; }
   const yMasa = y + 6;
   comps.forEach(c => { c.y = yFila[c.rango]; });
 
   // ---- columnas: cada circuito en su bloque; cada componente bajo su "padre" ----
   const xBat = M + 34;
   const yBat = op.vivo ? yFila[1] + H / 2 : (yBus + yMasa) / 2;
+  const llegan = {}; // cables que entran a cada fila por el costado
   let cursor = xBat + (op.inicio ?? 140);
   const EJE = op.vivo ? 28 : 22; // eje de una pieza en línea: en vivo queda a plomo con el primer pin de las cajas
   const pinX = (c, p) => c.x + (c.caja ? 28 + (c.pines[p]?.col ?? 0) * COL : EJE);
@@ -251,6 +258,12 @@ export function armar(circuitos, pinesDe, op = {}) {
         ds.sort((u, v) => (u[1] ?? 1e9) - (v[1] ?? 1e9) || u[2] - v[2]);
         let borde = inicio;
         for (const [c, d] of ds) { c.x = Math.max(d ?? borde, borde); borde = c.x + ancho(c) + 8; }
+        // la fila se pasa del ancho disponible: se corre a la izquierda, también bajo la batería, que solo ocupa la primera
+        if (op.cabe && borde > op.cabe) {
+          let tope = op.cabe - 14, piso = r === 1 ? inicio : 8;
+          for (const [c] of [...ds].reverse()) { c.x = Math.min(c.x, tope - ancho(c)); tope = c.x - 8; }
+          for (const [c] of ds) { c.x = Math.max(c.x, piso); piso = c.x + ancho(c) + 8; }
+        }
       }
     };
     colocar(null);
@@ -270,6 +283,13 @@ export function armar(circuitos, pinesDe, op = {}) {
       c.x += 24;
       if (op.ancho) { let borde = c.x + ancho(c) + 8; for (const o of delC.filter(o => o.rango === c.rango && o.x > c.x - 24).sort((u, v) => u.x - v.x)) { o.x = Math.max(o.x, borde); borde = o.x + ancho(o) + 8; } }
     }
+    // dos cables que se cruzan entre los mismos dos pares de pines quedarían uno sobre otro: la pieza se corre media columna
+    if (op.vivo) for (const c of delC) {
+      const pares = cables.filter(w => w.f.a[0] === c.gid && porGid[w.f.de[0]] && porGid[w.f.de[0]] !== c).map(w => [pinX(porGid[w.f.de[0]], w.f.de[1]), pinX(c, w.f.a[1])]), cerca = (a, b) => Math.abs(a - b) < 8;
+      if (!pares.some(([s, t], i) => !cerca(s, t) && pares.some(([s2, t2], j) => j > i && cerca(t, s2) && cerca(t2, s)))) continue;
+      c.x += COL / 2; let borde = c.x + ancho(c) + 8;
+      for (const o of delC.filter(o => o !== c && o.rango === c.rango && o.x > c.x - COL / 2).sort((u, v) => u.x - v.x)) { o.x = Math.max(o.x, borde); borde = o.x + ancho(o) + 8; }
+    }
     // pistas en vivo: si un cable baja justo donde otro sale, el que sale dobla antes, para que no se pisen
     if (op.vivo) for (let f = 1; f <= maxR; f++) {
       const ks = [...redes.keys()].filter(k => !k.startsWith('BAT.') && porGid[k.split('.')[0]].ci === ci && porGid[k.split('.')[0]].rango === f && redes.get(k).some(w => !w.f.masa));
@@ -286,6 +306,7 @@ export function armar(circuitos, pinesDe, op = {}) {
     const rects = delC.map(c => op.ancho ? { x1: c.x + (c.caja ? (aire ? -6 : 6) : EJE - 16), x2: c.x + op.ancho(c) - 4, y1: c.y + 4, y2: c.y + H - 4 } : c.caja
       ? { x1: c.x + (aire ? -6 : 6), x2: c.x + 28 + (c.cols - 1) * COL + 22 + (op.vivo ? TEXTO - 24 : 0), y1: c.y + 4, y2: c.y + H - 4 }
       : { x1: c.x + EJE - 16, x2: c.x + (op.vivo ? ancho(c) - 14 : EJE + 16), y1: c.y + 4, y2: c.y + H - 4 });
+    if (op.cabe) rects.push({ x1: xBat - 26, x2: xBat + 42, y1: yBat - 34, y2: yBat + 54 }); // la batería: ningún cable le pasa por encima
     const derecha = Math.max(inicio, ...delC.map(c => c.x + ancho(c)));
     let nCarril = 0;
     const xCarril = () => derecha + 4 + (nCarril++) * PIST;
@@ -314,7 +335,7 @@ export function armar(circuitos, pinesDe, op = {}) {
           w.pts = [...pre, [x0, yP], [t.x, yP], [t.x, t.y]];
         } else {
           const xl = xCarril();
-          const yL = t.y - 14 - aire - (llegadas[rT] = (llegadas[rT] || 0) + 1) * (op.vivo ? 11 : 4);
+          const yL = t.y - 14 - aire - (llegan[rT] = llegadas[rT] = (llegadas[rT] || 0) + 1) * (op.vivo ? 11 : 4);
           w.pts = [...pre, [x0, yP], [xl, yP], [xl, yL], [t.x, yL], [t.x, t.y]];
         }
         // quitar puntos repetidos
@@ -323,6 +344,8 @@ export function armar(circuitos, pinesDe, op = {}) {
     }
     cursor = derecha + 18 + nCarril * PIST + 40;
   });
+  // varios cables entrando por el costado de una fila: se vuelve a armar con lugar para ellos, así no pasan sobre las piezas de arriba
+  if (op.vivo && !op.llega && Object.values(llegan).some(n => n > 1)) return armar(circuitos, pinesDe, { ...op, llega: llegan });
   // negativo de batería
   const neg = cables.find(w => w.neg);
   if (neg) neg.pts = [[xBat, yBat + 26], [xBat, yMasa]];

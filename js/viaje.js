@@ -8,13 +8,14 @@ import { pinturaDe } from './fotos-auto.js';
 import { fichaPuesto, tieneCajas, conPuestos } from './caja.js';
 import { PLANOS, puestoDe, versionDe } from '../conocimiento/autos/grand-i10-cajas.js';
 import { conModulo } from '../conocimiento/autos.js';
+import { lugarMasa } from '../conocimiento/autos/grand-i10-masas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('.', ',');
 const LUGAR = { cajam: 'Caja de fusibles del motor', cajap: 'Caja de fusibles bajo el tablero, lado del conductor', bat: 'Vano motor, junto a la caja de fusibles' };
 const ZONA = { motor: 'Bajo el capó', conductor: 'Tablero, lado del conductor y consola', acompanante: 'Tablero, lado del acompañante', techo: 'Techo', pilares: 'Pilar de la puerta', puertas: 'Dentro de la puerta', abajo: 'Bajo el auto', atras: 'Parte trasera', frente: 'Frente del auto', rueda: 'Junto a la rueda' };
 const partir = r => { const i = r.indexOf('.'); return [r.slice(0, i), r.slice(i + 1)]; };
-const lugarDe = s => LUGAR[s.cod] || ZONA[s.zona];
+const lugarDe = s => LUGAR[s.cod] || lugarMasa(s.cod).replace(/^./, x => x.toUpperCase()) || ZONA[s.zona];
 
 // op.modelo: el auto en 3D (conocimiento/autos-3d.js). op.culpa: lo que acusa un código. op.ver: punto con que se parte.
 export async function crearViaje(cont, c, op = {}) {
@@ -30,14 +31,16 @@ export async function crearViaje(cont, c, op = {}) {
 
   // ---- piezas y cables del circuito ----
   const sitios = c.componentes.map(k => ({ id: k.id, k, sitio: sitioDe(c, k), puesto: cajas && puestoDe(op.a, c, k, modulo) }));
-  const hilos = c.conexiones.map((x, i) => ({ de: partir(x.desde)[0], a: partir(x.hasta)[0], color: x.color, rol: x.rol, i })).filter(h => comp[h.de] && comp[h.a]); A.poner(sitios, hilos);
+  // cada cable a masa llega a su propio punto: una pieza por cada uno (masa@GE104)
+  if (masa) for (const g of new Set(c.conexiones.map(x => x.tierra).filter(Boolean))) { const k = { ...comp[masa], nombre: 'Masa ' + g }; sitios.push({ id: `${masa}@${g}`, k, sitio: sitioDe(c, k, g) }); }
+  const hilos = c.conexiones.map((x, i) => ({ de: partir(x.desde)[0], a: x.tierra ? `${masa}@${x.tierra}` : partir(x.hasta)[0], color: x.color, rol: x.rol, i })).filter(h => comp[h.de] && comp[h.a.split('@')[0]] && !c.conexiones[h.i].cuerpo); A.poner(sitios, hilos);
   // la masa se muestra en el punto que nombra la prueba (GE102, GF01…)
-  const llevaMasa = t => { const x = sitios.find(s => s.id === masa); if (!x) return; const s = sitioDe(c, x.k, t); if (s.cod !== x.sitio.cod) { x.sitio = s; A.poner(sitios, hilos); } };
+  const llevaMasa = t => { const x = sitios.find(s => s.id === masa); if (!x) return; const s = sitioDe(c, x.k, t); if (s.cod !== x.sitio.cod) { x.sitio = s; A.poner(sitios, hilos); } }, enMasa = () => sitios.find(s => s.id === masa)?.sitio.cod, nomDe = k => k.tipo === 'masa' && c.conexiones.some(x => x.tierra === enMasa()) ? 'Masa ' + enMasa() : k.nombre;
   const pinDe = r => { const [k, p] = partir(r); return comp[k]?.pin?.[p] || (comp[k]?.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : ''); };
-  const cableDe = r => { const i = c.conexiones.findIndex(x => x.color && (x.desde === r || x.hasta === r)), j = i < 0 ? c.conexiones.findIndex(x => x.desde === r || x.hasta === r) : i; return j < 0 ? null : j; };
+  const cableDe = r => { if (partir(r)[0] === masa) { const i = c.conexiones.findIndex(x => x.tierra && x.tierra === enMasa()); if (i >= 0) return i; } const i = c.conexiones.findIndex(x => x.color && (x.desde === r || x.hasta === r)), j = i < 0 ? c.conexiones.findIndex(x => x.desde === r || x.hasta === r) : i; return j < 0 ? null : j; };
   const nombrePunto = r => { const k = comp[partir(r)[0]], p = pinDe(r); return `${k?.nombre || ''}${p ? ', pin ' + p : ''}`; };
   const ficha = r => { const [id] = partir(r), k = comp[id], s = sitios.find(x => x.id === id).sitio, i = cableDe(r), x = i !== null && c.conexiones[i], fp = cajas && fichaPuesto(op.a, c, k, modulo, st.caja);
-    return `<p class="vj-lugar">${esc(lugarDe(s))}${fp ? `. ${esc(fp.txt)}${fp.tapa ? `. En la tapa dice ${esc(fp.tapa)}` : ''}` : ''}</p><div class="vj-datos">${k.conector ? `<span class="chip">Enchufe ${esc(k.conector)}</span>` : ''}${fp?.p.num && !fp.p.rele ? `<span class="chip"><b>${fp.p.n}</b></span>` : ''}${k.tipo === 'fusible' ? `<span class="chip">${esc(k.reales?.[0]?.pos || k.codigo || '')} ${String(k.amperes).replace('.', ',')} A</span>` : ''}${pinDe(r) ? `<span class="chip">Pin ${esc(pinDe(r))}</span>` : ''}${x?.color ? `<span class="chip">${muestra(x.color, x.franja)} ${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>${fp?.html || ''}${cara(k, partir(r)[1])}${foto(k, r, s)}`; };
+    return `<p class="vj-lugar">${esc(lugarDe(s))}${fp ? `. ${esc(fp.txt)}${fp.tapa ? `. En la tapa dice ${esc(fp.tapa)}` : ''}` : ''}</p><div class="vj-datos">${k.conector ? `<span class="chip">Enchufe ${esc(k.conector)}</span>` : ''}${fp?.p.num && !fp.p.rele ? `<span class="chip"><b>${fp.p.n}</b></span>` : ''}${k.tipo === 'fusible' ? `<span class="chip">${esc(k.reales?.[0]?.pos || k.codigo || '')} ${String(k.amperes).replace('.', ',')} A</span>` : ''}${pinDe(r) ? `<span class="chip">Pin ${esc(pinDe(r))}</span>` : ''}${x?.color ? `<span class="chip">${muestra(x.color, x.franja)} ${esc(nombreColor(x.color, x.franja))}</span>` : ''}</div>${k.tipo === 'masa' || !x || x.desde !== r ? '' : x.tierra ? `<p class="vj-lugar">Va a la masa ${esc(x.tierra)}: ${esc(lugarMasa(x.tierra))}.</p>` : x.cuerpo ? `<p class="vj-lugar">Sin cable de masa: la hace por su apoyo en ${{ motor: 'el motor', compresor: 'el compresor' }[x.cuerpo] || 'la carrocería'}.</p>` : ''}${fp?.html || ''}${cara(k, partir(r)[1])}${foto(k, r, s)}`; };
   // la misma pieza en las fotos que tomó el taller. Si falta la forma del enchufe, invita a fotografiarlo
   const foto = (k, r, s) => { if (!op.a) return ''; const p = pinDe(r), x = /^([A-C])(\d+)$/.exec(p), y = /^([A-Z]\d+)-(\d+)$/.exec(p), cod = x ? `${k.conector}-${x[1]}` : y ? y[1] : k.conector, n = x ? x[2] : y ? y[2] : p, l = enFoto(op.a, op.modelo, s), e = cod && pinEnFoto(op.a, cod, n);
     return `${e || l ? `<details class="vj-cara vj-foto" ${st.foto ? 'open' : ''}><summary>Verlo en la foto de tu auto</summary>${l ? recorte(l, k.nombre) : ''}${e || ''}</details>` : ''}${cod && !e && k.tipo !== 'computador' && !op.a.enchufes?.[cod] && /^[A-Z]\d{2,3}[A-Z]?(-[A-Z0-9]{1,3})?$/.test(cod) && op.a.enchufes ? `<p class="vj-falta"><a href="#/fotos/${op.a.slug}/e/${cod}">Agregar este enchufe con una foto</a></p>` : ''}`; };
@@ -48,7 +51,7 @@ export async function crearViaje(cont, c, op = {}) {
   const sigue = (ref, o) => { ult = [ref, o]; if (dib.open) D2?.sigue(ref, o); };
   dib.addEventListener('toggle', () => { if (!dib.open) return; if (D2) ult && D2.sigue(...ult); else dibujo(); });
   function ponLupa(ref, tester) { const [id, p] = ref ? partir(ref) : [], f = ref && formaPieza(c, comp[id], p); lupa.hidden = !f; if (f) lupa.firstChild.textContent = `${f.cual}${pinDe(ref) ? ', pin ' + pinDe(ref).replace(/^.*-/, '').replace(/^[A-C]/, '') : ''}`; A.enchufe(f && { ...f, tester }, lupa); }
-  function ir(ref, o = {}) { const [id] = partir(ref); if (!comp[id]) return; const k = comp[id]; nom.innerHTML = `<b>${esc(k.nombre)}</b>${k.conector ? `<small>${esc(k.conector)}${pinDe(ref) ? ', pin ' + esc(pinDe(ref)) : ''}</small>` : ''}${o.lee ? `<em>${o.lee}</em>` : ''}`; nom.classList.toggle('mal', !!o.falla); A.irA(id, { cable: cableDe(ref), ...o }); ponLupa(ref, !!o.tester); sigue(ref, { falla: st.modo === 'practica' ? st.G?.fin ? st.G.f : null : null, lee: st.modo === 'practica' ? !!st.G?.fin : !o.tester || o.tester === 'voltaje' }); }
+  function ir(ref, o = {}) { const [id] = partir(ref); if (!comp[id]) return; const k = comp[id]; nom.innerHTML = `<b>${esc(nomDe(k))}</b>${k.conector ? `<small>${esc(k.conector)}${pinDe(ref) ? ', pin ' + esc(pinDe(ref)) : ''}</small>` : ''}${o.lee ? `<em>${o.lee}</em>` : ''}`; nom.classList.toggle('mal', !!o.falla); A.irA(id, { cable: cableDe(ref), ...o }); ponLupa(ref, !!o.tester); sigue(ref, { falla: st.modo === 'practica' ? st.G?.fin ? st.G.f : null : null, lee: st.modo === 'practica' ? !!st.G?.fin : !o.tester || o.tester === 'voltaje' }); }
   const lejos = (f, d) => { nom.dataset.no = 1; ponLupa(null); sigue(null); A.general(f, d); };
 
   // ---- estado ----
@@ -115,10 +118,10 @@ export async function crearViaje(cont, c, op = {}) {
   const pinta = () => { cont.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('si', b.dataset.modo === st.modo); b.setAttribute('aria-pressed', b.dataset.modo === st.modo); }); ({ auto: pintaAuto, practica: pintaPractica, paseo: pintaPaseo })[st.modo](); };
   function modo(m) { st.modo = m; if (m === 'practica' && (!st.G || st.G.fin)) nuevaFalla(); if (m === 'paseo') { st.r = recorrido(c, e0).filter(p => comp[partir(p.ref || '')[0]]); if (!st.r.length) st.r = c.componentes.filter(k => k.id !== masa).map(k => ({ ref: refDe({ paso: k.nombre }), parte: 'Piezas del circuito', txt: '' })); st.i = 0; } pinta(); }
 
-  function tocar(id) { const x = c.conexiones.find(x => partir(x.desde)[0] === id || partir(x.hasta)[0] === id); mirar(x ? (partir(x.desde)[0] === id ? x.desde : x.hasta) : id + '.+'); }
+  function tocar(id) { const [m, g] = id.split('@'); if (g) { llevaMasa(g); return mirar(c.conexiones.find(x => x.tierra === g).hasta); } const x = c.conexiones.find(x => partir(x.desde)[0] === id || partir(x.hasta)[0] === id); mirar(x ? (partir(x.desde)[0] === id ? x.desde : x.hasta) : id + '.+'); }
   function mirar(r) { // una pieza tocada en el auto o en el diagrama: se mira sin perder la parada
     const [id] = partir(r), k = comp[id], x = c.conexiones.find(x => partir(x.desde)[0] === id || partir(x.hasta)[0] === id); if (!k) return; delete nom.dataset.no; ir(r, { tester: 'voltaje' });
-    const cs = c.conexiones.filter(x => x.color && [x.desde, x.hasta].some(z => partir(z)[0] === id)); hoja.innerHTML = `<p class="num">Pieza del circuito</p><h2 tabindex="-1">${esc(k.nombre)}</h2>${ficha(r)}${cs.length ? `<ul class="cables-f">${cs.slice(0, 8).map(x => `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${esc(nombrePunto(x.desde))} → ${esc(nombrePunto(x.hasta))}</span></li>`).join('')}</ul>` : ''}${botones(['vuelve', 'Volver al viaje', 'solo'])}`; enfoca();
+    const cs = c.conexiones.filter(x => x.color && [x.desde, x.hasta].some(z => partir(z)[0] === id) && (id !== masa || !x.tierra || x.tierra === enMasa())); hoja.innerHTML = `<p class="num">Pieza del circuito</p><h2 tabindex="-1">${esc(nomDe(k))}</h2>${ficha(r)}${cs.length ? `<ul class="cables-f">${cs.slice(0, 8).map(x => `<li>${muestra(x.color, x.franja)}<span><b>${esc(nombreColor(x.color, x.franja).replace(/^./, z => z.toUpperCase()))}</b>${esc(nombrePunto(x.desde))} → ${esc(x.tierra ? 'Masa ' + x.tierra : nombrePunto(x.hasta))}</span></li>`).join('')}</ul>` : ''}${botones(['vuelve', 'Volver al viaje', 'solo'])}`; enfoca();
   }
   function clic(ev) {
     const b = ev.target.closest('button'); if (!b || !cont.contains(b)) return; const a = b.dataset.acc, G = st.G;

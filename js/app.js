@@ -1271,7 +1271,7 @@ function vistaCircuito(id, q) {
     <h2>Paso a paso con el tester</h2>
     <div id="diag"></div>
     <div class="grandes">${accionImprimir}</div>
-    ${dondeEsta(arm ? arm.e.circuito : c)}
+    <div id="donde-c">${dondeEsta(arm ? arm.e.circuito : c)}</div>
     ${m ? enEsteAuto(c.real ? { ...c, id: c.base } : c, m) : ''}
     <details class="tarjeta"><summary>Cómo funciona y variantes</summary><p>${esc(c.desc)}</p>${(c.variantes || []).length ? `<ul class="limpia">${c.variantes.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}</details>
     <details class="tarjeta" id="cods-c"><summary>Códigos del escáner de este circuito</summary><div></div></details>
@@ -1287,9 +1287,10 @@ function vistaCircuito(id, q) {
     const l = c.real ? Object.keys(propio.codigos).filter(x => propio.codigos[x].circ === id) : codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
   visor = crearVivo(document.getElementById('vivo'), c.real ? conPuestos(propio, dib, conModulo(propio.slug)) : dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')), en3d: c.real && EN_3D.has(propio.slug) ? r => url3d(c, 'ver=' + encodeURIComponent(r)) : null });
+  if (c.real) MODELOS_3D[propio.slug]?.().then(x => { const d = document.getElementById('donde-c'); if (d && estadoCircuito.id === id) d.innerHTML = dondeEsta(c, x.default); }).catch(() => {});
   document.getElementById('imprimir-c').addEventListener('click', () => esperar(import('./imprimir.js').then(x => x.imprimirCircuito(c.real ? conPuestos(propio, c, conModulo(propio.slug)) : c, { arm, auto: m, version: c.real ? propio.nombre : arm ? versionTabla(arm.t) : '' })), 'Preparando la hoja'));
   app.querySelectorAll('.entre-anios [data-ir]').forEach(b => b.addEventListener('click', () => { document.getElementById('vivo').scrollIntoView({ block: 'start', behavior: 'smooth' }); visor.ir(b.dataset.ir); }));
-  app.querySelectorAll('[data-pieza], [data-pl]').forEach(b => b.addEventListener('click', () => visor.pieza(b.dataset.pieza || b.dataset.pl)));
+  document.getElementById('donde-c').addEventListener('click', e => { const b = e.target.closest('[data-pieza], [data-pl]'); if (b) visor.pieza(b.dataset.pieza || b.dataset.pl); });
   pintarDiagnostico(c);
 }
 

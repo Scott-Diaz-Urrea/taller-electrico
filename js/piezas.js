@@ -1,4 +1,5 @@
 // Cómo se ve cada pieza del circuito y dónde suele estar en el auto.
+import { lugarMasa } from '../conocimiento/autos/grand-i10-masas.js';
 // Dibujos propios y generales: el conector y la forma cambian en cada modelo. No llevan colores de cable,
 // ni números de pin que no sean de norma (bornes 30, 50, 85, 86, 87 y los pines del conector OBD2).
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
@@ -132,7 +133,21 @@ const EN = {
   radio: { rad: 'consola', amp: 'asiento', masa: 'tablero' }, limpialuneta: { int: 'volante', agua: 'volante', mot: 'luneta', bom: 'frente', masa: 'maletero' }, espejos_calefaccionados: { int: 'consola', izq: 'pta_ci', der: 'pta_ad', masa: 'tablero' }, techo_corredizo: { int: 'techo', mod: 'techo', mot: 'techo', masa: 'tablero' }, bomba_agua: { ecu: 'ecu', bom: 'motor', masa: 'motor' }, luces_diurnas: { mod: 'tablero', izq: 'di', der: 'dd', masa: 'frente' }, freno_mano_electrico: { int: 'consola', mod: 'consola', mi: 'rueda_ti', md: 'rueda_td', masa: 'maletero' },
   sonda_oxigeno: { sonda: 'escape', ecu: 'ecu', masa: 'motor' }, sensor_5v: { ecu: 'ecu', sen: 'motor', masa: 'motor' }, sensor_temperatura: { ecu: 'ecu', ntc: 'motor', masa: 'motor' }, red_can: { ecu: 'ecu', r1: 'ecu', obd: 'obd', mod: 'tablero', r2: 'tablero' }, abs: { abs: 'abs', rue: 'ruedas', tes: 'tablero', masa: 'frente' }, airbag: { llave: 'volante', mod: 'consola', tes: 'tablero', masa: 'consola' },
 };
-export function dondeEsta(c) {
+// Con el auto en 3D, cada pieza va en su posición y cada masa por separado. sitioDe: el de conocimiento/molde-3d.js; medidas: largo y vuelo del auto.
+const CAJAS = { cajam: 'Caja del motor, junto a la batería', cajap: 'Caja del panel, bajo el tablero, lado del conductor' };
+const PROPIO = { E146: 'Vano motor, bajo el parabrisas, lado del acompañante', E145: 'Vano motor, bajo el parabrisas, lado del conductor', E100: 'Vano motor, detrás de la batería', M13: 'Piso, delante de la consola central', F34: 'Piso, delante del asiento trasero', R01: 'Portón, en la chapa', R08: 'Portón, sobre la patente', R04: 'Portón, sobre la patente', R15: 'Parachoques trasero', 'R11-L': 'Parachoques trasero', 'R11-CL': 'Parachoques trasero', 'R11-CR': 'Parachoques trasero', 'R11-R': 'Parachoques trasero', M23: 'Tablero, a la izquierda del volante', M11: 'Tablero, a la derecha del volante' };
+function lugaresReales(c, { sitioDe, medidas }) {
+  const zs = new Map(), punta = medidas.ejes / 2 + medidas.volDel, svg = p => [30 + (punta - p[0]) * 368 / medidas.largo, 84 - p[2] * 124 / medidas.ancho];
+  const suma = (t, p, k, nombre) => { if (!zs.has(t)) zs.set(t, { t, en: [], ks: [] }); const q = zs.get(t), [x, y] = svg(p); if (!q.en.some(e => Math.hypot(e[0] - x, e[1] - y) < 24)) q.en.push([x, y]); if (!q.ks.some(j => j.id === k.id && j.nombre === nombre)) q.ks.push({ id: k.id, nombre }); };
+  for (const k of c.componentes) {
+    if (k.tipo === 'masa') { for (const g of k.nombre.match(/G[EFMR]\d+/g) || []) suma(lugarMasa(g).replace(/^./, x => x.toUpperCase()), sitioDe(c, k, g).p, { id: `${k.id}@${g}` }, 'Masa ' + g); continue; }
+    const s = sitioDe(c, k), z = c.donde?.[k.id];
+    const lado = `${s.p[0] > 0 ? 'delanter' : 'traser'}`, izq = s.p[2] < 0 ? 'izquierd' : 'derech';
+    suma(s.zona === 'rueda' ? s.p[1] < .5 ? `Rueda ${lado}a ${izq}a` : `Tapabarro ${lado}o ${izq}o` : k.tipo === 'bateria' ? ZONA.bateria[0] : CAJAS[s.cod] || (k.tipo === 'rele' ? 'Detrás del tablero, lado del conductor' : k.tipo === 'computador' || s.cod === 'E101' && /^Computador/.test(k.nombre) ? 'Vano motor, detrás de la batería' : PROPIO[s.cod] || (s.zona === 'acompanante' || s.zona === 'conductor' && z === 'tablero' && !/tablero|testigo/i.test(k.nombre)) && !/guantera|bolsa|ventilador|resistencia/i.test(k.nombre) ? PROPIO[s.cod] || `Detrás del tablero, lado del ${s.p[2] > .1 ? 'acompañante' : 'conductor'}` : /^testigo/i.test(k.nombre) ? ZONA.tablero[0] : /^luz . del neblinero/i.test(k.nombre) ? 'Parachoques trasero' : ZONA[z]?.[0] || 'Detrás del tablero'), s.p, k, k.nombre);
+  }
+  return [...zs.values()].sort((a, b) => a.en[0][0] - b.en[0][0]);
+}
+export function dondeEsta(c, modelo) {
   const zs = new Map();
   for (const k of c.componentes) {
     const real = k.tipo === 'fusible' && k.ubicacion && !/no lo identifica/.test(k.ubicacion);
@@ -141,10 +156,10 @@ export function dondeEsta(c) {
     if (!z || !ZONA[z]) continue;
     const cl = z + (t || ''); if (!zs.has(cl)) zs.set(cl, { z, t: t || ZONA[z][0], real: !!t, ks: [] }); zs.get(cl).ks.push(k);
   }
-  const l = [...zs.values()].sort((a, b) => ZONA[a.z][1][0][0] - ZONA[b.z][1][0][0]);
+  const l = modelo ? lugaresReales(c, modelo) : [...zs.values()].sort((a, b) => ZONA[a.z][1][0][0] - ZONA[b.z][1][0][0]);
   const pos = [], libre = ([x, y]) => { let a = 0; while (pos.some(p => Math.hypot(p[0] - x, p[1] - y) < 21) && a < 40) { const g = a * 2.4, r = 6 + a * 1.6; x = x + Math.cos(g) * r * .6; y = Math.max(14, Math.min(154, y + Math.sin(g) * r * .6)); a++; } pos.push([x, y]); return [x, y]; };
-  const marcas = l.map((q, i) => ZONA[q.z][1].map(libre).map(([x, y]) => `<g class="pl-m" data-pl="${esc(q.ks[0].id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10.500"/><text y="4.500">${i + 1}</text></g>`).join('')).join('');
+  const marcas = l.map((q, i) => (q.en || ZONA[q.z][1]).map(libre).map(([x, y]) => `<g class="pl-m" data-pl="${esc(q.ks[0].id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10.500"/><text y="4.500">${i + 1}</text></g>`).join('')).join('');
   const auto = `<path class="pl-c" d="M30,40 Q24,84 30,128 Q36,144 62,146 L372,146 Q392,144 398,126 Q404,84 398,42 Q392,24 372,22 L62,22 Q36,24 30,40 Z"/><path class="pl-v" d="M152,36 Q138,84 152,132 L184,122 Q176,84 184,46 Z M330,44 Q338,84 330,124 L354,132 Q364,84 354,36 Z M190,42 H250 V30 L166,30 Z M258,42 H324 L346,30 H258 Z M190,126 H250 V138 H166 Z M258,126 H324 L346,138 H258 Z"/><path class="pl-l" d="M46,50 Q100,42 140,44 M46,118 Q100,126 140,124 M364,40 V128"/><path class="pl-f" d="M32,36 q8,-10 24,-12 l-4,14 z M32,132 q8,10 24,12 l-4,-14 z"/><path class="pl-r" d="M396,38 q-6,-12 -18,-14 v16 z M396,130 q-6,12 -18,14 v-16 z"/><circle class="pl-l" cx="200" cy="112" r="10"/><path class="pl-g" d="M62,16 h40 v6 h-40 z M62,146 h40 v6 h-40 z M304,16 h40 v6 h-40 z M304,146 h40 v6 h-40 z"/>`;
   return `<h2>Dónde está cada pieza</h2><section class="plano"><svg viewBox="14 6 402 156" role="img" aria-label="Auto visto desde arriba, con el frente a la izquierda">${auto}${marcas}</svg><div class="pl-l">${l.map((q, i) => `<div class="pl-f"><b>${i + 1}</b><div><strong>${esc(q.t)}</strong>${q.ks.map(k => `<button type="button" class="enlace" data-pieza="${esc(k.id)}">${esc(k.nombre)}</button>`).join('')}</div></div>`).join('')}</div>
-    <p class="fuente">Ubicación habitual en un auto con volante a la izquierda. Puede cambiar en cada modelo${l.some(q => q.real) ? '; la de los fusibles es la de la tabla de esta versión' : ''}.</p></section>`;
+    <p class="fuente">${modelo ? 'Posiciones aproximadas de este auto: dicen dónde mirar.' : `Ubicación habitual en un auto con volante a la izquierda. Puede cambiar en cada modelo${l.some(q => q.real) ? '; la de los fusibles es la de la tabla de esta versión' : ''}.`}</p></section>`;
 }

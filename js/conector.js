@@ -69,7 +69,7 @@ export function tablaPines(c, k, pin) {
   // módulo con pines numerados: la letra es el enchufe (C17 = M04-C, pin 17)
   for (const [p, n] of num ? num.map(p => [p, p.replace(/^([A-C])/, `${k.conector}-$1 · `)]) : Object.entries(k.pin)) {
     const x = c.conexiones.filter(w => w.desde === k.id + '.' + p || w.hasta === k.id + '.' + p)[0]; if (!x) continue;
-    const otro = x.desde === k.id + '.' + p ? x.hasta : x.desde, i = otro.indexOf('.'), o = nom(otro.slice(0, i)), op = o.tipo === 'computador' ? `${o.nombre}, pin ${otro.slice(i + 1)}` : o.nombre;
+    const otro = x.desde === k.id + '.' + p ? x.hasta : x.desde, i = otro.indexOf('.'), o = nom(otro.slice(0, i)), op = o.tipo === 'computador' ? `${o.nombre}, pin ${otro.slice(i + 1)}` : x.tierra ? `Masa ${x.tierra}` : o.nombre;
     filas.push([n, `<tr class="${p === pin ? 'si' : ''}"><td><b>${esc(n)}</b></td>${auto?.sinColor ? '' : `<td>${muestra(x.color, x.franja)}${esc(nombreColor(x.color, x.franja))}</td>`}<td>${esc(op)}</td></tr>`]);
   }
   return `${caraPieza(c, k, pin)}<table class="tabla cn-t"><caption>${k.conector ? 'Conector ' + esc(k.conector) : esc(k.nombre)}</caption><tr><th>Pin</th>${auto?.sinColor ? '' : '<th>Cable</th>'}<th>Va a</th></tr>${filas.sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true })).map(f => f[1]).join('')}</table>`;

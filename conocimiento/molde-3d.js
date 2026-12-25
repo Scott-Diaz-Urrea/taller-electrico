@@ -32,7 +32,7 @@ export function modelo3d({ sitios, sin = [], zonas = {}, medidas = BASE, enMolde
     let cod, exacto = true;
     if (k.tipo === 'bateria') cod = 'bat';
     else if (k.tipo === 'fusible') cod = /panel/i.test(k.ubicacion || '') ? 'cajap' : 'cajam';
-    else if (k.tipo === 'masa') { const de = t => (t.match(/G[EFMR]\d\d/g) || []).map(busca).find(Boolean); cod = de(texto) || de(k.nombre) || busca(zonas[c.donde?.masa] || 'GE102'); }
+    else if (k.tipo === 'masa') { const de = t => (t.match(/G[EFMR]\d+/g) || []).map(busca).find(Boolean); cod = de(texto) || de(k.nombre) || busca(zonas[c.donde?.masa] || 'GE102'); }
     else if (k.conector) cod = (k.conector.match(/[A-Z]\d{2,3}[A-Z]?(-[A-Z0-9]+)?/g) || []).map(busca).find(Boolean);
     cod ||= sin.find(([r]) => r.test(k.nombre))?.[1]; if (!cod) { exacto = false; cod = busca(zonas[c.donde?.[k.id]] || 'M01'); }
     return { ...SITIO.get(cod), cod, exacto };

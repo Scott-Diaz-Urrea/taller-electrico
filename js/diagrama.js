@@ -94,7 +94,7 @@ export function armar(circuitos, pinesDe, op = {}) {
         return;
       }
       const datos = ['color', 'franja', 'seccion', 'pinDesde', 'pinHasta', 'nota'].some(k => x[k]) ? { color: x.color, franja: x.franja, seccion: x.seccion, pinDesde: x.pinDesde, pinHasta: x.pinHasta, nota: x.nota, cod: x.cod, resp: x.resp } : null;
-      cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos, tierraEn: x.tierra });
+      cables.push({ n: cables.length, a: ga, pa, b: gb, pb, rol: x.rol, refs: [{ ci, k }], datos, tierraEn: x.tierra || x.cuerpo });
     });
   });
 

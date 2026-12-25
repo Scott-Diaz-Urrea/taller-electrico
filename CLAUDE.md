@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Cada masa en su punto (te-v99)
+- El viaje 3D crea una pieza por punto (`masa@GE104`) y cada cable con `tierra` llega al suyo. `lugarMasa()` (`grand-i10-masas.js`) dice dónde está en palabras.
+- `cuerpo` en una conexión: la pieza hace masa por su apoyo (motor, compresor o carrocería), sin cable. Sale del nombre de la masa del circuito; en el dibujo se rotula y en el 3D no se dibuja cable.
+- «Dónde está cada pieza» usa `sitioDe` del auto (`dondeEsta(c, modelo)`); los textos que no calzan con la zona genérica están en `PROPIO` (`js/piezas.js`).
+
 ### Cámara por tamaño de pieza y lugar de los relés (te-v98)
 - `irA()` acerca la cámara según `radio` (lo que mide la pieza): chica = cerca, con tope para no perder la referencia. Lo del motor bajo 0,5 m (compresor, partida, cigüeñal) se mira de frente y transparente: desde arriba lo tapa el parachoques.
 - Los relés llevan `k.sitio` (`conPuestos`): «Caja del motor», «bajo la placa», «por detrás». En el panel sin módulo se dice solo la caja, porque no hay fuente del lado.

@@ -7,6 +7,7 @@ import { armar } from './diagrama.js';
 import { COMPONENTES } from '../conocimiento/componentes.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
 import { dibujoPieza } from './piezas.js';
+import { lugarMasa } from '../conocimiento/autos/grand-i10-masas.js';
 import { tablaPines, nombreColor, muestra, HEX } from './conector.js';
 import { cfgDe, baseDe, estadoInicial, resolver, fallasDe, sospechosas, siguientePunto, nivel, escala, cortosDe, recorrido, mismoTramo, continuidad, lampara, sinLampara, noMedir } from '../conocimiento/simular.js';
 
@@ -212,7 +213,7 @@ export function crearVivo(cont, c, op = {}) {
   MED = angosto ? JUNTO : AMPLIO;
   const cfg = cfgDe(c), base = baseDe(c), conColor = c.conexiones.some(x => x.cod), culpa = op.culpa, bat = c.componentes.find(k => k.tipo === 'bateria').id, idMasa = c.componentes.find(k => k.tipo === 'masa').id;
   const parte = culpa && caminoFalla(c, culpa), solo = !op.completo && op.modo !== 'guia' && parte; // al abrir un código se dibuja solo su camino
-  const conTierra = c.conexiones.some(x => x.tierra), pieMasa = conTierra ? 14 : 0;
+  const conTierra = c.conexiones.some(x => x.tierra || x.cuerpo), pieMasa = conTierra ? 14 : 0;
   const mod = acomodar(solo ? { ...c, componentes: c.componentes.filter(k => solo.ks.has(k.id)), conexiones: solo.xs.map(i => c.conexiones[i]) } : c, { vivo: true, medidas: MED, aire: conColor ? 24 : 0, pieMasa, ...(angosto ? { inicio: 58, ancho: k => rotulo(k, true).ancho } : { holgura: k => k.tipo === 'fusible' ? rotulo(k, false).ancho : 0 }) }, angosto, (op.cabe || cont.clientWidth || 900) / .74 - 6), { comps, cables, xBat, yBat, yBus } = mod;
   if (solo) for (const w of cables) for (const r of w.refs) r.k = solo.xs[r.k];
   const refDe = (gid, p) => (gid === 'BAT' ? bat : gid === 'MASA' ? idMasa : gid.slice(2)) + '.' + p;
@@ -415,9 +416,10 @@ export function crearVivo(cont, c, op = {}) {
   // el cable del punto elegido: su color y de qué pin a qué pin va
   const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (k.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
   function cableDe(r) {
+    const cu = c.conexiones.find(x => x.cuerpo && x.desde === r); if (cu) return `<div class="v-cable"><p><span><b>Sin cable de masa</b>Hace masa por su propio apoyo en ${{ motor: 'el motor', compresor: 'el compresor' }[cu.cuerpo] || 'la carrocería'}. Si falla, limpia y aprieta ese apoyo.</span></p></div>`;
     const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) return '';
     const cortado = st.falla?.tipo === 'abierta' && c.conexiones[st.falla.cable], otro = cortado && xs.includes(cortado) ? (cortado.desde === r ? cortado.hasta : cortado.desde) : null;
-    return `${otro && !lee ? `<p class="v-caida">Al otro lado del corte, en ${esc(punta1(otro))}, marca <b>${num(sol.V[otro])} V</b>.</p>` : ''}<div class="v-cable">${xs.map(x => `<p>${muestra(x.color, x.franja)}<span><b>Cable ${esc(nombreColor(x.color, x.franja))}</b>${esc(punta1(x.desde))} → ${esc(punta1(x.hasta))}${x.nota ? '. ' + esc(x.nota) : ''}${x.respTxt ? `<small class="v-resp${x.resp === 'no' ? ' no' : ''}">${esc(x.respTxt)}</small>` : ''}</span></p>`).join('')}</div>`;
+    return `${otro && !lee ? `<p class="v-caida">Al otro lado del corte, en ${esc(punta1(otro))}, marca <b>${num(sol.V[otro])} V</b>.</p>` : ''}<div class="v-cable">${xs.map(x => `<p>${muestra(x.color, x.franja)}<span><b>Cable ${esc(nombreColor(x.color, x.franja))}</b>${esc(punta1(x.desde))} → ${esc(x.tierra ? `Masa ${x.tierra}, ${lugarMasa(x.tierra)}` : punta1(x.hasta))}${x.nota ? '. ' + esc(x.nota) : ''}${x.respTxt ? `<small class="v-resp${x.resp === 'no' ? ' no' : ''}">${esc(x.respTxt)}</small>` : ''}</span></p>`).join('')}</div>`;
   }
   function panel() {
     if (st.modo === 'medir') {
@@ -536,7 +538,8 @@ export function crearVivo(cont, c, op = {}) {
     // lo usa el viaje en 3D: marca el mismo punto sin mover la página. lee: mostrar o no el voltaje
     sigue(ref, { falla = null, lee = true } = {}) { st.falla = falla && FALLAS.find(f => f.id === falla.id) || falla; st.modo = 'medir'; st.negra = null; st.punto = ref && puntos[ref] ? ref : null; resolverYPintar(); if (st.punto) { if (!lee) lectura(ref, null); centrar(ref); } }, soltar() { ro.disconnect(); },
     foco() { cont.querySelector('[data-solo]')?.focus({ preventScroll: true }); }, encuadrar,
-    pieza(id) { if (otro) return otro.pieza(id); if (solo && !solo.ks.has(id)) return redibujar(true).pieza(id); const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
+    // masa@GE104: el pin de donde sale el cable a esa masa
+    pieza(id) { if (otro) return otro.pieza(id); if (id.includes('@')) { const x = c.conexiones.find(x => x.tierra === id.split('@')[1]) || c.conexiones.find(x => x.hasta.startsWith(id.split('@')[0] + '.')); if (!x) return; if (solo && !solo.ks.has(x.desde.split('.')[0])) return redibujar(true).pieza(id); if (puntos[x.desde]) { poner(x.desde, 'medir'); centrar(x.desde); hoja(); } return; } if (solo && !solo.ks.has(id)) return redibujar(true).pieza(id); const r = Object.keys(puntos).find(r => r.startsWith(id + '.')); if (r) { poner(r, 'medir'); centrar(r); hoja(); return; }
       const k = c.componentes.find(k => k.id === id); if (!k) return; // la masa no es un punto del dibujo: cada pieza lleva la suya
       st.punto = null; st.modo = 'medir'; resolverYPintar(); cuerpo.innerHTML = `<h3>${esc(k.nombre)}</h3>${dibujoPieza(base, k, '')}`; cont.querySelector('.v-panel').scrollIntoView({ block: 'center', behavior: 'smooth' }); },
     ir(ref) { if (otro) return otro.ir(ref); if (solo && !puntos[ref]) return redibujar(true).ir(ref); if (!puntos[ref]) return; poner(ref, 'medir'); centrar(ref); hoja(); },

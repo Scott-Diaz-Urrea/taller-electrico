@@ -76,6 +76,7 @@ const nucleo = (pines = {}, orden = {}) => ({ mod: { ecu: { alim: ['18'], masa: 
 const D30 = { 30: ['masa', 'pin:18'] };
 
 export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, diag, notas = [] }) {
+  const cuerpo = /motor|compresor|carrocería/i.exec(comps.find(k => k.tipo === 'masa')?.nombre || '')?.[0].toLowerCase(); // masa por el apoyo de la pieza, sin cable
   vivo = { contacto: ['f26'], ...vivo }; comps = comps.map(k => k.tipo === 'rele' && !k.placa && releDe(k.nombre) ? { ...k, placa: true } : k); // relés soldados a la placa de su caja: no se cambian por otro
   const sinLlave = vivo.controles?.some(k => k.id === 'contacto') || !comps.some(k => vivo.contacto.includes(k.id)); // ya la trae, o no depende de ella
   const pinDe = Object.fromEntries(comps.map(k => [k.id, k.pin])), punto = r => { const i = r.indexOf('.'), k = r.slice(0, i), p = r.slice(i + 1); return vivo.mod?.[k] ? p : pinDe[k]?.[p]; };
@@ -84,7 +85,7 @@ export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, 
   if (cx.some(x => x[1] === 'ecu.30')) cx = [...cx].sort((a, b) => lugar(a) - lugar(b));
   return {
     id, base, nombre, desc, componentes: comps, real: true, variantes: notas, donde: { ecu: 'ecu', masa: 'motor', ...donde },
-    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)); return { desde, hasta, rol, ...(tierra ? { tierra } : {}), ...(cod ? { cod, color, franja } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
+    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)); return { desde, hasta, rol, ...(tierra ? { tierra } : hasta === 'masa.masa' && cuerpo && !cod && !desde.startsWith('bat.') ? { cuerpo } : {}), ...(cod ? { cod, color, franja } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
     vivo: { ...vivo, controles: [...(sinLlave ? [] : [llave]), ...(vivo.controles || [])] },
     diagnostico: diag.map(([paso, prueba, punto2, condicion, esperado, siNo, ver]) => ({ paso, medir: { prueba, punto: punto2, condicion }, esperado, siNo, ver })),
   };

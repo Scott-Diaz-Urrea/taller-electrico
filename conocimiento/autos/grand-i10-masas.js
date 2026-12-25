@@ -2,7 +2,7 @@
 // Clave: conector, "conector:pin" del dibujo o "circuito/conector". Solo se escribe si ese punto figura entre las masas del circuito;
 // lo que no se sabe queda sin rótulo y la leyenda muestra la lista completa.
 const lista = t => Object.fromEntries(t.split(' ').map(x => x.split('=')));
-const DE = lista('E100-K:3=GE102 E100-K:77=GE102 F09=GF06 E136=GE104 E141=GE103 M07=GM02 E109=GE104 F14=GF01 F15=GF02 F16=GF02 F11=GF02 R05=GR01 R03=GR01 R01=GR01 E107=GE103 E158=GE105 M01:A1=GM02 M01:A36=GM03 D03L=GF03 D07=GF03 D17=GF04 E142=GE104 E143=GE105 E152=GE103 E153=GE105 M04:B20=GM02 M04:A20=GM02 M04:A24=GM03 M02-L=GM04 M22=GM04 M21=GM04 M19=GM04 E149=GE107 E117=GE106 E146=GE105 E151=GE104 M09:A3=GM02 M11=GM03 E161=GE104 M42=GM05 R11-L=GF02 R11-CL=GF02 R11-CR=GF02 R11-R=GF02 F19=GF03 F38=GF04 F37=GF04 E132=GE103 E133=GE105 M23=GM04 M27=GM02 E145=GE104 M15=GM04 M18=GE101 M16=GM02 F35=GF04');
+const DE = lista('E100-K:3=GE102 E100-K:77=GE102 E100-K:4=GE101 F09=GF06 E136=GE104 E141=GE103 M07=GM02 E109=GE104 F14=GF01 F15=GF02 F16=GF02 F11=GF02 R05=GR01 R03=GR01 R01=GR01 E107=GE103 E158=GE105 M01:A1=GM02 M01:A36=GM03 D03L=GF03 D07=GF03 D17=GF04 E142=GE104 E143=GE105 E152=GE103 E153=GE105 M04:B20=GM02 M04:A20=GM02 M04:A24=GM03 M02-L=GM04 M22=GM04 M21=GM04 M19=GM04 E149=GE107 E117=GE106 E146=GE105 E151=GE104 M09:A3=GM02 M11=GM03 E161=GE104 M42=GM05 R11-L=GF02 R11-CL=GF02 R11-CR=GF02 R11-R=GF02 F19=GF03 F38=GF04 F37=GF04 E132=GE103 E133=GE105 M23=GM04 M27=GM02 E145=GE104 M15=GM04 M18=GE101 M16=GM02 F35=GF04');
 // el mismo foco usa dos masas: una para la baja y la alta, otra para posición y viraje
 const EN = lista('faros/E126=GE104 faros/E127=GE105 posicion/E126=GE103 posicion/E127=GE105 viraje/E126=GE103 viraje/E127=GE105 calefaccion/relv=GE104 toma/relt=GM04 viraje/des=GM04 contacto_boton/rac=GM03 contacto_boton/ri1=GM03 contacto_boton/ri2=GM03 desempanador/lun=GF01');
 export function masaDe(id, comps, k, pin) {
@@ -12,3 +12,8 @@ export function masaDe(id, comps, k, pin) {
   const g = EN[`${cir}/${cod}`] || EN[`${cir}/${k.id}`] || DE[`${cod}:${pin}`] || DE[cod];
   return puntos.includes(g) ? g : undefined;
 }
+// Dónde está cada punto de masa, en palabras. Son las mismas posiciones del auto en 3D (vistas de arnés): dicen dónde mirar.
+const DONDE = { GE101: 'vano motor, detrás de la batería', GE102: 'vano motor, detrás de la batería', GE103: 'frente, junto al foco izquierdo', GE104: 'frente, junto al foco izquierdo', GE105: 'frente, junto al foco derecho', GE106: 'vano motor, bajo el parabrisas, lado del acompañante', GE107: 'bajo el tablero, costado del conductor',
+  GM01: 'detrás de la consola central', GM02: 'detrás de la consola central', GM03: 'detrás del tablero, lado del conductor', GM04: 'detrás del tablero, lado del conductor', GM05: 'detrás del tablero, lado del acompañante',
+  GF01: 'maletero, costado izquierdo', GF02: 'maletero, costado derecho', GF03: 'piso, junto a la puerta del conductor', GF04: 'piso, junto a la puerta del acompañante', GF05: 'piso, bajo la consola central', GF06: 'bajo el asiento trasero, costado izquierdo', GR01: 'dentro del portón' };
+export const lugarMasa = g => DONDE[g] || '';

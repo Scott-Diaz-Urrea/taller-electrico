@@ -261,3 +261,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - `acomodar()` (js/vivo.js) baja piezas de fila (`op.baja` en `armar`) hasta que el dibujo quepa en `op.cabe`; prueba una pieza o parte de una fila a la vez, con tope de 500 ms, y recuerda el resultado por circuito y ancho. A 390 px (motor 1.2, 2013-2017) no caben 9 de 78 circuitos (antes 39). `armar` corre filas a la izquierda, da lugar a los cables que entran por el costado (`op.llega`) y no pasa cables sobre la batería.
 - `conocimiento/autos/grand-i10-masas.js`: `masaDe` rotula cada símbolo de masa (`conexion.tierra`). Solo escribe un punto que figure entre las masas de ese circuito; lo no sabido queda sin rótulo.
 - `fus` con nombre confuso (`CONFUSO`) muestra LUZ ALTA o LUZ BAJA y debajo `tapa`, lo que dice la caja. «Color real» se recuerda en `taller_dibujo_color`. Una salida de módulo apagada va en gris, no en negro.
+
+## Piezas reconocibles en el auto 3D (2026-12-25, te-v94)
+
+- `js/auto3d-piezas.js`: `formaDe(k)` elige la forma por tipo, nombre o conector y `pieza3d(k)` la dibuja mirando hacia +x. Un tipo nuevo de pieza se agrega ahí; lo que no calza sale como enchufe corriente.
+- Las funciones que comparten conector son una sola pieza; al volver a tocarla se pasa a la función siguiente.
+- Fusibles y relés van sentados en la cara de su caja, en filas de 4: **no es su puesto real**. El viaje manda a mirar la tapa. Cuando se tenga el plano de la tapa, cambiar `poner()` en `js/auto3d.js` y ese texto en `js/viaje.js`.
+- Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
+- La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.

@@ -270,6 +270,10 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### De dónde le llega la corriente a cada fusible (te-v103)
+- `vieneDe(p, v)` y `cuelganDe(p, v)` (`grand-i10-cajas.js`, tabla `CUELGA`): fusible principal, relé o chapa por donde pasa, color del cable y fusibles hermanos, según las hojas SD110 del esquema de Hyundai 2019. Solo versión `n` (2018 a 2019); para 2013 a 2017 no hay hoja y no se dice nada.
+- El texto lo arma `textoViene` (`js/caja.js`) y sale en el explorador de cajas, el tester (`k.puesto.viene`) y el viaje 3D (`fp.viene`). No se nombra lo que no se leyó: F33 BLOWER del panel y F13 WIPER del motor van sin dato.
+
 ### Fusibles contrastados y apertura del portón (te-v102)
 - Cada pin que alimenta un fusible del panel en 2018 a 2019 está contrastado (fusible, pin y color) con las 12 hojas de detalle de fusibles del esquema de Hyundai 2019. En 2013 a 2017 la caja lleva otra numeración: no se compara contra esas hojas.
 - `g4la_porton`: solo 2018 a 2019 (`FUERA` en `grand-i10-2013.js`). El otro pin de la manilla (R02) no sale en las hojas: va sin número.

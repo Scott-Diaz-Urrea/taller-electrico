@@ -1,5 +1,5 @@
 // El dibujo de una caja de fusibles, puesto por puesto como en la tapa. Los datos están en conocimiento/autos/grand-i10-cajas.js.
-import { PLANOS, VERSION, puestoDe, versionDe, alimenta } from '../conocimiento/autos/grand-i10-cajas.js';
+import { PLANOS, VERSION, puestoDe, versionDe, alimenta, vieneDe, cuelganDe } from '../conocimiento/autos/grand-i10-cajas.js';
 import { FUSIBLES_CUCHILLA } from '../conocimiento/normas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,15 +26,21 @@ const LADO = { panel: 'Visto de frente, como se ve sentado al volante.', motor: 
 export const textoPuesto = (p, v) => p.rele ? p.atras ? p.caja === 'panel' ? v === 's' ? 'La tapa no muestra este relé: no se saca por el frente' : 'Va soldado en la cara de atrás de la caja del panel: no se ve ni se saca por el frente' : 'Va fijo en la placa, debajo de la caja del motor: no se ve desde arriba' : 'Va fijo en la placa de la caja del motor, bajo la tapa: no se saca como un relé de enchufe' : `Puesto ${p.n}: ${p.donde}`;
 export function fichaPuesto(a, c, k, modulo, abierto) {
   const p = tieneCajas(a) && puestoDe(a, c, k, modulo); if (!p) return null; const v = versionDe(a, c, modulo);
-  return { p, v, txt: textoPuesto(p, v), tapa: p.tapa, html: p.atras ? '' : `<details class="vj-cara vj-caja" ${abierto ? 'open' : ''}><summary>Ver el puesto en la caja</summary>${dibujoCaja(v, p.caja, [p])}<p class="fuente">${LADO[p.caja]} ${esc(AVISO(v, p.caja))}</p></details>` };
+  return { p, v, txt: textoPuesto(p, v), tapa: p.tapa, viene: textoViene(p, v), html: p.atras ? '' : `<details class="vj-cara vj-caja" ${abierto ? 'open' : ''}><summary>Ver el puesto en la caja</summary>${dibujoCaja(v, p.caja, [p])}<p class="fuente">${LADO[p.caja]} ${esc(AVISO(v, p.caja))}</p></details>` };
 }
 const AVISO = (v, caja) => caja === 'panel' ? `Caja de ${VERSION[v]}. Si la tuya tiene otra cantidad de puestos, busca el nombre en la tapa.` : `Caja de ${VERSION[v]}.`;
 
 // El mismo circuito con el puesto de cada fusible, para que el diagrama lo muestre: k.puesto = { n, tapa, caja }.
 // Los relés llevan k.sitio: la caja en que van, en renglones. En el panel sin módulo no se sabe de qué lado están: se dice solo la caja.
+// De qué fusible cuelga este: se mira cuando no hay 12 V en ninguno de sus dos lados.
+const nomF = p => `${p.n} (${p.tapa}, ${coma(p.amp)} A)`;
+export function textoViene(p, v) {
+  const d = vieneDe(p, v); if (!d) return '';
+  return `Le llega desde el ${nomF(d.padre)} de la ${CAJA[d.padre.caja].toLowerCase()}${d.color ? `, por el cable ${d.color}` : ''}${d.por ? `${d.color ? ' y' : ', por'} ${d.por}` : ''}${/chapa/.test(d.por) ? ' (con botón de partida, sus relés)' : ''}. ${!d.por ? 'Sin' : /accesorios/.test(d.por) ? 'Con la chapa en accesorios, sin' : /partida/.test(d.por) ? 'Mientras das partida, sin' : /chapa|control del motor|alzavidrios|tomas/.test(d.por) ? 'Con el contacto puesto, sin' : 'Con ese circuito encendido, sin'} 12 V en ninguno de sus dos lados, revisa ${d.por ? `ese fusible y después ${d.por.replace(/ (en accesorios|al dar partida)$/, '')}` : 'ese primero'}.${d.juntos.length ? ` Por ahí se alimentan también: ${d.juntos.map(x => x.n + ' ' + x.tapa).join(', ')}.` : ''}`;
+}
 export function conPuestos(a, c, modulo) {
   if (!tieneCajas(a) || !c.real) return c; const v = versionDe(a, c, modulo);
-  return { ...c, componentes: c.componentes.map(k => { const p = /^(fusible|rele)$/.test(k.tipo) && puestoDe(a, c, k, modulo); return p?.rele ? { ...k, sitio: [CAJA[p.caja], ...(!p.atras || p.caja === 'panel' && v === 's' ? [] : [p.caja === 'panel' ? 'por detrás' : 'bajo la placa'])] } : p ? { ...k, puesto: { n: p.n, tapa: p.tapa, caja: p.caja === 'panel' ? 'Panel' : 'Motor' } } : k; }) };
+  return { ...c, componentes: c.componentes.map(k => { const p = /^(fusible|rele)$/.test(k.tipo) && puestoDe(a, c, k, modulo); return p?.rele ? { ...k, sitio: [CAJA[p.caja], ...(!p.atras || p.caja === 'panel' && v === 's' ? [] : [p.caja === 'panel' ? 'por detrás' : 'bajo la placa'])] } : p ? { ...k, puesto: { n: p.n, tapa: p.tapa, caja: p.caja === 'panel' ? 'Panel' : 'Motor', viene: textoViene(p, v) } } : k; }) };
 }
 
 // Los fusibles de un circuito, marcados en sus cajas.
@@ -52,7 +58,7 @@ export function montarCajas(el, a, modulo, { enlace }) {
     const P = PLANOS[v][st.caja], p = P.puestos.find(x => x.num === st.num && !x.vacio), l = p ? usan(p) : [], pdm = p?.nombre === 'PDM 2' ? ' El esquema dice 10 A y el manual del propietario, 7,5 A: respeta lo que dice la tapa.' : '';
     el.innerHTML = `<div class="segmentos" role="group" aria-label="Caja">${['panel', 'motor'].map(k => `<button type="button" data-caja="${k}" aria-pressed="${k === st.caja}" class="${k === st.caja ? 'si' : ''}">${CAJA[k]}</button>`).join('')}</div>
       <div class="cf-dos"><div><div class="cf-corre" tabindex="-1">${dibujoCaja(v, st.caja, p ? [p] : [], true)}</div><p class="fuente">${DONDE[st.caja]}. ${LADO[st.caja]} Cada puesto lleva su número y sus amperes.</p></div>
-      <div class="cf-dice" aria-live="polite">${p ? `<h3>${p.n} · ${esc(p.tapa)} · ${coma(p.amp)} A</h3><p>${esc(mayus(p.donde))}.</p><p><b>Alimenta:</b> ${esc(alimenta(p, v) || 'sin descripción en el manual')}.${pdm}</p>${l.length ? `<b>Circuitos con este fusible</b><ul>${l.map(c => `<li><a href="${esc(enlace(c))}">${esc(c.nombre)}</a></li>`).join('')}</ul>` : ''}` : `<h3>Toca un fusible</h3><p>Verás qué alimenta y en qué circuitos está. Caja de ${VERSION[v]}.</p>${st.caja === 'panel' ? '<p>Cuenta los puestos de tu caja: esta tiene 6 columnas y 9 filas. Existe otra de 7 columnas y 6 filas. Si es la tuya, busca el fusible por el nombre que dice la tapa.</p>' : ''}`}</div></div>`;
+      <div class="cf-dice" aria-live="polite">${p ? `<h3>${p.n} · ${esc(p.tapa)} · ${coma(p.amp)} A</h3><p>${esc(mayus(p.donde))}.</p><p><b>Alimenta:</b> ${esc(alimenta(p, v) || 'sin descripción en el manual')}.${pdm}</p>${textoViene(p, v) ? `<p>${esc(textoViene(p, v))}</p>` : ''}${cuelganDe(p, v).length ? `<p><b>De él cuelgan:</b> ${esc(cuelganDe(p, v).map(x => `${x.n} ${x.tapa}`).join(', '))}. Si se apagan varios de esos a la vez, parte por este.</p>` : ''}${l.length ? `<b>Circuitos con este fusible</b><ul>${l.map(c => `<li><a href="${esc(enlace(c))}">${esc(c.nombre)}</a></li>`).join('')}</ul>` : ''}` : `<h3>Toca un fusible</h3><p>Verás qué alimenta y en qué circuitos está. Caja de ${VERSION[v]}.</p>${st.caja === 'panel' ? '<p>Cuenta los puestos de tu caja: esta tiene 6 columnas y 9 filas. Existe otra de 7 columnas y 6 filas. Si es la tuya, busca el fusible por el nombre que dice la tapa.</p>' : ''}`}</div></div>`;
     if (foco) el.querySelector(foco)?.focus({ preventScroll: true });
   }
   const corre = () => el.querySelector('.cf-corre')?.scrollLeft || 0, elige = n => { const x = corre(); st.num = st.num === n ? 0 : n; pinta(`[data-puesto="${n}"]`); el.querySelector('.cf-corre').scrollLeft = x; };

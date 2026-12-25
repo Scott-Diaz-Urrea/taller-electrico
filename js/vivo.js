@@ -429,7 +429,7 @@ export function crearVivo(cont, c, op = {}) {
           ${lee ? `<p class="v-caida${lee.no ? ' alto' : ''}">${esc(lee.exp)}</p>` : st.negra ? `<p class="v-caida">${esc(caida(r))}</p>` : ''}
           ${apoyo()}
           ${k.ubicacion || k.amperes ? `<p class="v-real">${esc([k.codigo, k.amperes ? String(k.amperes).replace('.', ',') + ' A' : '', k.ubicacion].filter(Boolean).join(' · '))}</p>` : ''}
-          ${op.en3d ? `<p><a class="boton" href="${esc(op.en3d(r))}">Verlo en el auto en 3D</a></p>` : ''}${cableDe(r)}${tablaPines(c, k, r.slice(r.indexOf('.') + 1)) || dibujoPieza(base, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
+          ${op.en3d ? `<p><a class="boton" href="${esc(op.en3d(r))}">Verlo en el auto en 3D</a></p>` : ''}${cableDe(r)}${k.puesto?.viene ? `<div class="v-cable"><p><span><b>De dónde le llega</b>${esc(k.puesto.viene)}</span></p></div>` : ''}${tablaPines(c, k, r.slice(r.indexOf('.') + 1)) || dibujoPieza(base, k, r.slice(r.indexOf('.') + 1), Object.keys(nodos[k.id]?.k?.pines || {}))}
           ${t && !noMedir(c, r) ? `<details><summary>Cómo probar: ${esc(t.nombre.toLowerCase())}</summary><ul class="limpia">${t.comoProbar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : `${pantalla('--,-', 'Toca un cable o una pieza del dibujo')}<p class="v-donde">${PIDE[st.util]}</p>`);
     } else if (st.modo === 'ruta') {

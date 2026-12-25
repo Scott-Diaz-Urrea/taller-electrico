@@ -67,3 +67,17 @@ export function puestoDe(a, c, k, modulo) {
 const OTRO = { 'B+1': 'Caja del panel', 'B+2': 'Caja del panel', 'B+3': 'Caja del panel', 'B+4': 'Caja del panel: ahí está el fusible del desempañador', ACC: 'Radio y reloj, con la llave en accesorios', 'RR HTD': 'Relé del desempañador trasero', MEMORIA: 'Memoria del tablero, la radio y los módulos', 'LUZ INTERIOR': 'Luces interiores', 'ASIENTOS CALEFACCIONADOS': 'Asientos calefaccionados, si los trae', 'TECHO CORREDIZO': 'Techo corredizo, si lo trae', 'VOLANTE CALEFACCIONADO': 'Volante calefaccionado, si lo trae' };
 const LUZ_INTERIOR = 'Memoria del tablero, la radio y los módulos, y luces interiores', ALIAS = { 'FAROS DE LUCES DE CRUCE IZQ': 'Luz baja izquierda', 'FAROS DE LUCES DE CRUCE DCH': 'Luz baja derecha', 'VENTILADOR DEL RADIADOR': 'Relés del ventilador del radiador, velocidad baja y alta' };
 export const alimenta = (p, v) => ALIAS[p.nombre] || (v !== 'n' && !(v === 's' && p.nombre === 'LUZ INTERIOR') && OTRO[p.nombre]) || (p.nombre === 'LUZ INTERIOR' ? LUZ_INTERIOR : p.nombre === 'AUDIO' ? 'Radio' : FACIL.cajas[p.caja === 'panel' ? 0 : 1].find(([n]) => n === p.nombre)?.[1] || '');
+
+// De dónde le llega la corriente a cada fusible en 2018 a 2019: hojas de distribución de energía SD110-1 a 8 del esquema de Hyundai 2019.
+// padre=hijos|por dónde pasa|color del cable que llega a la caja del panel. Lo que no está aquí sale directo de la batería o no figura.
+const CUELGA = { n: `motor 9=panel 7 11 12 16||azul;motor 7=panel 6 9 10 13 28 45 46||amarillo;motor 8=panel 1||rojo;motor 8=panel 2 8|el relé de los alzavidrios|rojo;motor 8=panel 23 27|el relé de luces de posición|rojo;motor 3=panel 5|el relé del desempañador|blanco;motor 10=panel 17 18|el relé de las tomas|negro;
+motor 11=panel 14|la chapa de contacto en accesorios|;motor 11=panel 21 22 25 26 30 31 32 36 37 38 43 44|la chapa de contacto|;motor 24=panel 29 34 39 40 41|la chapa de contacto|;motor 24=panel 15|la chapa de contacto al dar partida|;motor 15=panel 19|el relé del ventilador de la calefacción|verde;
+motor 16=motor 25||;motor 16=motor 27 28 32 33|el relé de control del motor|;motor 22=motor 29 30|el relé de luz baja|;motor 21=motor 35|el relé de luz alta|;panel 26=motor 34||` };
+const RAMAS = Object.fromEntries(Object.entries(CUELGA).map(([v, t]) => [v, t.split(';').map(x => { const [a, por, color] = x.trim().split('|'), [de, hijos] = a.split('='), [caja, num] = de.split(' '), [cajaH, ...ns] = hijos.split(' '); return { caja, num: +num, por, color, cajaH, hijos: ns.map(Number) }; })]));
+const puestoN = (v, caja, num) => PLANOS[v][caja].puestos.find(p => p.num === num);
+// El fusible de más arriba, por dónde pasa y qué otros cuelgan de él. Con botón de partida, la chapa son los relés de la caja M10.
+export function vieneDe(p, v) {
+  const r = p && !p.rele && RAMAS[v]?.find(x => x.cajaH === p.caja && x.hijos.includes(p.num)); if (!r) return null;
+  return { padre: { ...puestoN(v, r.caja, r.num), caja: r.caja }, por: r.por, color: r.color, juntos: r.hijos.filter(n => n !== p.num).map(n => puestoN(v, r.cajaH, n)) };
+}
+export const cuelganDe = (p, v) => (p && RAMAS[v] || []).filter(x => x.caja === p.caja && x.num === p.num).flatMap(x => x.hijos.map(n => ({ ...puestoN(v, x.cajaH, n), caja: x.cajaH })));

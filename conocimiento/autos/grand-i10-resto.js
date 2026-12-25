@@ -32,7 +32,7 @@ export const RESTO = [
     comps: [BAT, MEM, ACC, { id: 'rel', tipo: 'modulo', nombre: 'Reloj', conector: 'M46' }, tierra('Masa GM04')],
     cx: [['bat.+', 'fme.entrada', 'potencia'], ['fme.salida', 'rel.5', 'potencia', 'O'], ['bat.+', 'f14a.entrada', 'mando'], ['f14a.salida', 'rel.7', 'mando', 'G'], ['rel.1', 'masa.masa', 'masa', 'B'], NEG],
     vivo: { mod: { rel: { alim: ['5', '7'], masa: '1', pines: {} } }, orden: {}, contacto: ['f14a'], controles: [llave('Contacto en accesorios')] }, donde: { rel: 'consola', masa: 'tablero' },
-    diag: [['Pierde la hora.', V, 'Pin 5 (naranjo) del M46', 'Llave afuera', '12 V', 'Sin 12 V: fusible LUZ INTERIOR de 10 A del conector de energía, o cable naranjo.', 'rel.5'],
+    diag: [['Pierde la hora.', V, 'Pin 5 (blanco) del M46', 'Llave afuera', '12 V', 'Sin 12 V: fusible LUZ INTERIOR de 10 A del conector de energía, o cable naranjo.', 'rel.5'],
       ['No se ve.', V, 'Pin 7 (verde) del M46', 'Llave en accesorios', '12 V', 'Sin 12 V: fusible ACC de 10 A. Con 12 V y masa buena: reloj.', 'rel.7'],
       ['Masa.', CD, 'Pin 1 (negro) del M46 a negativo de batería', 'Llave en accesorios', 'Menos de 0,1 V', 'Limpia y aprieta la masa GM04.', 'rel.1']],
     notas: ['Si el auto no trae este reloj, la hora la muestra la radio.', 'La luz de fondo usa el pin 4 (amarillo) y el pin 3 (negro).'],

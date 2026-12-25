@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Fusibles contrastados y apertura del portón (te-v102)
+- Cada pin que alimenta un fusible del panel en 2018 a 2019 está contrastado (fusible, pin y color) con las 12 hojas de detalle de fusibles del esquema de Hyundai 2019. En 2013 a 2017 la caja lleva otra numeración: no se compara contra esas hojas.
+- `g4la_porton`: solo 2018 a 2019 (`FUERA` en `grand-i10-2013.js`). El otro pin de la manilla (R02) no sale en las hojas: va sin número.
+- Reloj: blanco en el M46 en 2018 a 2019 y naranjo en 2013 a 2017 (`AJUSTES.reloj`).
+
 ### Todas las masas con su punto (te-v101)
 - `DE` y `EN` de `grand-i10-masas.js` están contrastados con las 12 hojas de distribución de masas del esquema de Hyundai 2019. Todo cable de masa con color tiene su punto.
 - `notaMasa(k)`: piezas con varios pines de masa donde la hoja no dice cuál es el de cada función (palanca de luces con módulo): se nombran todos.

@@ -50,7 +50,7 @@ export const VERSION = { s: '2013 a 2017, sin módulo de carrocería', c: '2013 
 
 // Relés. Los del motor son los de la placa SD100-5; los del panel van en su cara trasera. Todos son de placa (PCB): no se sacan como un relé de enchufe.
 const RELE_M = [[/ventilador$|ventilador de la calef/i, 1, 432, 236], [/control del motor/i, 2, 450, 64], [/bomba$|bomba de comb/i, 3, 500, 236], [/luz alta/i, 4, 867, 117], [/luz baja/i, 5, 959, 117], [/alarma/i, 7], [/compresor/i, 8], [/bocina/i, 9], [/relé de baja/i, 10], [/relé de alta/i, 11], [/partida/i, 12]];
-const RELE_P = /tomas|desempañador|neblinero|alzavidrios|posición|diurnas|abrir|cerrar/i;
+const RELE_P = /tomas|desempañador|neblinero|alzavidrios|posición|diurnas|abrir|cerrar|relé del portón/i;
 export const releDe = nombre => { if (RELE_P.test(nombre)) return { caja: 'panel', atras: true }; const r = RELE_M.find(([re]) => re.test(nombre)); return r ? { caja: 'motor', n: 'RLY' + r[1], num: r[1], ...(r[2] ? { x: r[2] - 32, y: r[3] - 40, w: 64, h: 80 } : { atras: true }) } : null; };
 
 // Qué versión de caja le toca a un circuito. El botón de partida solo sale en las láminas con módulo.

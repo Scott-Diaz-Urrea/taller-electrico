@@ -84,7 +84,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
       if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
       usados.add(cid);
       const pines = catalogo[comp.tipo]?.pines || [];
-      if (comp.corto && pin !== 'masa' ? !comp.corto[pin] : cir.vivo?.mod?.[cid] && !comp.corto ? !/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34P]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+      if (comp.corto && pin !== 'masa' ? !comp.corto[pin] : cir.vivo?.mod?.[cid] && !comp.corto ? !/^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) && ![...cir.vivo.mod[cid].alim, cir.vivo.mod[cid].masa].includes(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[34P]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
     }
     if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
   }
@@ -101,7 +101,7 @@ for (const a of AUTOS) {
   if (a.anio?.id === '2013' && a.circuitos.some(c => c.conexiones.some(x => x.cod && !x.resp))) err(`${a.slug} ${a.id}: un cable no dice con qué está respaldado`);
   if (a.anio && a.circuitos.some(c => !c.estado?.txt)) err(`${a.slug} ${a.id} ${a.anio.id}: un circuito no dice si está confirmado para esos años`);
   // cada fusible de un circuito tiene su puesto en la caja de su versión, con los mismos amperes
-  for (const mod of [false, true]) for (const c of a.circuitos) if (a.slug === 'hyundai-grand-i10') for (const k of c.componentes) if (k.tipo === 'fusible' || k.placa) { const p = puestoDe(a, c, k, mod); if (!p) err(`${c.id}: ${k.nombre} no tiene puesto en la caja`); else if (!p.rele && p.amp !== k.amperes && p.nombre !== 'PDM 2') err(`${c.id}: ${k.nombre} dice ${k.amperes} A y el puesto ${p.n} es de ${p.amp} A`); }
+  for (const mod of [false, true]) for (const c of a.circuitos) if (a.slug === 'hyundai-grand-i10') for (const k of c.componentes) if (k.tipo === 'fusible' && !/^Sobre la batería/.test(k.ubicacion) || k.placa) { const p = puestoDe(a, c, k, mod); if (!p) err(`${c.id}: ${k.nombre} no tiene puesto en la caja`); else if (!p.rele && p.amp !== k.amperes && p.nombre !== 'PDM 2') err(`${c.id}: ${k.nombre} dice ${k.amperes} A y el puesto ${p.n} es de ${p.amp} A`); }
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
       const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);

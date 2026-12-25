@@ -12,7 +12,7 @@ import { lugarMasa } from '../conocimiento/autos/grand-i10-masas.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('.', ',');
-const LUGAR = { cajam: 'Caja de fusibles del motor', cajap: 'Caja de fusibles bajo el tablero, lado del conductor', bat: 'Vano motor, junto a la caja de fusibles' };
+const LUGAR = { cajam: 'Caja de fusibles del motor', cajap: 'Caja de fusibles bajo el tablero, lado del conductor', bat: 'Vano motor, junto a la caja de fusibles', AMS: 'Sobre la batería, junto al borne positivo', E13: 'Apretado en el borne negativo de la batería', E03: 'Apretado en el borne negativo de la batería' };
 const ZONA = { motor: 'Bajo el capó', conductor: 'Tablero, lado del conductor y consola', acompanante: 'Tablero, lado del acompañante', techo: 'Techo', pilares: 'Pilar de la puerta', puertas: 'Dentro de la puerta', abajo: 'Bajo el auto', atras: 'Parte trasera', frente: 'Frente del auto', rueda: 'Junto a la rueda' };
 const partir = r => { const i = r.indexOf('.'); return [r.slice(0, i), r.slice(i + 1)]; };
 const lugarDe = s => LUGAR[s.cod] || lugarMasa(s.cod).replace(/^./, x => x.toUpperCase()) || ZONA[s.zona];

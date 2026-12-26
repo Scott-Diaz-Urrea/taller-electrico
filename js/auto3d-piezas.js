@@ -15,13 +15,13 @@ export function formaDe(k) {
   if (/^M02-[LW]/.test(c)) return 'palanca';
   if (/^M02-R/.test(c)) return 'botonvol';
   if (/^M1[45]/.test(c) || /chapa de contacto|chapa \(pos/i.test(n)) return 'chapa';
-  if (/^(M22|M21|M11|M23|M16)/.test(c)) return 'boton';
+  if (/^(M22|M21|M11|M23|M16|F33)/.test(c)) return 'boton';
   if (/^(D03L|D11|D31|D41|D06)/.test(c)) return 'botonera';
   if (/^F0[5-8]|^M27|^E151|^F12/.test(c)) return 'contacto';
   if (/^(F19|F38)/.test(c)) return 'hebilla';
   if (/^E13[69]/.test(c)) return 'interpedal';
   if (/motor del vidrio/i.test(n)) return 'motorvidrio';
-  if (/^(D08|D12|D18|D38|D48|R01)/.test(c)) return 'cerradura';
+  if (/^(D08|D12|D18|D38|D48|R01|F31)/.test(c)) return 'cerradura';
   if (/bomba de combustible|flotador/i.test(n)) return 'bomba';
   if (/bomba del lavador/i.test(n)) return 'lavador';
   if (/ventilador/i.test(n)) return 'ventilador';

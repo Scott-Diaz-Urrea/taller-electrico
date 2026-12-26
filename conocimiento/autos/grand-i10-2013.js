@@ -129,7 +129,7 @@ function conRespaldo(circuitos, tres) {
 // circuitos que no salen completos en el manual de 2013 a 2017: se mira cable por cable
 const SIN_LAMINA = new Set(['posicion_cm', 'cierre_cm', 'posicion_sb', 'iluminacion', 'aire', 'tablero', 'red_can', 'red_modulos', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon', 'bencina']);
 // dependen del módulo de carrocería de 2019, que en estos años tiene otros pines: van en grand-i10-2013-modulo.js, menos diurnas, sensores y portón, que no tienen lámina
-const FUERA = new Set(['posicion', 'posicion_sedan', 'posicion_sedan_sb', 'retroceso_sedan', 'cierre', 'diurnas', 'alarma', 'sensores', 'porton', 'regulacion', 'seguros', 'columna', 'red_carroceria']);
+const FUERA = new Set(['posicion', 'posicion_sedan', 'posicion_sedan_sb', 'retroceso_sedan', 'cierre', 'diurnas', 'alarma', 'sensores', 'porton', 'porton_sedan', 'regulacion', 'seguros', 'columna', 'red_carroceria']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
 // color por punto, en todos los circuitos
 const COLOR = { 'ecu.18': 'W', 'ecu.19': 'P', 'ecu.13': 'L', 'rad.11': 'G', 'rad.B11': 'G' };

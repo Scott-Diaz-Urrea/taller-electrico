@@ -61,7 +61,7 @@ const CODIGOS_10 = Object.fromEntries(Object.entries(BASE.codigos).filter(([, q]
 const pon = (cods, comp, ref, falla, txt) => cods.split(' ').forEach(c => { CODIGOS_10[c] = { circ: 'g3la_encendido', comp, ref: comp + '.' + ref, falla, txt }; });
 [['P0351 P2300 P2301', 1], ['P0352 P2303 P2304', 2], ['P0353 P2306 P2307', 3]].forEach(([c, n]) => pon(c, 'b' + n, '-', 'a', `Falla el mando de la bobina del cilindro ${n}. El cable está cortado, el conector suelto o la bobina abierta.`));
 [1, 2, 3].forEach(n => pon('P030' + n, 'b' + n, '-', '', `Falla el cilindro ${n}. Pasa su bobina a otro cilindro: si el código cambia de número, es la bobina. Si no, revisa la bujía, el inyector ${n} y la compresión.`));
-pon('P0350', 'b1', '+', 'a', 'Una bobina no recibe positivo o no responde. Mide primero el fusible, que es el mismo para las tres.'); pon('P0300', 'b1', '+', '', 'Fallan varios cilindros. Empieza por lo que comparten: positivo de las bobinas, bujías, presión de bencina y entradas de aire.');
+pon('P0350', 'b1', '+', 'a', 'Una bobina no recibe positivo o no responde. Mide primero el fusible, que es el mismo para las tres.'); pon('P0314 P0316', 'b1', '+', '', 'El motor falla y el código no dice el cilindro. Mira en el escáner qué cilindro cuenta fallas y revisa su bobina, su bujía y su inyector.'); pon('P0300', 'b1', '+', '', 'Fallan varios cilindros. Empieza por lo que comparten: positivo de las bobinas, bujías, presión de bencina y entradas de aire.');
 
 export default {
   ...BASE, id: '1.0', etiqueta: '1.0, tres cilindros', nombre: 'Grand i10 BA, motor 1.0 (G3LA)', motor: '1.0 (G3LA)',

@@ -19,6 +19,7 @@ const lugarDe = s => LUGAR[s.cod] || lugarMasa(s.cod).replace(/^./, x => x.toUpp
 
 // op.modelo: el auto en 3D (conocimiento/autos-3d.js). op.culpa: lo que acusa un código. op.ver: punto con que se parte.
 export async function crearViaje(cont, c, op = {}) {
+  op = { ...op, modelo: op.modelo.para?.(c) || op.modelo }; // el sedán lleva su propia carrocería
   const { sitioDe } = op.modelo, modulo = !!op.a && conModulo(op.a.slug), cajas = tieneCajas(op.a) ? PLANOS[versionDe(op.a, c, modulo)] : null;
   const comp = Object.fromEntries(c.componentes.map(k => [k.id, k])), masa = c.componentes.find(k => k.tipo === 'masa')?.id;
   cont.className = 'vj'; cont.innerHTML = `<div class="vj-escena"><div class="vj-3d"></div><div class="vj-nom" hidden></div><button type="button" class="vj-lupa" hidden aria-label="Agrandar el enchufe"><span></span></button>

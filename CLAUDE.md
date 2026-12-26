@@ -270,6 +270,12 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Sedán en 3D y códigos OBD2 (te-v108)
+- `modelo.para(circuito)` elige el cuerpo: los circuitos `*_sedan` y `*_sedan_sb` usan `cuerpo: 'sedan'` en `js/auto3d.js` (cola, tapa del maletero, faroles partidos). Largo 3,995 m de la ficha chilena; la forma se sacó mirando fotos, que no se publican.
+- `g4la_porton_sedan` (SD120-5, SD130-10, SD952-1), solo 2018 a 2019.
+- Códigos: la segunda tanda en `grand-i10.js` cubre los generales que este auto puede dar. Los propios (B1xxx del airbag, C1xxx del ABS, P169x del inmovilizador) salen de un listado general de Hyundai, no de un manual del i10: van con `titulo`. P1693, P1695 y P1696 quedaron fuera porque las fuentes no coinciden.
+- Un código del airbag nunca manda a medir una bolsa o un pretensor con tester.
+
 ### Luces traseras del sedán (te-v107)
 - `posicion_sedan` (con módulo, 2018-2019), `posicion_sedan_sb` y `retroceso_sedan` (solo 2018-2019: el sedán de 2013-2017 lleva un farol por lado, visto en fotos, y no hay lámina): SD928-1 y 4, SD120-11, SD110-3, SD130-9 y 10. Freno y viraje del sedán no tienen dibujo: ninguna lámina da sus pines en los F36. No inventarlos.
 

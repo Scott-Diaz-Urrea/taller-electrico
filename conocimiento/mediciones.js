@@ -3,6 +3,18 @@
 // valor específico para el modelo, ese manda.
 import { FUENTES } from './formato.js';
 
+// Hay pasos que no se miden con tester: se miran, se escuchan o se leen con el escáner. Se reconocen por cómo parte el texto.
+const OJO = /^(mira|escucha|aprieta|prueba|pon|pasa|cierra|pliega|mueve|siéntate|desenchufa|nivel|depósito|testigo|a la vista)(?![\p{L}])/iu, ESCANER = /^(escáner|activarla con el escáner|dato de)(?![\p{L}])/iu, AIRE = /manómetro/i;
+export const pruebaDe = p => {
+  if (!p?.medir) return null;
+  const { prueba, punto = '' } = p.medir;
+  if (prueba === 'voltaje' && !/voltaje|\d\s*V(?![\p{L}])/iu.test(p.esperado || '')) {
+    const nombre = ESCANER.test(punto) ? 'Con el escáner' : AIRE.test(punto) ? 'Con el manómetro' : OJO.test(punto) ? 'Sin tester' : '';
+    if (nombre) return { id: 'ojo', nombre, ojo: true };
+  }
+  return PRUEBAS.find(x => x.id === prueba) || { id: prueba, nombre: prueba };
+};
+
 export const PRUEBAS = [
   {
     id: 'voltaje',

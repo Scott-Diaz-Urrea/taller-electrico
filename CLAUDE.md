@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Seguros de las puertas y bloqueo de la dirección (te-v105)
+- `g4la_seguros` (SD813-2 y SD814-2) y `g4la_columna` (SD954-6 y SD954-7), solo 2018 a 2019. Las hojas de cierre, alarma y llave inteligente de 2019 quedaron contrastadas en pin y color.
+- Nivel de bencina: el cable del M01-A pin 14 es G/O en 2018-2019 (SD940-4) y G en 2013-2017 (`AJUSTES`).
+- `pruebaDe(paso)` (conocimiento/mediciones.js): los pasos que se miran, se escuchan o se leen con el escáner ya no dicen "Voltaje". Usarla siempre en vez de buscar en `PRUEBAS`.
+
 ### Control de carga y sensor de batería (te-v104)
 - `g4la_regulacion` (hoja SD373-1 de 2019, solo 2018 a 2019): naranjo y gris del alternador, sensor del borne negativo (E13; E03 en el 1.0) y fusible AMS de 10 A sobre la batería.
 - `vivo.datos`: puntos con señal cuyo valor no da el esquema. El tester dice "Señal" en vez de inventar un voltaje; en Continuidad sí se prueban.

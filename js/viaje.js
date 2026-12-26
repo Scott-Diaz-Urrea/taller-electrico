@@ -1,7 +1,7 @@
 // El viaje del mecánico por el Grand i10 en 3D: la cámara va pieza por pieza, dice qué medir y sigue según lo que se responda.
 // Tres formas: revisar el auto (las pruebas del circuito), practicar con una falla escondida y pasear por el circuito.
 import { estadoInicial, resolver, fallasDe, siguientePunto, sospechosas, nivel, cfgDe, baseDe, recorrido, noMedir } from '../conocimiento/simular.js';
-import { PRUEBAS } from '../conocimiento/mediciones.js';
+import { pruebaDe } from '../conocimiento/mediciones.js';
 import { muestra, nombreColor, colorEn, caraPieza, formaPieza } from './conector.js';
 import { enFoto, recorte, pinEnFoto } from './foto-lugar.js';
 import { pinturaDe } from './fotos-auto.js';
@@ -78,11 +78,11 @@ export async function crearViaje(cont, c, op = {}) {
     A.trabaja(st.fallo ? {} : SANO);
     if (!p) { lejos(); const rep = Object.values(st.res).includes('mal');
       hoja.innerHTML = `${barra(D.length + 1, D.length)}<h2 tabindex="-1">${rep ? 'Recorrido terminado, con reparaciones' : 'Todo medido y todo bien'}</h2><p>${rep ? 'Prueba el sistema completo antes de entregar el auto. Si dejó un código, bórralo y comprueba que no vuelva.' : 'Si la falla sigue, puede ser intermitente: mueve el arnés y los enchufes mientras mides, y repite con el motor caliente.'}</p>${botones(['reinicia', 'Repetir el viaje', 'solo'])}`; enfoca(); return; }
-    const ref = refDe(p), pr = PRUEBAS.find(x => x.id === p.medir?.prueba), ks = ref && comp[partir(ref)[0]];
-    if (!ref) { lejos(); } else { delete nom.dataset.no; if (ks.tipo === 'masa') llevaMasa(`${p.medir?.punto} ${p.siNo}`); ir(ref, { falla: st.fallo, corte: st.fallo, tester: !/esc[aá]ner|a la vista|sin tester/i.test(p.medir?.punto || '') && p.medir?.prueba }); }
+    const ref = refDe(p), pr = pruebaDe(p), ks = ref && comp[partir(ref)[0]];
+    if (!ref) { lejos(); } else { delete nom.dataset.no; if (ks.tipo === 'masa') llevaMasa(`${p.medir?.punto} ${p.siNo}`); ir(ref, { falla: st.fallo, corte: st.fallo, tester: !pr?.ojo && !/esc[aá]ner|a la vista|sin tester/i.test(p.medir?.punto || '') && p.medir?.prueba }); }
     hoja.innerHTML = `${barra(st.paso + 1, D.length)}<p class="num">Parada ${st.paso + 1} de ${D.length}</p><h2 tabindex="-1">${esc(p.paso)}</h2>${ref ? ficha(ref) : '<p class="vj-lugar">Se mira en el auto completo</p>'}
-      ${p.medir ? `<dl class="medir"><dt>Medir</dt><dd>${esc(pr?.nombre || p.medir.prueba)}</dd><dt>Dónde</dt><dd>${esc(p.medir.punto)}</dd>${p.medir.condicion && !/^cualquiera/i.test(p.medir.condicion) ? `<dt>Con</dt><dd>${esc(p.medir.condicion)}</dd>` : ''}</dl>` : ''}
-      <div class="esperado"><span>Valor esperado</span><b>${esc(p.esperado)}</b></div>
+      ${p.medir ? `<dl class="medir"><dt>${pr.ojo ? 'Cómo' : 'Medir'}</dt><dd>${esc(pr.nombre)}</dd><dt>${pr.ojo ? 'Revisa' : 'Dónde'}</dt><dd>${esc(p.medir.punto)}</dd>${p.medir.condicion && !/^cualquiera/i.test(p.medir.condicion) ? `<dt>Con</dt><dd>${esc(p.medir.condicion)}</dd>` : ''}</dl>` : ''}
+      <div class="esperado"><span>${pr?.ojo ? 'Qué debe pasar' : 'Valor esperado'}</span><b>${esc(p.esperado)}</b></div>
       ${st.fallo ? `<div class="causa"><b>La falla está por aquí</b>${esc(p.siNo || 'Corrige este punto antes de seguir.')}</div>${botones(['reparado', 'Reparado, seguir', 'solo'])}` : botones(['bien', 'Está bien', 'bien'], ['mal', 'Con falla', 'falla'])}
       <div class="diag-pie">${st.paso || st.fallo ? '<button type="button" class="enlace" data-acc="atras">Volver a la parada anterior</button>' : ''}<button type="button" class="enlace" data-acc="mira">Repetir el viaje hasta aquí</button></div>`; enfoca();
   }

@@ -50,7 +50,7 @@ import { vistaClientes, itemCliente, datosDeBusqueda, cambioNube } from './clien
 import { iniciarNube, conSesion } from './nube.js';
 import { VIN_MODELOS } from '../conocimiento/vin-modelos.js';
 import { COMPONENTES, CATEGORIAS } from '../conocimiento/componentes.js';
-import { PRUEBAS, CARGA_BATERIA, VALORES_REFERENCIA } from '../conocimiento/mediciones.js';
+import { PRUEBAS, pruebaDe, CARGA_BATERIA, VALORES_REFERENCIA } from '../conocimiento/mediciones.js';
 import { BORNES_DIN, COLORES_CABLE, COLORES_NOTA, FUSIBLES_CUCHILLA, TIPOS_FUSIBLE, CALIBRES_AWG, SECCIONES_METRICAS, OBD2_PINES, OBD2_NOTA } from '../conocimiento/normas.js';
 
 const app = document.getElementById('app');
@@ -1297,19 +1297,19 @@ function vistaCircuito(id, q) {
 function pintarDiagnostico(c) {
   const d = document.getElementById('diag'), E = estadoCircuito, { paso, fallo, res } = E;
   const total = c.diagnostico.length, p = c.diagnostico[paso];
-  const prueba = p?.medir ? PRUEBAS.find(x => x.id === p.medir.prueba) : null;
+  const prueba = pruebaDe(p);
   const notaValor = p?.valor ? VALORES_REFERENCIA.find(x => x.id === p.valor)?.nota : '';
   const reiniciar = '<button type="button" class="enlace" data-acc="reiniciar">Empezar de nuevo</button>';
   const cuerpo = !p ? `<p class="num">${total} pasos revisados</p><h3>${Object.values(res).includes('rep') ? 'Revisión terminada, con reparaciones' : 'Todas las mediciones son correctas'}</h3>
       <p>Si la falla sigue, revisa las variantes de más abajo: en autos recientes el circuito puede pasar por un módulo.</p><div class="diag-pie">${reiniciar}</div>`
     : `<p class="num">Paso ${paso + 1} de ${total}</p><h3 tabindex="-1">${esc(p.paso)}</h3>
-      ${p.medir ? `<dl class="medir"><dt>Medir</dt><dd>${esc(prueba ? prueba.nombre : p.medir.prueba)}</dd><dt>Dónde</dt><dd>${esc(p.medir.punto)}</dd>${p.medir.condicion && !/^cualquiera/i.test(p.medir.condicion) ? `<dt>Con</dt><dd>${esc(p.medir.condicion)}</dd>` : ''}</dl>` : ''}
-      <div class="esperado"><span>Valor esperado</span><b>${esc(p.esperado)}</b></div>
+      ${p.medir ? `<dl class="medir"><dt>${prueba.ojo ? 'Cómo' : 'Medir'}</dt><dd>${esc(prueba.nombre)}</dd><dt>${prueba.ojo ? 'Revisa' : 'Dónde'}</dt><dd>${esc(p.medir.punto)}</dd>${p.medir.condicion && !/^cualquiera/i.test(p.medir.condicion) ? `<dt>Con</dt><dd>${esc(p.medir.condicion)}</dd>` : ''}</dl>` : ''}
+      <div class="esperado"><span>${prueba?.ojo ? 'Qué debe pasar' : 'Valor esperado'}</span><b>${esc(p.esperado)}</b></div>
       ${pasoEnDibujo(c, paso) ? '<button type="button" class="enlace" data-acc="dibujo">Ver el punto en el dibujo</button>' : ''}
       ${fallo ? `<div class="causa"><b>Revisa aquí</b>${esc(p.siNo || 'Corrige este punto antes de seguir.')}</div>
         <div class="respuesta"><button type="button" class="boton solo" data-acc="seguir">Reparado, continuar</button></div>`
       : `<div class="respuesta">${p.medir || p.siNo ? '<button type="button" class="boton bien" data-acc="bien">Correcto</button><button type="button" class="boton falla" data-acc="mal">Con falla</button>' : '<button type="button" class="boton solo" data-acc="bien">Siguiente</button>'}</div>`}
-      ${prueba ? `<details><summary>Cómo se mide</summary><p>${esc(prueba.comoSeHace)}</p>${prueba.cuidado ? `<p class="fuente">${esc(prueba.cuidado)}</p>` : ''}${notaValor ? `<p class="fuente"><b>Sobre el valor:</b> ${esc(notaValor)}</p>` : ''}</details>` : ''}
+      ${prueba?.comoSeHace ? `<details><summary>Cómo se mide</summary><p>${esc(prueba.comoSeHace)}</p>${prueba.cuidado ? `<p class="fuente">${esc(prueba.cuidado)}</p>` : ''}${notaValor ? `<p class="fuente"><b>Sobre el valor:</b> ${esc(notaValor)}</p>` : ''}</details>` : ''}
       ${paso || fallo ? `<div class="diag-pie">${paso ? '<button type="button" class="enlace" data-acc="atras">Paso anterior</button>' : ''}${reiniciar}</div>` : ''}`;
   d.innerHTML = `<section class="diag"><ol class="diag-pasos" aria-label="Pasos">${c.diagnostico.map((x, i) => `<li class="${i === paso ? 'si' : res[i] || ''}"><button type="button" data-paso="${i}" data-n="${i + 1}" title="${esc(x.paso)}" ${i === paso ? 'aria-current="step"' : ''}>${esc(x.paso)}</button></li>`).join('')}</ol><div class="diag-paso">${cuerpo}</div></section>`;
   d.querySelectorAll('[data-acc], [data-paso]').forEach(b => b.addEventListener('click', () => {

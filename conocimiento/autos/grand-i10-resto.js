@@ -104,11 +104,11 @@ export const RESTO = [
   circuito({
     id: 'g4la_bencina', base: 'tablero_instrumentos', nombre: 'Nivel de bencina', desc: 'El flotador del estanque es una resistencia que cambia con el nivel. El tablero la lee por dos cables y mueve el marcador.',
     comps: [BAT, F31, TAB, { id: 'flo', tipo: 'terminador', nombre: 'Flotador del estanque', conector: 'F09', pin: { a: '1', b: '3' } }, tierra('Masa GM02')],
-    cx: [...CXTAB, ['tab.A14', 'flo.a', 'mando', 'G'], ['flo.b', 'tab.A16', 'mando', 'B'], NEG],
+    cx: [...CXTAB, ['tab.A14', 'flo.a', 'mando', 'G/O'], ['flo.b', 'tab.A16', 'mando', 'B'], NEG],
     vivo: { mod: { tab: { alim: ['A39'], masa: 'A1', pines: { A14: 'tira5', A16: 'gnd' } } }, orden: {}, contacto: ['f31'], controles: [llave('Contacto')] }, donde: { tab: 'tablero', flo: 'estanque', masa: 'tablero' },
     diag: [['Flotador.', R, 'Entre los pines 1 (verde con línea naranja) y 3 (rojo) del F09', CORTADO, 'Una resistencia que cambia sin saltos al mover el flotador', 'Abierta o con saltos: flotador.', 'flo.a'],
-      ['Cables.', R, 'M01-A pin 14 (verde) al F09 pin 1, y M01-A pin 16 (negro) al F09 pin 3', CORTADO, 'Suenan los dos', 'No suena uno: cable cortado, o el enchufe bajo el asiento trasero sucio.', 'tab.A14'],
-      ['Señal en el tablero.', V, 'M01-A, pin 14 (verde)', DADO, 'Cambia con el nivel', 'Cambia y el marcador no se mueve: tablero.', 'tab.A14']],
-    notas: ['Los cables cambian de color en el camino: verde y negro en el tablero, verde con línea naranja y rojo en el estanque.', EJEMPLO, 'La bomba de combustible va en el mismo enchufe F09, pines 4 y 5.', 'Al abrir el estanque trabaja con ventilación y sin chispas.'],
+      ['Cables.', R, 'M01-A pin 14 (verde con línea naranja) al F09 pin 1, y M01-A pin 16 (negro) al F09 pin 3', CORTADO, 'Suenan los dos', 'No suena uno: cable cortado, o el enchufe bajo el asiento trasero sucio.', 'tab.A14'],
+      ['Señal en el tablero.', V, 'M01-A, pin 14 (verde con línea naranja)', DADO, 'Cambia con el nivel', 'Cambia y el marcador no se mueve: tablero.', 'tab.A14']],
+    notas: ['El cable de la señal es verde con línea naranja en las dos puntas. El de masa cambia en el camino: negro en el tablero y rojo en el estanque.', EJEMPLO, 'La bomba de combustible va en el mismo enchufe F09, pines 4 y 5.', 'Al abrir el estanque trabaja con ventilación y sin chispas.'],
   }),
 ];

@@ -129,7 +129,7 @@ function conRespaldo(circuitos, tres) {
 // circuitos que no salen completos en el manual de 2013 a 2017: se mira cable por cable
 const SIN_LAMINA = new Set(['posicion_cm', 'cierre_cm', 'posicion_sb', 'iluminacion', 'aire', 'tablero', 'red_can', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon', 'bencina']);
 // dependen del módulo de carrocería de 2019, que en estos años tiene otros pines: van en grand-i10-2013-modulo.js, menos diurnas, sensores y portón, que no tienen lámina
-const FUERA = new Set(['posicion', 'cierre', 'diurnas', 'alarma', 'sensores', 'porton', 'regulacion']);
+const FUERA = new Set(['posicion', 'cierre', 'diurnas', 'alarma', 'sensores', 'porton', 'regulacion', 'seguros', 'columna']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
 // color por punto, en todos los circuitos
 const COLOR = { 'ecu.18': 'W', 'ecu.19': 'P', 'ecu.13': 'L', 'rad.11': 'G', 'rad.B11': 'G' };
@@ -138,6 +138,8 @@ const TXT = [['pin 2 (rosado con línea negra) del E144', 'pin 2 (rosado) del E1
 const alPal = { quita: ['bcm', 'tab', 'fme', 'f31'], pal: { entrada: '1', salida: '5' }, cx: [['relp.85', 'pal.entrada', 'mando', 'P/B'], ['pal.salida', 'masa.masa', 'masa', 'B']], vivo: { mod: undefined, orden: {}, contacto: [], controles: [{ id: 'pal', txt: 'Luces de posición', comp: 'pal' }] } };
 const ORDEN_PAL = ['Orden del relé.', V, 'M02-L, pin 1 (rosado con línea negra)', 'Encendiendo y apagando', '12 V apagadas, casi 0 V encendidas', 'No baja: palanca, o su masa en el pin 5 (negro, GM04). Baja y no prenden: relé. Sin voltaje: fusible B+3 de 40 A o bobina del relé.', 'pal.entrada'];
 const AJUSTES = {
+  tablero: { color: { 'tab.A14': 'G' } },
+  bencina: { color: { 'tab.A14': 'G' }, txt: [['pin 14 (verde con línea naranja)', 'pin 14 (verde)'], ['El cable de la señal es verde con línea naranja en las dos puntas. El de masa cambia en el camino: negro en el tablero y rojo en el estanque.', 'Los cables cambian de color en el camino: verde y negro en el tablero, verde con línea naranja y rojo en el estanque.']] },
   reloj: { color: { 'rel.5': 'O' }, txt: [['Pin 5 (blanco)', 'Pin 5 (naranjo)']] },
   desempanador: { cambia: { f2: { ...fus('f2', 'RR HTD', 30, 'Fusible del desempañador', PANEL), delEsquema: true } }, txt: [['Fusible RR HTD de 40 A, los dos lados', 'Fusible RR HTD de 30 A de la caja del panel, los dos lados'], ['Quemado: busca el cable rojo a masa en la bisagra del portón.', 'Quemado: busca el cable rojo a masa en la bisagra del portón. Sin voltaje en ningún lado: fusible B+4 de 50 A de la caja del motor.']] },
   inyectores: { color: { 'iny1.+': 'Gr', 'iny2.+': 'Gr', 'iny3.+': 'Gr', 'iny4.+': 'Gr' }, txt: [['cada uno con un cable de distinto color.', 'todos con un cable gris.'], ['Pin 1 de cada inyector (1: gris; 2: amarillo; 3: rosado; 4: naranjo)', 'Pin 1 (gris) de cada inyector'], ['Pin 1 de cada inyector (1: gris; 2: rosado; 3: naranjo)', 'Pin 1 (gris) de cada inyector'], ['3: café al pin 51', '3: verde al pin 51']] },

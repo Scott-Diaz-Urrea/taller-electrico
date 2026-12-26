@@ -129,7 +129,7 @@ function conRespaldo(circuitos, tres) {
 // circuitos que no salen completos en el manual de 2013 a 2017: se mira cable por cable
 const SIN_LAMINA = new Set(['posicion_cm', 'cierre_cm', 'posicion_sb', 'iluminacion', 'aire', 'tablero', 'red_can', 'red_modulos', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon', 'bencina']);
 // dependen del módulo de carrocería de 2019, que en estos años tiene otros pines: van en grand-i10-2013-modulo.js, menos diurnas, sensores y portón, que no tienen lámina
-const FUERA = new Set(['posicion', 'cierre', 'diurnas', 'alarma', 'sensores', 'porton', 'regulacion', 'seguros', 'columna', 'red_carroceria']);
+const FUERA = new Set(['posicion', 'posicion_sedan', 'posicion_sedan_sb', 'retroceso_sedan', 'cierre', 'diurnas', 'alarma', 'sensores', 'porton', 'regulacion', 'seguros', 'columna', 'red_carroceria']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
 // color por punto, en todos los circuitos
 const COLOR = { 'ecu.18': 'W', 'ecu.19': 'P', 'ecu.13': 'L', 'rad.11': 'G', 'rad.B11': 'G' };
@@ -152,15 +152,15 @@ const AJUSTES = {
   },
   partida: { txt: [['fusible START, chapa o, si el auto trae cierre con control remoto, el relé de la alarma que va en el panel.', 'fusible START, chapa o el cable entre los dos.']], sin: /control remoto/ },
   bocina: { sin: /en el sedán, la GE105/, mas: ['La masa de la bocina es la GE103.'] },
-  frenos: { color: { 'ssem.8': 'G/B', 'int2.entrada': 'O' }, txt: [['8 (gris)', '8 (verde con línea negra)']] },
-  retroceso: { txt: [['pin 22 (gris con línea naranja)', 'pin 22 (verde)']] },
+  frenos: { color: { 'ssem.8': 'G/B', 'int2.entrada': 'O' }, txt: [['8 (gris)', '8 (verde con línea negra)'], ['los faroles del sedán (F36)', 'los faroles del sedán']] },
+  retroceso: { txt: [['pin 22 (gris con línea naranja)', 'pin 22 (verde)']], sin: /sedán/, mas: ['El sedán de estos años lleva un solo farol por lado, no los dos de 2018 a 2019. Ninguna lámina da sus pines: pon marcha atrás con el contacto dado y busca el que recibe 12 V.'] },
   calefaccion: { txt: [['avisa al computador (pin 89) y al mando del aire (M07, pin 15)', 'avisa al mando del aire (M07, pin 15)']] },
   luneta: { mas: ['En el i10 de 2014 la palanca saca el limpialuneta por el pin 13 (blanco) y el lavador por el 12 (naranjo) del M02-W; el retorno entra por el 11 (café). La entrada, pin 14, es la misma de este auto: parte por esos pines y confirma con el tester.'] },
   contacto_boton: { mas: ['Pines de la caja de relés en 2014, con estos mismos colores. M10-A: 7 entrada (rosado), 1 orden de accesorios, 10 orden de contacto 1, 4 orden de contacto 2, 3 masa, 6 salida de accesorios y 8 salida de contacto 1. M10-B: 2 entrada (azul) y 1 salida de contacto 2 (verde).'] },
   limpia: { txt: [[' y además, por el fusible LIMPIAPARABRISAS DELANTERO, al pin 36 del computador', '']] },
   plegado: { txt: [['M04-C, pin 11 (rosado) para plegar y pin 10 (amarillo con línea negra) para abrir', 'M04-C, pin 5 (rosado) para plegar y pin 4 (amarillo con línea negra) para abrir']] },
   red_can: { txt: [['M04-B, pines 7 (naranjo) y 8 (verde)', 'M04-B, pines 5 (naranjo) y 6 (verde)']] },
-  posicion_sb: { ...alPal, nombre: 'Luces de posición, cola y patente', desc: 'La palanca pone a masa la bobina del relé de luces de posición. De ahí salen dos fusibles: uno para el lado izquierdo y otro para el derecho, la patente y la luz de los botones.', paso: ['Orden del relé.', ORDEN_PAL], fueraPaso: 'Palanca.', sin: /M22/, mas: [CONMOD('las luces de posición salen directo de la caja del panel')] },
+  posicion_sb: { ...alPal, nombre: 'Luces de posición, cola y patente', desc: 'La palanca pone a masa la bobina del relé de luces de posición. De ahí salen dos fusibles: uno para el lado izquierdo y otro para el derecho, la patente y la luz de los botones.', paso: ['Orden del relé.', ORDEN_PAL], fueraPaso: 'Palanca.', sin: /M22/, mas: [CONMOD('las luces de posición salen directo de la caja del panel'), 'El sedán de estos años lleva un solo farol por lado, no los dos de 2018 a 2019. Ninguna lámina da sus pines: enciende las luces y busca con el tester el pin que recibe 12 V.'] },
   iluminacion: { ...alPal, paso: ['Orden del relé.', ORDEN_PAL], txt: [['emergencia M22 pin 4', 'emergencia M22 pin 2'], [' Sin módulo de carrocería el botón de emergencia es el M21, pines 2 y 3.', '']], eme: { pin: { '+': '2', '-': '3' } } },
   cierre_sb: { nombre: 'Cierre centralizado', mas: [CONMOD('el cierre lo maneja el módulo')] },
 };

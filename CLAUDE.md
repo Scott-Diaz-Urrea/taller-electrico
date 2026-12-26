@@ -270,6 +270,10 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Red de datos completa (te-v106)
+- `g4la_red_modulos` (SD200-1 y 5; todos los años, en 2013-2017 cable por cable como `red_can`) y `g4la_red_carroceria` (SD200-3, 6 y 7; solo 2018-2019, sin voltajes: el esquema no los da). Las resistencias de la red: computador del motor y caja del panel (SD200-1).
+- U0121, U0131, U0151 y U0155 llevan al módulo que no responde.
+
 ### Seguros de las puertas y bloqueo de la dirección (te-v105)
 - `g4la_seguros` (SD813-2 y SD814-2) y `g4la_columna` (SD954-6 y SD954-7), solo 2018 a 2019. Las hojas de cierre, alarma y llave inteligente de 2019 quedaron contrastadas en pin y color.
 - Nivel de bencina: el cable del M01-A pin 14 es G/O en 2018-2019 (SD940-4) y G en 2013-2017 (`AJUSTES`).

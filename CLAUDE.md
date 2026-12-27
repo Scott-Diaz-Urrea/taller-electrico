@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Módulo de carrocería e interior en 3D (te-v110)
+- `g4la_modulo` (SD952-1, solo 2018 a 2019): alimentación, masas y avisos de contacto del módulo. En 2013 a 2017 su par es `g4la_modulo_cm`.
+- `g4la_luz_interior` de 2018 a 2019 lleva los cuatro contactos de puerta (SD952-2). La hoja no da el enchufe del lado de la puerta: van sin pin.
+- Interior: cuadro por delante del tablero con visera, consola central, columna que sube hacia el conductor, pedales con brazo, rejillas laterales y aislante del capó.
+
 ### Desempañador y freno del sedán, luneta en 3D (te-v109)
 - `g4la_desempanador_sedan` (SD120-9 y SD130-10: F22 positivo, F21 masa GF02) y `g4la_frenos_sedan` (F02 pin 2 a la GF02), solo 2018 a 2019. El esquema no da el pin ni el color del positivo del F02, ni el pin de freno de los F36: van sin número y un paso enseña a ubicarlos con el tester. No inventarlos.
 - Pieza con un enchufe en cada punta: `pin: { '+': 'F22-1', '-': 'F21-1' }`. `llevaEnchufe` (`js/viaje.js`) lleva la cámara a la punta del pin que se mira.

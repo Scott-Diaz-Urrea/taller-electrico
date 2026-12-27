@@ -29,6 +29,6 @@ const ZONA = { motor: 'GE102', tablero: 'M01', consola: 'M07', volante: 'M02-R',
 // medidas del auto, en metros. volDel: del eje delantero a la punta. enMolde: las posiciones de arriba están en las medidas del molde.
 const MEDIDAS = { largo: 3.765, ancho: 1.66, alto: 1.52, ejes: 2.425, volDel: .735 }, auto = modelo3d({ sitios: T, sin: SIN, zonas: ZONA, enMolde: true, medidas: MEDIDAS });
 // Sedán 2018 a 2019: mismo auto hasta el eje trasero, 23 cm más de cola (3,995 m, ficha del estreno en Chile). La forma sale de fotos.
-const SEDAN = 'F36-OL -1.62 .80 -.70;F36-OR -1.62 .80 .70;F36-IL -1.67 .83 -.48;F36-IR -1.67 .83 .48;F03 -1.70 .776 -.10;F10 -1.70 .776 .10;F31 -1.64 .70 .00;F33 -1.71 .790 .04;F02 -1.42 .985 .00;F22 -1.48 1.01 -.60;F21 -1.48 1.01 .60';
+const SEDAN = 'F36-OL -1.62 .80 -.70;F36-OR -1.62 .80 .70;F36-IL -1.67 .83 -.48;F36-IR -1.67 .83 .48;F03 -1.70 .776 -.10;F10 -1.70 .776 .10;F31 -1.64 .70 .00;F33 -1.71 .790 .04;F02 -1.42 .985 .00;F22 -1.48 1.01 -.60;F21 -1.48 1.01 .60;F20 -1.40 .90 -.30;F41 -1.74 .40 .00';
 const sedan = modelo3d({ sitios: { ...T, atras: T.atras.replace(/F36-OL.*?F14/, SEDAN + ';F14') }, sin: SIN, zonas: { ...ZONA, patente: 'F03', luneta: 'F22', ti: 'F36-OL', td: 'F36-OR' }, enMolde: true, cuerpo: 'sedan', medidas: { ...MEDIDAS, largo: 3.995 }, nudos: { ti: [-1.44, .92, -.64], tg: [-1.52, .93, -.46], pc: [-1.62, .90, -.10] } });
 export default { ...auto, para: c => /_sedan(_sb)?$/.test(c?.id || '') ? sedan : auto };

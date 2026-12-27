@@ -87,6 +87,17 @@ export function luces({ circuito, piezas, tres }) {
       notas: [LETRA, 'Depende de la versión. Con sensores de estacionamiento son dos focos: R12 y R13, pin 1 positivo y pin 2 masa.'],
     }),
     circuito({
+      id: 'g4la_neblinero_tras_sedan', base: 'neblinero_trasero', nombre: 'Neblinero trasero del sedán', desc: 'El sedán lleva un solo foco. El módulo de carrocería cierra su relé cuando la palanca lo pide.',
+      comps: [BAT, MEM, fus('f6n', 'PILOTO ANTINIEBLA', 10, 'Fusible del neblinero trasero', PANEL), IG2, { id: 'reln', tipo: 'rele', nombre: 'Relé del neblinero trasero' }, BCM, { id: 'pal', tipo: 'interruptor', nombre: 'Palanca en neblinero trasero', conector: 'M02-L' }, foco('neb', 'Neblinero trasero', 'F41', '1', '2'), tierra('Masas GM02, GM04 y GF01')],
+      cx: [...CXBCM, ['bcm.B16', 'pal.entrada', 'mando', 'R/B'], ['pal.salida', 'masa.masa', 'masa'], ['bat.+', 'ig2.entrada', 'mando'], ['ig2.salida', 'reln.86', 'mando'], ['reln.85', 'bcm.C21', 'mando', 'R/B'], ['bat.+', 'f6n.entrada', 'potencia'], ['f6n.salida', 'reln.30', 'potencia'], ['reln.87', 'neb.+', 'potencia', 'R'], ['neb.-', 'masa.masa', 'masa', 'B']],
+      vivo: { ...manda({ C21: ['masa', 'bajo:B16'] }, { B16: ENT }), contacto: [], controles: [{ id: 'ig2', txt: 'Contacto', comp: 'ig2' }, { id: 'pal', txt: 'Neblinero trasero encendido', comp: 'pal' }] }, donde: { neb: 'patente', pal: 'volante', bcm: 'tablero', masa: 'maletero' },
+      diag: [['Voltaje en el neblinero.', V, 'Pin 1 (rojo) del F41', 'Contacto dado, neblinero encendido', '12 V', 'Con 12 V y apagado: ampolleta o masa. Sin 12 V: sigue con el fusible.', 'neb.+'],
+        ['Masa del neblinero.', CD, 'F41, pin 2 (negro), a negativo de batería', 'Encendido', 'Menos de 0,2 V', 'Limpia y aprieta la masa GF01, en el costado izquierdo del maletero. Es la misma del farol izquierdo.', 'neb.-'],
+        ['Fusible.', V, 'PILOTO ANTINIEBLA de 10 A, los dos lados', 'Cualquiera', '12 V en ambos lados', 'Quemado: cable a masa en el parachoques.', 'f6n.salida'],
+        ['Orden del módulo.', V, 'M04-C, pin 21 (rojo con línea negra)', 'Contacto dado, encendiendo', 'Cae a casi 0 V', 'No cae: mide la palanca en el M04-B, pin 16 (rojo con línea negra). Cae y no prende: relé.', 'bcm.C21'], MODULO],
+      notas: [LETRA, 'Con sensores de retroceso el enchufe del foco es el R16, con los mismos pines y colores: 1 (rojo) positivo y 2 (negro) masa. El cable pasa además por la unión FR21.', 'El esquema no dice de qué lado del parachoques va el foco.'],
+    }),
+    circuito({
       id: 'g4la_diurnas', base: 'luces_diurnas', nombre: 'Luces diurnas', desc: 'Un fusible alimenta el contacto y la bobina de su relé. El módulo de carrocería pone la bobina a masa y las dos luces prenden solas.',
       comps: [BAT, MEM, fus('f9d', 'LUZ DE COND. DIURNA', 10, 'Fusible de las luces diurnas', PANEL), { id: 'rell', tipo: 'rele', nombre: 'Relé de luces diurnas' }, BCM, foco('li', 'Luz diurna izquierda', 'E154', '1', '2'), foco('ld', 'Luz diurna derecha', 'E155', '1', '2'), tierra('Masas GM02, GE103 y GE105')],
       cx: [...CXBCM, ['bat.+', 'f9d.entrada', 'potencia'], ['f9d.salida', 'rell.86', 'mando'], ['f9d.salida', 'rell.30', 'potencia'], ['rell.85', 'bcm.C9', 'mando', 'Br/B'], ['rell.87', 'li.+', 'potencia', 'W'], ['rell.87', 'ld.+', 'potencia', 'W'], ['li.-', 'masa.masa', 'masa', 'B'], ['ld.-', 'masa.masa', 'masa', 'B']],
@@ -150,6 +161,17 @@ export function luces({ circuito, piezas, tres }) {
         ['Orden del relé.', V, 'M04-C, pin 20 (amarillo)', 'Apretando el botón', 'Cae a casi 0 V por un momento', 'Cae y no pasa nada: relé. No cae: mide el botón.', 'bcm.C20'],
         ['Botón.', V, 'M04-A, pin 10 (azul con línea naranja)', 'Apretando el botón', 'Cae a casi 0 V', 'No cae: botón, su masa (F33, pin 1) o el cable en la bisagra de la tapa.', 'bcm.A10'], MODULO],
       notas: [LETRA, 'El botón de la tapa viene en los sedanes con botón de partida. Con cámara de retroceso comparte el enchufe F42: la masa del botón es el pin 6 (negro).', 'La luz del maletero se prende con un contacto que va en la misma chapa: F31, pin 3 (amarillo con línea negra).', 'Sin módulo de carrocería la bobina del relé va a la chapa del conductor: D12, pin 6. Ese cable sale verde de la caja, sigue azul entre las uniones MF11 y FD11, y llega a la chapa negro con línea naranja.', 'El dibujo mantiene la orden puesta para poder medir. En el auto dura un momento.'],
+    }),
+    circuito({
+      id: 'g4la_maletero_sedan', base: 'luz_interior', nombre: 'Luz del maletero del sedán', desc: 'La luz recibe 12 V siempre. La masa se la da un contacto que va dentro de la chapa y se cierra al abrir la tapa.',
+      comps: [BAT, MEM, foco('lma', 'Luz del maletero', 'F20', '1'), { id: 'por', tipo: 'interruptor', nombre: 'Contacto del maletero (en la chapa)', conector: 'F31', pin: { entrada: '3', salida: '1' } }, tierra('Masa GF02')],
+      cx: [['bat.+', 'fme.entrada', 'potencia'], ['fme.salida', 'lma.+', 'potencia', 'P'], ['lma.-', 'por.entrada', 'mando', 'Y/B'], ['por.salida', 'masa.masa', 'masa', 'B'], ['masa.masa', 'bat.-', 'masa']],
+      vivo: { contacto: [], controles: [{ id: 'por', txt: 'Maletero abierto', comp: 'por' }] }, donde: { lma: 'maletero', por: 'patente', masa: 'maletero' },
+      diag: [['Voltaje en la luz.', V, 'Pin 1 (rosado) del F20', 'Cualquiera', '12 V', 'Sin 12 V: fusible LUZ INTERIOR de 10 A del conector de energía. Si la luz de techo prende, el fusible está bueno: busca el cable cortado.', 'lma.+'],
+        ['Contacto de la chapa.', V, 'F31, pin 3 (amarillo con línea negra)', 'Abriendo y cerrando la tapa', 'Casi 0 V abierta, con voltaje cerrada', 'Baja y no prende: ampolleta o el cable entre la luz y la chapa. No baja: contacto o masa.', 'por.entrada'],
+        ['Masa de la chapa.', CD, 'F31, pin 1 (negro), a negativo de batería', 'Con la tapa abierta', 'Menos de 0,2 V', 'Limpia y aprieta la masa GF02, en el costado derecho del maletero.', 'por.salida'],
+        ['¿La luz queda prendida?', R, 'F31, entre los pines 3 (amarillo con línea negra) y 1 (negro)', CORTADO, 'Suena abierto y no suena cerrado', 'Suena siempre: el contacto quedó pegado y la luz descarga la batería.', 'por.entrada']],
+      notas: ['El color es el que llega a la chapa. El esquema no da el pin ni el color del negativo en la luz: por eso va sin número.', 'Con módulo de carrocería, el mismo contacto avisa que el maletero está abierto: M04-A, pin 11 (negro con línea naranja). Si la alarma suena sola, mídelo también.', 'Los cables que pasan por la bisagra de la tapa se cortan con los años: revísalos primero.'],
     }),
     circuito({
       id: 'g4la_toma', base: 'toma_12v', nombre: 'Tomas de 12 V', desc: 'El fusible ACC, con la llave en accesorios, mueve un relé. El relé alimenta la toma delantera y la trasera, cada una con su fusible.',
@@ -281,7 +303,7 @@ export function luces({ circuito, piezas, tres }) {
       diag: [['Voltaje en la luz.', V, 'Pin 1 (amarillo con línea naranja) del F17', 'Cualquiera', '12 V', 'Sin 12 V: fusible LUZ INTERIOR de 10 A del conector de energía.', 'luz.+'],
         ['Orden del módulo.', V, 'M04-B, pin 10 (rosado con línea negra)', 'Abriendo una puerta', 'Cae a casi 0 V', 'Cae y no prende: ampolleta o cable. No cae: mide los contactos de las puertas.', 'bcm.B10'],
         ['Contactos de las puertas.', V, 'M04-A: pin 6 (rojo con línea negra) conductor, 7 (café) acompañante, 8 (blanco con línea negra) trasera izquierda, 9 (verde con línea negra) trasera derecha', 'Abriendo y cerrando cada puerta', 'Casi 0 V abierta, con voltaje cerrada', 'Uno siempre en 0 V: ese contacto está pegado y puede descargar la batería. Uno que nunca cae: contacto o cable.', 'bcm.A6'], MODULO],
-      notas: [LETRA, 'La luz trae además su propio interruptor, que no se dibuja.', 'Sin módulo de carrocería la luz tiene masa directa en el pin 2 (café con línea naranja, GF03).'],
+      notas: [LETRA, 'La luz trae además su propio interruptor, que no se dibuja.', 'Sin módulo de carrocería la luz tiene masa directa en el pin 2 (café con línea naranja, GF03).', 'El sedán trae otra luz atrás, el F28. Recibe los mismos 12 V por el pin 3 (naranjo).'],
     }),
   ].map(c => ({ ...c, fuente: /_(viraje|abs)$/.test(c.id) ? 'Esquema de Hyundai 2019 (BA) y manual de taller 2013 a 2017' : 'Esquema de Hyundai 2019 (BA)', id: tres ? c.id.replace('g4la', 'g3la') : c.id }));
 }

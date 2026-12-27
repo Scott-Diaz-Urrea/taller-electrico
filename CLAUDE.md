@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Cuatro puertas en 3D y más circuitos del sedán (te-v111)
+- Las cuatro puertas abren: grupos `puerta`, `puertaD`, `puertaTI`, `puertaTD` y tabla `PUERTAS` (`js/auto3d.js`). Lo de adentro gira con su puerta (`enPuerta`, `giraP`). Al ir a un contacto de puerta se abre la que lo aprieta (`deParante`).
+- `g4la_alarma` lleva los cuatro contactos de puerta (SD952-2). `g4la_alarma_sedan`: contacto en la chapa F31 (SD814-1).
+- `g4la_maletero_sedan` (SD120-8: F20 pin 1 rosado; negativo sin pin ni color en la hoja) y `g4la_neblinero_tras_sedan` (SD120-7, SD130-9: F41 a la GF01; R16 con sensores). Los tres, solo 2018 a 2019. El lugar del F20 y del F41 en el auto es aproximado.
+
 ### Módulo de carrocería e interior en 3D (te-v110)
 - `g4la_modulo` (SD952-1, solo 2018 a 2019): alimentación, masas y avisos de contacto del módulo. En 2013 a 2017 su par es `g4la_modulo_cm`.
 - `g4la_luz_interior` de 2018 a 2019 lleva los cuatro contactos de puerta (SD952-2). La hoja no da el enchufe del lado de la puerta: van sin pin.

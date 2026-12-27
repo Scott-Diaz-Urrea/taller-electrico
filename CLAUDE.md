@@ -270,6 +270,12 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Desempañador y freno del sedán, luneta en 3D (te-v109)
+- `g4la_desempanador_sedan` (SD120-9 y SD130-10: F22 positivo, F21 masa GF02) y `g4la_frenos_sedan` (F02 pin 2 a la GF02), solo 2018 a 2019. El esquema no da el pin ni el color del positivo del F02, ni el pin de freno de los F36: van sin número y un paso enseña a ubicarlos con el tester. No inventarlos.
+- Pieza con un enchufe en cada punta: `pin: { '+': 'F22-1', '-': 'F21-1' }`. `llevaEnchufe` (`js/viaje.js`) lleva la cámara a la punta del pin que se mira.
+- `A.zonas.luneta` y `A.zonas.tercera` (`js/auto3d.js`): líneas térmicas y tercera luz, se encienden con su circuito en los dos cuerpos.
+- Todo código propio que apunta a un circuito de airbag muestra el aviso rojo de no medir (`codigoDe` en `js/app.js`).
+
 ### Sedán en 3D y códigos OBD2 (te-v108)
 - `modelo.para(circuito)` elige el cuerpo: los circuitos `*_sedan` y `*_sedan_sb` usan `cuerpo: 'sedan'` en `js/auto3d.js` (cola, tapa del maletero, faroles partidos). Largo 3,995 m de la ficha chilena; la forma se sacó mirando fotos, que no se publican.
 - `g4la_porton_sedan` (SD120-5, SD130-10, SD952-1), solo 2018 a 2019.

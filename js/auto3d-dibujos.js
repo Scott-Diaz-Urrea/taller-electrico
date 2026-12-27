@@ -28,6 +28,8 @@ export const piloto = () => lienzo(768, 512, (x, w, h) => {
   claro(84, 236, '#f7f8f8', '#bcc4c8'); claro(240, 392, '#f4dcc0', '#d9a873'); x.strokeStyle = 'rgba(80,60,60,.25)'; x.lineWidth = 3; for (let i = 0; i < 15; i++) { camino(x, [98 + i * 20, 284], [98 + i * 20, 470]); x.stroke(); }
   x.strokeStyle = '#6d060d'; x.lineWidth = 16; x.strokeRect(0, 0, w, h);
 });
+// Líneas térmicas de la luneta: hilos delgados y una barra a cada lado
+export const hilos = () => lienzo(1024, 512, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(4, 8, 14, h - 16); x.fillRect(w - 18, 8, 14, h - 16); for (let i = 0; i < 11; i++) x.fillRect(14, 20 + i * (h - 44) / 10, w - 28, 4); });
 // Brillo de una sección encendida: centro claro y borde suave
 export const brillo = () => lienzo(128, 128, x => { const d = x.createImageData(128, 128); for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) { const u = Math.abs(i - 63.5) / 63.5, v = Math.abs(j - 63.5) / 63.5, r = (u ** 4 + v ** 4) ** .25, a = Math.max(0, Math.min(1, (1 - r) * 3.2)), k = (j * 128 + i) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = 255; d.data[k + 3] = 255 * a * a * (3 - 2 * a); } x.putImageData(d, 0, 0); });
 // Parrilla de abajo, con la franja lisa donde va la patente. nuevo: panal (2018 a 2019); si no, barras (2013 a 2017)

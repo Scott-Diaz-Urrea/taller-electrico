@@ -11,7 +11,7 @@ const metal = { metalness: .75, roughness: .35 };
 export function formaDe(k) {
   const n = k.nombre, t = k.tipo, c = k.conector || '';
   if (/^(fusible|rele|masa|obd|bateria|alternador|motor_partida|motor_limpia|mariposa|toma|bobina_doble|pedal)$/.test(t)) return t;
-  if (/^(ampolleta|led)$/.test(t)) return /^(F14|F15|F16|F11|F13|F17|R05|E1\d\d|M26)/.test(c) ? /^(F17|F16|F13|M26|R05)/.test(c) ? 'plafon' : 'ampolleta' : 'testigo';
+  if (/^(ampolleta|led)$/.test(t)) return /^(F02|F03|F10|F14|F15|F16|F11|F13|F17|F36|R05|E1\d\d|M26)/.test(c) ? /^(F02|F03|F10|F17|F16|F13|M26|R05)/.test(c) ? 'plafon' : 'ampolleta' : 'testigo';
   if (/^M02-[LW]/.test(c)) return 'palanca';
   if (/^M02-R/.test(c)) return 'botonvol';
   if (/^M1[45]/.test(c) || /chapa de contacto|chapa \(pos/i.test(n)) return 'chapa';

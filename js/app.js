@@ -999,7 +999,7 @@ let busquedaCodigo = '';
 const PRIMERO = /^(P056[0-3]|P250[34]|P06[4589][0-3]|P068[5-9]|U)/; // voltaje, referencia de 5 V y comunicación: causan otros códigos
 const urlCodigo = (c, m) => `#/codigos/${c}${m ? '?auto=' + slug(m) : ''}`;
 // código propio de la marca: su nombre lo da el auto, si se conoce
-const codigoDe = (c, m) => { const k = obtenerCodigo(c), t = !k.titulo && m && autoReal(slug(m))?.codigos[c]?.titulo; return t ? { ...k, titulo: t, luz: false, revisar: { pasos: [] } } : k; };
+const codigoDe = (c, m) => { const k = obtenerCodigo(c), t = !k.titulo && m && autoReal(slug(m))?.codigos[c]?.titulo; return t ? { ...k, titulo: t, luz: false, revisar: { pasos: [], airbag: /airbag/.test(autoReal(slug(m)).codigos[c].circ) } } : k; };
 const itemCodigo = (c, m) => { const k = codigoDe(c, m); return `<a class="item" href="${urlCodigo(c, m)}"><b class="cod">${esc(c)}</b><div class="txt"><div class="tit">${k.titulo ? esc(k.titulo) : k.generico ? 'No está en la lista de códigos' : 'Código propio de la marca'}</div>${k.ingles ? '<div class="det">Descripción en inglés</div>' : ''}</div></a>`; };
 const listaPuntos = l => `<ul class="limpia">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 
@@ -1058,7 +1058,7 @@ function fichaCodigo(c, m, tabla) {
     <h2 class="grande-2">${k.generico ? 'No está en la lista de códigos' : 'Código propio de la marca'}</h2>
     <p>${k.generico ? 'Revisa que esté bien escrito. Los códigos genéricos que no figuran aquí están reservados o son muy recientes.' : `Es del grupo <b>${esc(k.sistema)}</b>, pero cada fabricante le da su propio significado: el mismo código puede ser otra falla en otra marca. Búscalo en el manual de servicio de la marca o con un escáner que tenga ese fabricante.`}</p></section>`;
   return `<section class="tarjeta codigo"><p class="cod-grande">${esc(c)}</p><h2 class="grande-2">${esc(k.titulo)}</h2>
-      <p class="cod-datos">${[esc(k.grupo || k.sistema), k.luz ? 'Enciende la luz de falla' : 'Puede no encender la luz', k.limitado ? '<b>Puede quedar con potencia limitada</b>' : ''].filter(Boolean).join(' · ')}</p>
+      <p class="cod-datos">${[esc(k.grupo || k.sistema), k.luz ? 'Enciende la luz de falla' : k.revisar.airbag ? 'Avisa con la luz del airbag, no con la del motor' : /^C/i.test(c) ? 'Avisa con la luz de su sistema (ABS o dirección), no con la del motor' : 'Puede no encender la luz', k.limitado ? '<b>Puede quedar con potencia limitada</b>' : ''].filter(Boolean).join(' · ')}</p>
       ${k.ingles ? '<p class="fuente">La descripción está en inglés, como en la base de datos.</p>' : ''}</section>
     ${k.revisar.airbag ? '<div class="aviso rojo"><b>Sistema de airbag.</b> No midas con el tester los conectores del airbag ni de los pretensores: se pueden activar. Corta el contacto, desconecta la batería y sigue el procedimiento del fabricante.</div>' : ''}
     ${dondeRevisar(c, m, tabla)}

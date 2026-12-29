@@ -1255,7 +1255,7 @@ function vistaCircuito(id, q) {
   const nombreDe = ref => {
     const [cid, pin] = ref.split('.');
     const comp = c.componentes.find(x => x.id === cid);
-    return `${esc(comp ? comp.nombre : cid)} <span class="chip">${esc(comp?.pin?.[pin] ? 'pin ' + comp.pin[pin] : /^[A-C]?\d+$/.test(pin) && c.vivo?.mod?.[cid] ? 'pin ' + pin : pin)}</span>`;
+    return `${esc(comp ? comp.nombre : cid)} <span class="chip">${esc(comp?.pin?.[pin] ? 'pin ' + comp.pin[pin] : /^[A-D]?\d+$/.test(pin) && c.vivo?.mod?.[cid] ? 'pin ' + pin : pin)}</span>`;
   };
   const rolNombre = { potencia: 'Potencia', mando: 'Mando (control)', masa: 'Masa' };
   const autoUrl = propio ? propio.slug : q.get('auto'), m = autoUrl ? todos().find(x => slug(x) === autoUrl) : null;

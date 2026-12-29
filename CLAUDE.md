@@ -270,6 +270,15 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Carrocería, caja y redes del Accent RB (te-v115)
+- `conocimiento/autos/accent-rb-carroceria.js`: `carroceriaRB(...)` devuelve `{ circuitos, codigos }`; `accent-rb.js` los suma. Son 33 circuitos por motor: el RB pasa de 26 a 59 sistemas y de 262 a 365 códigos.
+- `MASAS_CARROCERIA` usa la clave `conector:pin` con el pin real (`k.pin`), no el nombre del borne. Sin clave, el dibujo no pone nombre de masa.
+- El tablero tiene enchufes A a D: las expresiones de pin aceptan `[A-D]`.
+- `js/diagrama.js`: un sensor que cuelga de un módulo y le devuelve la señal ya no empuja las filas hacia abajo. También compactó cuatro del i10: tablero, mandos del volante, micrófono y USB.
+- `js/vivo.js`: la masa sin número de un módulo con enchufe dice GND, no 31.
+- La cuenta de forma de enchufes bajó de 33 % a 11 % porque se cuentan muchos enchufes nuevos; no se perdió ninguna cara.
+- Sin lámina todavía: viraje, luz de freno, limpiaparabrisas, limpialuneta, espejos, parlantes, llave inteligente, sensores de retroceso, colores de la red en el enchufe del escáner y caras de enchufes. Tampoco hay 3D ni diésel.
+
 ### Accent RB a bencina, segundo auto con diagramas propios (te-v114)
 - `conocimiento/autos/accent-rb.js`: `motor(p)` arma el 1.4 (G4FA) y el 1.6 (G4FC), 26 circuitos cada uno. Solo cambian los pines TPS, MAP, partida y bomba del computador. No vale para el diésel ni para el All New Accent BN7i.
 - El armador es compartido: `hacerCircuito({ masaDe, notaMasa, otroColor, porCuerpo, releDe, lugares })` en `grand-i10.js`. Cada auto pasa sus masas y `lugares` (dónde está cada masa); sin `lugares`, `lugarMasa` usa los del i10.

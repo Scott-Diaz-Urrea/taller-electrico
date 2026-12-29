@@ -7,7 +7,7 @@ import { estadoInicial, fallasDe, resolver, nivel, noMedir } from './simular.js'
 const args = process.argv.slice(2), detalle = args.includes('--detalle'), pedido = args.find(a => !a.startsWith('--'));
 const autos = AUTOS.filter(a => !pedido || a.slug === pedido), partir = r => { const i = r.indexOf('.'); return [r.slice(0, i), r.slice(i + 1)]; };
 if (!autos.length) { console.error('No hay un auto con pines propios con ese nombre. Hay: ' + [...new Set(AUTOS.map(a => a.slug))].join(', ')); process.exit(1); }
-const enchufeDe = (k, n) => { let r = /^([A-C])(\d+)$/.exec(n); if (r) return `${k.conector}-${r[1]}`; r = /^([A-Z]\d+)-(\d+)$/.exec(n); return r ? r[1] : k.conector; };
+const enchufeDe = (k, n) => { let r = /^([A-D])(\d+)$/.exec(n); if (r) return `${k.conector}-${r[1]}`; r = /^([A-Z]\d+)-(\d+)$/.exec(n); return r ? r[1] : k.conector; };
 const PASIVA = /^(bateria|fusible|rele|masa)$/;
 
 for (const a of autos) {

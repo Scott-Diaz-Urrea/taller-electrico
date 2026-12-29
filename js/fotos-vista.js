@@ -12,7 +12,7 @@ const CODIGO = /^[A-Z]\d{2,3}[A-Z]?(-[A-Z0-9]{1,3})?$/, pausa = () => new Promis
 // Enchufes del auto con cables conocidos: qué falta de cada uno y en cuántos sistemas está.
 export function enchufesDe(a) {
   const u = usos(a), r = Object.entries(u).filter(([k]) => CODIGO.test(k) && k !== 'E100-K').map(([cod, pines]) => {
-    const base = cod.replace(/-[A-C]$/, ''), en = a.circuitos.map(c => ({ c, k: c.componentes.find(k => k.conector && k.conector.split(/ y |, /).some(x => x === cod || x === base)) })).filter(x => x.k), dudas = new Set(a.circuitos.flatMap(c => c.conexiones.flatMap(x => x.resp === 'no' ? (x.dudas || []).filter(([p]) => p.startsWith(cod + ':')).map(([p]) => p) : [])));
+    const base = cod.replace(/-[A-D]$/, ''), en = a.circuitos.map(c => ({ c, k: c.componentes.find(k => k.conector && k.conector.split(/ y |, /).some(x => x === cod || x === base)) })).filter(x => x.k), dudas = new Set(a.circuitos.flatMap(c => c.conexiones.flatMap(x => x.resp === 'no' ? (x.dudas || []).filter(([p]) => p.startsWith(cod + ':')).map(([p]) => p) : [])));
     const veces = {}; en.forEach(x => { veces[x.k.nombre] = (veces[x.k.nombre] || 0) + 1; }); const nombres = Object.keys(veces).sort((x, y) => veces[y] - veces[x]); return { cod, pines, nombre: nombres[0] || cod, nombres, circuitos: en.map(x => x.c), forma: !!a.enchufes[cod], foto: fotoEnchufe(a, cod), dudas: dudas.size, peso: dudas.size * 3 + (a.enchufes[cod] ? 0 : 4) + en.length };
   });
   return r.sort((x, y) => y.peso - x.peso);
@@ -138,7 +138,7 @@ export function vistaFotos(partes, { app, a, m, cabeza, modelo, noEncontrado, de
       const g = L.homografia([[0, 0], [1, 0], [1, 1], [0, 1]], enPuntos()), k = MARGEN, q = [[-k, -k], [1 + k, -k], [1 + k, 1 + k], [-k, 1 + k]].map(g), [w, h] = medida(q), W = Math.round(Math.min(900, Math.max(240, w))), H = Math.round(Math.min(900, Math.max(80, W * h / w))), im = L.enderezar(st.todo ||= puntos(st.c), q, W, H), c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(new ImageData(im.data, W, H), 0, 0);
       await guardarFoto({ id: idEnchufe(a, e.cod), tipo: 'enchufe', cod: e.cod, filas: L.numerar(st.filas, st.giro), vista: st.vista, pines: Object.fromEntries(st.pines.map(p => [p.n, { visto: p.visto, calza: p.calza }])), foto: await jpeg(c) });
       if (st.de && tanda) URL.revokeObjectURL(st.de.u); if (st.de && tanda) tanda.R = tanda.R.filter(r => r !== st.de);
-      aviso(`Listo: ${e.cod} guardado.`, 'bien', [e.circuitos[0] ? 'Verlo en 3D' : 'Cerrar', () => { if (e.circuitos[0]) { const c = e.circuitos[0], r = c.conexiones.flatMap(x => [x.desde, x.hasta]).find(r => c.componentes.find(z => z.id === r.slice(0, r.indexOf('.')))?.conector?.includes(e.cod.replace(/-[A-C]$/, ''))); location.hash = `#/viaje/${c.id}${r ? '?ver=' + encodeURIComponent(r) : ''}`; } }]); volver(raiz);
+      aviso(`Listo: ${e.cod} guardado.`, 'bien', [e.circuitos[0] ? 'Verlo en 3D' : 'Cerrar', () => { if (e.circuitos[0]) { const c = e.circuitos[0], r = c.conexiones.flatMap(x => [x.desde, x.hasta]).find(r => c.componentes.find(z => z.id === r.slice(0, r.indexOf('.')))?.conector?.includes(e.cod.replace(/-[A-D]$/, ''))); location.hash = `#/viaje/${c.id}${r ? '?ver=' + encodeURIComponent(r) : ''}`; } }]); volver(raiz);
     }
     pedir(); if (llevada) { st.de = llevada; llevada = null; abre(st.de.f); }
   }

@@ -27,14 +27,14 @@ export function detallePin(auto, n, slug, t) {
   return `<p class="cn-d"><b>Pin ${n}</b>${p[0] ? `<span>${cable(p[0])}</span>` : ''}</p><p class="cn-f"><strong>${esc(p[1])}</strong> Va a: ${esc(p[2])}.</p>${auto.niveles?.[n] ? `<p class="cn-n"><strong>Debe marcar</strong> ${esc(auto.niveles[n])}.</p>` : ''}${p[3] ? `<p><a class="boton" href="#/c/${esc(p[3])}?auto=${esc(slug)}&t=${esc(t)}${p[4] ? '&ver=' + esc(p[4]) : ''}">Ver su circuito</a></p>` : ''}`;
 }
 // Enchufe y número de un pin: "C17" del M04 es el 17 del M04-C, y "M29-1" es el 1 del M29.
-const enchufeDe = (k, n) => { let r = /^([A-C])(\d+)$/.exec(n); if (r) return [`${k.conector}-${r[1]}`, r[2]]; r = /^([A-Z]\d+)-(\d+)$/.exec(n); return r ? [r[1], r[2]] : [k.conector, n]; };
+const enchufeDe = (k, n) => { let r = /^([A-D])(\d+)$/.exec(n); if (r) return [`${k.conector}-${r[1]}`, r[2]]; r = /^([A-Z]\d+)-(\d+)$/.exec(n); return r ? [r[1], r[2]] : [k.conector, n]; };
 // en un conmutador sin pines conocidos, 1 y 2 son posiciones y no números de pin
 const vistoEn = new Map(); // por auto: enchufe -> pin -> color del cable, sumando todos sus circuitos
 export function usos(auto) {
   if (vistoEn.has(auto)) return vistoEn.get(auto);
   const u = {};
   for (const c of auto.circuitos) for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) {
-    const i = r.indexOf('.'), k = c.componentes.find(z => z.id === r.slice(0, i)), p = r.slice(i + 1), n = k?.pin?.[p] || (k?.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : '');
+    const i = r.indexOf('.'), k = c.componentes.find(z => z.id === r.slice(0, i)), p = r.slice(i + 1), n = k?.pin?.[p] || (k?.tipo !== 'conmutador' && /^(?:[A-D]|[A-Z]\d+-)?\d+$/.test(p) ? p : '');
     if (!k?.conector || !n || !x.color) continue;
     const [e, m] = enchufeDe(k, n); (u[e] ||= {})[m] = colorEn(x, r);
   }
@@ -43,7 +43,7 @@ export function usos(auto) {
 // La cara del enchufe de una pieza, con el pin que se mide marcado. Nada si no se conoce la forma.
 export function caraPieza(c, k, pin) {
   const auto = autoDeCircuito(c.id); if (!auto?.enchufes || !k?.conector || k.tipo === 'computador') return '';
-  const suyos = [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))].map(p => [p, k.pin?.[p] || (k.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(p) ? p : '')]).filter(z => z[1]).map(([p, n]) => [p, ...enchufeDe(k, n)]);
+  const suyos = [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))].map(p => [p, k.pin?.[p] || (k.tipo !== 'conmutador' && /^(?:[A-D]|[A-Z]\d+-)?\d+$/.test(p) ? p : '')]).filter(z => z[1]).map(([p, n]) => [p, ...enchufeDe(k, n)]);
   const act = suyos.find(z => z[0] === pin), cual = act?.[1] || suyos.find(z => auto.enchufes[z[1]])?.[1], e = auto.enchufes[cual]; if (!e) return '';
   const u = usos(auto)[cual] || {}, cols = Math.max(...e.filas.map(f => f.length)), L = cols > 12 ? 30 : 42, W = cols * L, seguro = Math.min(56, W * .6);
   const celdas = e.filas.map((f, r) => { const w = Math.min(W / f.length, L * 1.5), x0 = 14 + (W - w * f.length) / 2; return f.map((n, i) => {
@@ -58,7 +58,7 @@ export function formaPieza(c, k, pin) {
   const auto = autoDeCircuito(c.id); if (!auto || !k) return null; const casilla = (n, x, y, w, h, [a, f] = [], si) => ({ n, x, y, w, h, color: HEX[a], franja: HEX[f], clara: !!HEX[a] && claro(HEX[a]), si });
   if (k.tipo === 'computador') { if (!/^E100-K$/.test(k.conector || auto.conector || '')) return null; const de = n => colorDe(auto.pines[n]?.[0] || ''), n1 = String(pin);
     return { cual: 'E100-K', W: 25, H: 4.8, celdas: [...FILAS.flatMap(([a], r) => Array.from({ length: 22 }, (_, i) => casilla(a - i, i, r * 1.2, 1, 1.2, de(a - i), String(a - i) === n1))), ...GRUESOS.flatMap((l, r) => l.map((n, i) => casilla(n, 22.200 + i * 1.4, r * 1.6, 1.4, 1.6, de(n), String(n) === n1)))] }; }
-  const n = k.pin?.[pin] || (k.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(pin) ? pin : ''), [cual, num] = n && k.conector ? enchufeDe(k, n) : [k.conector], e = auto.enchufes?.[cual]; if (!e) return null;
+  const n = k.pin?.[pin] || (k.tipo !== 'conmutador' && /^(?:[A-D]|[A-Z]\d+-)?\d+$/.test(pin) ? pin : ''), [cual, num] = n && k.conector ? enchufeDe(k, n) : [k.conector], e = auto.enchufes?.[cual]; if (!e) return null;
   const u = usos(auto)[cual] || {}, W = Math.max(...e.filas.map(f => f.length));
   return { cual, W, H: e.filas.length * 1.1, redondo: e.redondo, celdas: e.filas.flatMap((f, r) => { const w = Math.min(W / f.length, 1.5), x0 = (W - w * f.length) / 2; return f.map((n, i) => n === '_' ? null : casilla(n, x0 + i * w, r * 1.1, w, 1.1, u[n], n === num)).filter(Boolean); }) };
 }
@@ -69,7 +69,7 @@ export function tablaPines(c, k, pin) {
   const num = c.vivo?.mod?.[k.id] && [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))];
   if (!k.pin && !num) return '';
   // módulo con pines numerados: la letra es el enchufe (C17 = M04-C, pin 17)
-  for (const [p, n] of num ? num.map(p => [p, p.replace(/^([A-C])(?=\d)/, `${k.conector}-$1 · `)]) : Object.entries(k.pin)) {
+  for (const [p, n] of num ? num.map(p => [p, p.replace(/^([A-D])(?=\d)/, `${k.conector}-$1 · `)]) : Object.entries(k.pin)) {
     const x = c.conexiones.filter(w => w.desde === k.id + '.' + p || w.hasta === k.id + '.' + p)[0]; if (!x) continue;
     const otro = x.desde === k.id + '.' + p ? x.hasta : x.desde, i = otro.indexOf('.'), o = nom(otro.slice(0, i)), op = o.tipo === 'computador' ? `${o.nombre}, pin ${otro.slice(i + 1)}` : x.tierra ? `Masa ${x.tierra}` : o.nombre;
     filas.push([n, `<tr class="${p === pin ? 'si' : ''}"><td><b>${esc(n)}</b></td>${auto?.sinColor ? '' : `<td>${colorEn(x, k.id + '.' + p)[0] ? muestra(...colorEn(x, k.id + '.' + p)) + esc(nombreColor(...colorEn(x, k.id + '.' + p))) : 'Sin dato'}</td>`}<td>${esc(op)}</td></tr>`]);

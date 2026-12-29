@@ -23,12 +23,12 @@ const txt = (g, s, x, y, cls) => { const t = el('text', { x, y, class: cls }, g)
 const PIN = { entrada: 'entrada', salida: 'salida', '+': 'positivo', '-': 'negativo', masa: 'masa', C: 'entrada', alimentación: 'alimentación', salidas: 'salida', entradas: 'entrada', S1: 'salida 1', S2: 'salida 2', S3: 'salida 3', S4: 'salida 4', '5V': 'cable de 5 V', señal: 'cable de señal', '5V 1': 'alimentación, pista 1', '5V 2': 'alimentación, pista 2', 'señal 1': 'señal, pista 1', 'señal 2': 'señal, pista 2', 'masa 1': 'masa, pista 1', 'masa 2': 'masa, pista 2' };
 const CORTO = { masa: '31', alimentación: '+30', contacto: '+15', salidas: 'OUT', entradas: 'IN', 'masa sensor': 'GND', señal: 'SIG', 'calef +': 'CAL+', 'calef -': 'CAL−', 'masa señal': 'GND', bomba: 'BOMBA', válvulas: 'VÁLV', testigo: 'TEST', 'sensor +': 'S+', 'sensor señal': 'SIG', 'CAN alto': 'CAN H', 'CAN bajo': 'CAN L', temp: 'TEMP', 'señal 1': 'SEÑ1', 'señal 2': 'SEÑ2', '5V 1': '5V', '5V 2': '5V', 'masa 1': 'GND', 'masa 2': 'GND', 'motor +': 'M+', 'motor -': 'M−' };
 // en las piezas con pines conocidos la masa es la del computador, no la carrocería
-const corto = (k, p) => k.corto?.[p] ? k.corto[p] : k.volt && p.startsWith('5V') ? k.volt : k.pin && p === 'masa' ? 'GND' : CORTO[p] ?? p;
+const corto = (k, p) => k.corto?.[p] ? k.corto[p] : k.volt && p.startsWith('5V') ? k.volt : (k.pin || k.conector) && p === 'masa' ? 'GND' : CORTO[p] ?? p;
 
 // "Relé del ventilador: borne 87"
 function nombrePunto(c, ref) {
   const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), p = ref.slice(i + 1);
-  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p === 'P' ? 'cable de retorno' : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^[A-C]?\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
+  const pin = ['rele', 'motor_partida', 'alternador'].includes(k.tipo) && p !== 'masa' ? 'borne ' + p : k.tipo === 'obd' ? 'pin ' + p : k.tipo === 'conmutador' && p === 'P' ? 'cable de retorno' : k.tipo === 'conmutador' && p !== 'C' ? 'salida ' + p : k.pin?.[p] ? `pin ${k.pin[p]}` : /^[A-D]?\d+$/.test(p) ? 'pin ' + p : PIN[p] || p;
   return `${k.nombre}: ${pin}`;
 }
 function renglones(s, max, tope = 3) {
@@ -417,7 +417,7 @@ export function crearVivo(cont, c, op = {}) {
   const apoyo = () => st.util === 'lamp' ? `<p class="v-negra"><button type="button" class="boton chico" data-pinza>Pasar la pinza al ${st.pinza === '-' ? 'positivo, para buscar masa' : 'negativo, para buscar positivo'}</button></p>`
     : `<p class="v-negra">${st.poneNegra ? '<b>Toca en el dibujo dónde va la punta negra</b> <button type="button" class="enlace" data-negra="no">Cancelar</button>' : `<button type="button" class="boton chico" data-negra="si">Mover la punta negra</button>${st.negra ? ' <button type="button" class="enlace" data-negra="bat">Volver al negativo</button>' : ''}`}</p>`;
   // el cable del punto elegido: su color y de qué pin a qué pin va
-  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (k.tipo !== 'conmutador' && /^(?:[A-C]|[A-Z]\d+-)?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
+  const punta1 = ref => { const i = ref.indexOf('.'), k = c.componentes.find(x => x.id === ref.slice(0, i)), n = k.pin?.[ref.slice(i + 1)] || (k.tipo !== 'conmutador' && /^(?:[A-D]|[A-Z]\d+-)?\d+$/.test(ref.slice(i + 1)) ? ref.slice(i + 1) : ''); return `${k.nombre}${n ? ', pin ' + n : ''}`; };
   function cableDe(r) {
     const cu = c.conexiones.find(x => x.cuerpo && x.desde === r); if (cu?.cuerpo === 'borne') return '<div class="v-cable"><p><span><b>Sin cable de masa</b>Va apretado en el borne negativo de la batería. Si falla, limpia y aprieta esa abrazadera.</span></p></div>'; if (cu) return `<div class="v-cable"><p><span><b>Sin cable de masa</b>Hace masa por su propio apoyo en ${{ motor: 'el motor', compresor: 'el compresor' }[cu.cuerpo] || 'la carrocería'}. Si falla, limpia y aprieta ese apoyo.</span></p></div>`;
     const xs = c.conexiones.filter(x => x.color && (x.desde === r || x.hasta === r)); if (!xs.length) { const va = c.conexiones.find(x => x.tierra && x.nota && x.desde === r); return va ? `<div class="v-cable"><p><span><b>Masa ${esc(va.tierra)}, ${esc(lugarMasa(va.tierra, c))}</b>${esc(va.nota)}.</span></p></div>` : ''; }

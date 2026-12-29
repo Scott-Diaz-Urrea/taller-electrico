@@ -100,7 +100,11 @@ export function armar(circuitos, pinesDe, op = {}) {
 
   // ---- filas: camino más largo desde la batería (sin la rama que carga hacia ella) ----
   const rango = { [BAT]: 0 };
-  const dir = cables.filter(w => w.a !== MASA && w.b !== MASA && !(w.a !== BAT && DEVUELVE.has(porGid[w.a].tipo)));
+  const todas = cables.filter(w => w.a !== MASA && w.b !== MASA && !(w.a !== BAT && DEVUELVE.has(porGid[w.a].tipo)));
+  // un sensor que cuelga del computador y le devuelve la señal no lo empuja hacia abajo: sin esto la vuelta lo mandaba al fondo de la hoja
+  const CEREBRO = new Set(['computador', 'modulo']);
+  const alcanza = (de, a) => { const v = new Set([de]), q = [de]; while (q.length) { const g = q.pop(); for (const w of todas) if (w.a === g && w.b !== BAT && !v.has(w.b)) { if (w.b === a) return true; v.add(w.b); q.push(w.b); } } return false; };
+  const dir = todas.filter(w => !(w.a !== BAT && w.a !== w.b && CEREBRO.has(porGid[w.b]?.tipo) && (!CEREBRO.has(porGid[w.a].tipo) || todas.every(z => z.b !== w.a || z.a === w.b)) && alcanza(w.b, w.a)));
   const haciaBat = new Set();
   for (let it = 0, cambio = true; cambio && it <= comps.length; it++) {
     cambio = false;

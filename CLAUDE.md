@@ -270,6 +270,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Accent RB en 3D (te-v116)
+- `conocimiento/autos/accent-rb-3d.js`: sedán (4,370 m) por defecto y hatchback (4,115 m) en `posicion5`, `neblinero_tras` y `porton`. Las posiciones salen de las vistas de ubicación del manual de taller del RB; el archivo dice cuáles no tienen vista propia. `volDel` es estimado.
+- El molde acepta datos por auto: `vano` (cuánto se corren batería, caja, computador, filtro y torres respecto del i10), `rotulo`, `refs` (marcas para calzar fotos), `propio` (lugar en palabras) y `fuente` (de dónde salen las posiciones).
+- Un auto con otro `rotulo` no lleva la moldura de las puertas ni la cilindrada del i10. El frente, las ruedas y el tablero siguen siendo los del i10, estirados.
+- `lugares` en `accent-rb.js`: la lámina SD130 solo dice el arnés de cada masa, así que el texto nombra la zona y no el punto exacto.
+- Para probar el 3D sin esperar, Playwright con `--use-angle=d3d11 --ignore-gpu-blocklist` y `channel='chromium'`.
+
 ### Carrocería, caja y redes del Accent RB (te-v115)
 - `conocimiento/autos/accent-rb-carroceria.js`: `carroceriaRB(...)` devuelve `{ circuitos, codigos }`; `accent-rb.js` los suma. Son 33 circuitos por motor: el RB pasa de 26 a 59 sistemas y de 262 a 365 códigos.
 - `MASAS_CARROCERIA` usa la clave `conector:pin` con el pin real (`k.pin`), no el nombre del borne. Sin clave, el dibujo no pone nombre de masa.
@@ -277,7 +284,7 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - `js/diagrama.js`: un sensor que cuelga de un módulo y le devuelve la señal ya no empuja las filas hacia abajo. También compactó cuatro del i10: tablero, mandos del volante, micrófono y USB.
 - `js/vivo.js`: la masa sin número de un módulo con enchufe dice GND, no 31.
 - La cuenta de forma de enchufes bajó de 33 % a 11 % porque se cuentan muchos enchufes nuevos; no se perdió ninguna cara.
-- Sin lámina todavía: viraje, luz de freno, limpiaparabrisas, limpialuneta, espejos, parlantes, llave inteligente, sensores de retroceso, colores de la red en el enchufe del escáner y caras de enchufes. Tampoco hay 3D ni diésel.
+- Sin lámina todavía: viraje, luz de freno, limpiaparabrisas, limpialuneta, espejos, parlantes, llave inteligente, sensores de retroceso, colores de la red en el enchufe del escáner y caras de enchufes. Tampoco hay diésel.
 
 ### Accent RB a bencina, segundo auto con diagramas propios (te-v114)
 - `conocimiento/autos/accent-rb.js`: `motor(p)` arma el 1.4 (G4FA) y el 1.6 (G4FC), 26 circuitos cada uno. Solo cambian los pines TPS, MAP, partida y bomba del computador. No vale para el diésel ni para el All New Accent BN7i.

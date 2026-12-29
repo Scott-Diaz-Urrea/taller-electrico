@@ -1709,10 +1709,10 @@ async function vistaViaje(id, q) {
     <div class="vj-auto">${selectorAnio(a)}${selectorMotor(a, x => `#/viaje/${x.circuitos.find(y => y.id.slice(4) === c.id.slice(4))?.id || x.circuitos[0].id}`)}${c.pareja ? selectorModulo(a, n => conModuloEn(c, n)) : ''}</div>${falta ? '<p class="aviso">Ese sistema no tiene dibujo propio en estos años. Se muestra la partida: elige otro en la lista.</p>' : ''}
     <label class="campo">Sistema<select id="viaje-c">${a.circuitos.filter(x => seVe(a, x) || x.id === c.id).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')).map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
     <div id="viaje"><p class="sub">Preparando el auto en 3D…</p></div>
-    <p class="fuente">El auto es un dibujo propio, con las medidas generales del ${esc(m.modelo)}. La posición de cada pieza es aproximada y sale de las vistas de arnés de Hyundai: sirve para saber dónde mirar. Con <a href="#/fotos/${a.slug}">fotos de tu auto</a> queda más exacta.${c.estado?.nivel === 'no' || c.estado?.nivel === 'parte' ? ' ' + esc(c.estado.txt) : ''}</p>`;
+    <p class="fuente">El auto es un dibujo propio, con las medidas generales del ${esc(m.modelo)}. La posición de cada pieza es aproximada y <span id="fuente-3d">sale de las vistas de arnés de Hyundai</span>. Sirve para saber dónde mirar. Con <a href="#/fotos/${a.slug}">fotos de tu auto</a> queda más exacta.${c.estado?.nivel === 'no' || c.estado?.nivel === 'parte' ? ' ' + esc(c.estado.txt) : ''}</p>`;
   document.getElementById('viaje-c').addEventListener('change', ev => { location.hash = `#/viaje/${ev.target.value}`; });
   const d = document.getElementById('viaje'), donde = location.hash, [{ crearViaje }, { default: modelo }] = await esperar(Promise.all([import('./viaje.js'), MODELOS_3D[a.slug]()]), 'Preparando el auto en 3D');
-  if (location.hash !== donde || !d.isConnected) return; const v = await crearViaje(d, c, { culpa, modelo, a, ver: falta ? null : q.get('ver') }); if (location.hash !== donde || !d.isConnected) v.soltar(); else viaje = v;
+  if (location.hash !== donde || !d.isConnected) return; if (modelo.fuente) document.getElementById('fuente-3d').textContent = modelo.fuente; const v = await crearViaje(d, c, { culpa, modelo, a, ver: falta ? null : q.get('ver') }); if (location.hash !== donde || !d.isConnected) v.soltar(); else viaje = v;
 }
 // Fotos que toma el taller: la app saca de ellas la forma de los enchufes y el lugar de las piezas
 async function pantallaFotos(partes) {

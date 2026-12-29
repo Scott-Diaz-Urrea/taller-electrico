@@ -15,8 +15,8 @@ const masaDe = (id, comps, k, pin) => { const p = comps.find(x => x.tipo === 'ma
 // Cables que cambian de color en una unión: circuito/pieza.pin y el color que se ve en ese extremo
 const OTRO = lista('encendido/b1.-=P/B encendido/b2.-=G/B encendido/b3.-=P encendido/b4.-=W encendido/f33.salida=Br frenos/int.salida=W calefaccion/relv.87=L encendido/b3.+=B/Y clima_auto/relv.87=L ' + OTRO_CARROCERIA);
 const otroColor = (id, r, cod) => { const o = OTRO[`${id.slice(5)}/${r}`]; return o === cod ? undefined : o; };
-// `lugares` vacío: la lámina no dice en qué parte del auto está cada punto de masa.
-const circuito = hacerCircuito({ masaDe, otroColor, porCuerpo: { 'direccion/dir': 'carrocería' }, lugares: {} });
+// La lámina solo dice el arnés de cada punto de masa (FRONT, MAIN, FLOOR, TAIL GATE), no el sitio exacto.
+const circuito = hacerCircuito({ masaDe, otroColor, porCuerpo: { 'direccion/dir': 'carrocería' }, lugares: Object.fromEntries([['GE101 GE102 GE103 GE104 GE105 GE106', 'vano motor o frente (arnés del frente)'], ['GM01 GM02 GM03 GM04', 'detrás del tablero (arnés del tablero)'], ['GF01 GF02 GF03 GF04 GF05 GF06 GF07', 'piso o maleta (arnés del piso)'], ['GR01', 'dentro del portón'], ['GR02', 'junto a la luneta']].flatMap(([g, t]) => g.split(' ').map(x => [x, t]))) });
 
 // Las dos cajas repiten los números: el dibujo dice de cuál es. `usa` separa dos fusibles con el mismo número y amperaje.
 const fus = (id, n, amp, nombre, caja = MOTOR, usa) => ({ id, tipo: 'fusible', nombre, codigo: `${n} ${caja === PANEL ? 'panel' : 'motor'}`, amperes: amp, ubicacion: caja, reales: [{ pos: n, amp, caja, usa }] });

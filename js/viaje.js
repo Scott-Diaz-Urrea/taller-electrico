@@ -1,4 +1,4 @@
-// El viaje del mecánico por el Grand i10 en 3D: la cámara va pieza por pieza, dice qué medir y sigue según lo que se responda.
+// El viaje del mecánico por el auto en 3D: la cámara va pieza por pieza, dice qué medir y sigue según lo que se responda.
 // Tres formas: revisar el auto (las pruebas del circuito), practicar con una falla escondida y pasear por el circuito.
 import { estadoInicial, resolver, fallasDe, siguientePunto, sospechosas, nivel, cfgDe, baseDe, recorrido, noMedir } from '../conocimiento/simular.js';
 import { pruebaDe } from '../conocimiento/mediciones.js';
@@ -15,11 +15,12 @@ const num = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('.', ',');
 const LUGAR = { cajam: 'Caja de fusibles del motor', cajap: 'Caja de fusibles bajo el tablero, lado del conductor', bat: 'Vano motor, junto a la caja de fusibles', AMS: 'Sobre la batería, junto al borne positivo', E13: 'Apretado en el borne negativo de la batería', E03: 'Apretado en el borne negativo de la batería' };
 const ZONA = { motor: 'Bajo el capó', conductor: 'Tablero, lado del conductor y consola', acompanante: 'Tablero, lado del acompañante', techo: 'Techo', pilares: 'Pilar de la puerta', puertas: 'Dentro de la puerta', abajo: 'Bajo el auto', atras: 'Parte trasera', frente: 'Frente del auto', rueda: 'Junto a la rueda' };
 const partir = r => { const i = r.indexOf('.'); return [r.slice(0, i), r.slice(i + 1)]; };
-const lugarDe = s => LUGAR[s.cod] || lugarMasa(s.cod).replace(/^./, x => x.toUpperCase()) || ZONA[s.zona];
+
 
 // op.modelo: el auto en 3D (conocimiento/autos-3d.js). op.culpa: lo que acusa un código. op.ver: punto con que se parte.
 export async function crearViaje(cont, c, op = {}) {
   op = { ...op, modelo: op.modelo.para?.(c) || op.modelo }; // el sedán lleva su propia carrocería
+  const lugarDe = s => LUGAR[s.cod] || lugarMasa(s.cod, c).replace(/^./, x => x.toUpperCase()) || op.modelo.propio?.[s.cod] || ZONA[s.zona];
   const { sitioDe } = op.modelo, modulo = !!op.a && conModulo(op.a.slug), cajas = tieneCajas(op.a) ? PLANOS[versionDe(op.a, c, modulo)] : null;
   const comp = Object.fromEntries(c.componentes.map(k => [k.id, k])), masa = c.componentes.find(k => k.tipo === 'masa')?.id;
   cont.className = 'vj'; cont.innerHTML = `<div class="vj-escena"><div class="vj-3d"></div><div class="vj-nom" hidden></div><button type="button" class="vj-lupa" hidden aria-label="Agrandar el enchufe"><span></span></button>

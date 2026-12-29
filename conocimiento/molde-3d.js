@@ -24,8 +24,9 @@ const MIRA = {
 // sitios: { zona: 'E100 x y z;E101 …' } en metros de ese auto. sin: [[expresión, enchufe]] para piezas sin enchufe propio.
 // enMolde: true si esas posiciones se tomaron sobre el molde sin estirar.
 // nudos: puntos del arnés que ese auto lleva en otra parte. cuerpo: 'sedan' si lleva maletero con tapa.
+// mas: vano (qué se corre del vano motor), rotulo (nombre atrás), refs (marcas para las fotos), propio (lugar en palabras de un enchufe) y fuente.
 // zonas: lugar genérico del circuito (c.donde) -> enchufe que está ahí.
-export function modelo3d({ sitios, sin = [], zonas = {}, medidas = BASE, enMolde = false, nudos = {}, cuerpo = '' }) {
+export function modelo3d({ sitios, sin = [], zonas = {}, medidas = BASE, enMolde = false, nudos = {}, cuerpo = '', ...mas }) {
   const W = estirar(medidas), SITIO = new Map(Object.entries(sitios).flatMap(([zona, t]) => t.split(';').map(x => { const [k, ...p] = x.trim().split(/\s+/); return [k, { p: enMolde ? W(p.map(Number)) : p.map(Number), zona }]; })));
   const busca = cod => SITIO.has(cod) ? cod : [cod.replace(/-[A-Z]$/, ''), cod.replace(/-.*$/, ''), cod.replace(/[A-Z]$/, '')].find(x => SITIO.has(x));
   // sitio de una pieza: { p, zona, cod, exacto }. texto: el punto que nombra la prueba, para saber cuál masa es
@@ -38,5 +39,5 @@ export function modelo3d({ sitios, sin = [], zonas = {}, medidas = BASE, enMolde
     cod ||= sin.find(([r]) => r.test(k.nombre))?.[1]; if (!cod) { exacto = false; cod = busca(zonas[c.donde?.[k.id]] || 'M01'); }
     return { ...SITIO.get(cod), cod, exacto };
   }
-  return { SITIO, sitioDe, medidas, W, cuerpo, NUDOS: Object.fromEntries(Object.entries({ ...NUDOS, ...nudos }).map(([k, p]) => [k, W(p)])), TRAMOS, MIRA };
+  return { ...mas, SITIO, sitioDe, medidas, W, cuerpo, NUDOS: Object.fromEntries(Object.entries({ ...NUDOS, ...nudos }).map(([k, p]) => [k, W(p)])), TRAMOS, MIRA };
 }

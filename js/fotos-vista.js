@@ -145,7 +145,7 @@ export function vistaFotos(partes, { app, a, m, cabeza, modelo, noEncontrado, de
 
   // ---------- una foto del auto ----------
   function pantallaZona(z) {
-    const Z = ZONAS[z], rec = structuredClone(fotoZona(a, z) || { id: idZona(a, z), tipo: 'zona', zona: z, refs: {}, fijos: {} }), refs = Z.refs.filter(([k]) => modelo.SITIO.has(k)); let pide = null, busca = '', noVe = new Set(), mal = false;
+    const Z = ZONAS[z], rec = structuredClone(fotoZona(a, z) || { id: idZona(a, z), tipo: 'zona', zona: z, refs: {}, fijos: {} }), refs = (modelo.refs?.[z] || Z.refs).filter(([k]) => modelo.SITIO.has(k)); let pide = null, busca = '', noVe = new Set(), mal = false;
     // piezas de los circuitos que caen en esta foto: enchufe -> nombre
     const piezas = new Map(); for (const c of a.circuitos) for (const k of c.componentes) { const s = modelo.sitioDe(c, k); if (s.exacto && Z.cubre(s) && !/^(fusible|rele)$/.test(k.tipo)) piezas.set(s.cod, { s, nombre: k.nombre }); }
     app.innerHTML = `${cabeza(esc(Z.nombre), raiz)}<div id="ft-cuerpo"></div>`; const cuerpo = app.querySelector('#ft-cuerpo');

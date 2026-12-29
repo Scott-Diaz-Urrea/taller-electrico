@@ -13,6 +13,10 @@ const A = {
   'hyundai-BA-cl': { luces_freno: { fus: '0:LUZ DE FRENO' }, partida: { fus: '1:IG2' }, carga: { fp: '1:ALT' }, electroventilador: { fusp: '1:VENTILADOR~rápido' }, bocina: { fus: '1:BOCINA' },
     faros: { fusb: '1:FARO DE LUCES DE CRUCE', fusa: '1:FARO DE LA LUZ DE CAR-' }, alzavidrios: { fus: ['0:ELEVALUNAS ELÉCTRICO IZQ', '0:ELEVALUNAS ELÉCTRICO DCH'] }, bomba_combustible: { fusp: '1:BOMBA DE COMBUSTIBLE' },
     intermitentes: { fus: '0:EMERGENCIA' }, aire_acondicionado: { fusp: '1:A/CON' }, retroceso: { fus: '1:PILOTO DE MARCHA ATRÁS' } },
+  'hyundai-RB': { luces_freno: { fus: '0:F15' }, partida: { fus: '1:F10' }, carga: { fp: '1:F6' }, electroventilador: { fusp: '1:F13' }, bocina: { fus: '1:F15' }, faros: { fusb: ['1:F18', '1:F17'], fusa: '1:F21' }, alzavidrios: { fus: ['0:F41', '0:F42'] },
+    bomba_combustible: { fusp: '1:F16' }, intermitentes: { fus: '0:F23' }, aire_acondicionado: { fusp: '1:F20' }, retroceso: { fus: '0:F19' }, inyectores: { fus: '1:F23' }, luces_posicion: { fus: ['0:F37', '0:F38'] }, neblineros: { fus: '0:F13' },
+    limpiaparabrisas: { fus: '0:F30' }, desempanador: { fus: '1:F3' }, cierre_central: { fus: '0:F31' }, toma_12v: { fus: '0:F2' }, sonda_oxigeno: { fus: '1:F24' }, abs: { fusb: '1:F5', fusv: '1:F4', fusc: '0:F18' }, ventilador_interior: { fus: '1:F2' }, asiento_calefaccionado: { fus: '0:F33' },
+    luz_interior: { fus: '0:F35' }, radio: { fus: '0:F36', fusa: '0:F4' }, limpialuneta: { fus: '0:F10' }, espejos_calefaccionados: { fus: '0:F43' }, luces_diurnas: { fus: '0:F14' }, neblinero_trasero: { fus: '0:F12' }, espejos_electricos: { fus: '0:F4' }, tablero_instrumentos: { fus: '0:F35', fusc: '0:F16' }, caja_automatica: { fusp: '1:F25', fusc: '0:F27' } },
   'hyundai-BN7i-2024-in': { luces_freno: { fus: '0:BRAKE SWITCH' }, partida: { fus: '0:START' }, carga: { fp: '1:F1AB' }, bocina: { fus: '1:F31' }, alzavidrios: { fus: ['0:P/WINDOW LH', '0:P/WINDOW RH'] }, bomba_combustible: { fusp: '1:F29' } },
   'hyundai-SU2b-2026-cl': { luces_freno: { fus: '0:FS42' }, partida: { fus: '0:FS32' }, carga: { fp: '1:2' }, bocina: { fus: '1:23' }, alzavidrios: { fus: ['0:FS20', '0:FS30'] }, bomba_combustible: { fusp: '1:28' }, aire_acondicionado: { fusp: '1:24' } },
   'kia-picanto-JA-2027-cl': { luces_freno: { fus: '0:BRAKE SWITCH' }, partida: { fus: '3:IG2' }, electroventilador: { fusp: '3:C/FAN' }, bocina: { fus: '3:MICRO FUSE / HORN' }, alzavidrios: { fus: ['0:P/WINDOW LH', '0:P/WINDOW RH'] },
@@ -687,7 +691,7 @@ export function esquemasDe(tabla) {
 }
 function armarTodos(tabla) {
   return Object.entries({ ...porNombre(tabla), ...tabla.asig, ...A[tabla.id] }).sort((a, b) => ORDEN.get(a[0]) - ORDEN.get(b[0])).map(([id, comps]) => {
-    const literal = !!POR_NOMBRE[id];
+    const literal = !!POR_NOMBRE[id] && !A[tabla.id]?.[id]; // lo asignado a mano manda
     const tipo = CIRCUITOS.find(c => c.id === id), fusibles = [];
     const componentes = tipo.componentes.map(k => {
       if (k.tipo !== 'fusible') return k;

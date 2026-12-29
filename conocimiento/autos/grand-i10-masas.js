@@ -20,7 +20,8 @@ export function masaDe(id, comps, k, pin) {
 const DONDE = { GE101: 'vano motor, detrás de la batería', GE102: 'vano motor, detrás de la batería', GE103: 'frente, junto al foco izquierdo', GE104: 'frente, junto al foco izquierdo', GE105: 'frente, junto al foco derecho', GE106: 'vano motor, bajo el parabrisas, lado del acompañante', GE107: 'bajo el tablero, costado del conductor',
   GM01: 'detrás de la consola central', GM02: 'detrás de la consola central', GM03: 'detrás del tablero, lado del conductor', GM04: 'detrás del tablero, lado del conductor', GM05: 'detrás del tablero, lado del acompañante',
   GF01: 'maletero, costado izquierdo', GF02: 'maletero, costado derecho', GF03: 'piso, junto a la puerta del conductor', GF04: 'piso, junto a la puerta del acompañante', GF05: 'piso, bajo la consola central', GF06: 'bajo el asiento trasero, costado izquierdo', GR01: 'dentro del portón' };
-export const lugarMasa = g => DONDE[g] || '';
+// `c.lugares`: los de otro auto. El mismo código de masa está en otro sitio según el modelo.
+export const lugarMasa = (g, c) => (c?.lugares || DONDE)[g] || '';
 // Cables que cambian de color en el camino: el dibujo lleva un color y aquí va el que se ve en este otro extremo (circuito/pieza.pin).
 // Con «:color» vale solo para el cable que el dibujo lleva de ese color, cuando al mismo pin llegan varios.
 const OTRO = lista('cierre_sb/cha.2=P cierre_sb/cha.1=W espejos/dv.+=Br espejos/dh.-=Br microfono/ant.alimentación=B bencina/flo.a=G/O bencina/flo.b=R tablero/flo.a=G/O tablero/flo.b=R freno_mano/tab.A25=W/B inmovilizador/imm.4=L viraje/izd.+:Y=G viraje/ded.+:Br=O/B viraje/pal.2:O/B=L plegado/man.9:Y/B=Y altura_faros/per.3:P=L reloj/rel.5=W desempanador/lun.+=B cierre/bot.1=Gr/O cierre/bot.2=L/O regulacion/sba.1=G carga/tes.-=P seguros/s1.entrada=P/B columna/emb.entrada=P/B llave_int/pc.+=R llave_int/pc.-=L alarma/por.entrada=G alarma/rela.85=G/O alarma_sedan/por.entrada=Y/B alarma_sedan/rela.85=G/O');

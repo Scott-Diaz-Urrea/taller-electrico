@@ -19,6 +19,8 @@ Muestra el porcentaje de cada punto y nombra lo que falta. Hay que correrlo por 
 - Cada circuito lleva tres pruebas o más. Cada prueba dice qué se mide, dónde, en qué condición y qué hacer con el resultado. El último dato, `ver`, es el pin exacto: con él se mueven el dibujo y el auto en 3D.
 - Si una prueba nombra un pin que no está en el dibujo, se agrega el cable.
 - Cada código del escáner lleva a su circuito y a su pieza.
+- El armador es `hacerCircuito` (`grand-i10.js`): se le pasan las masas del auto y `lugares`. `accent-rb.js` es el ejemplo a copiar.
+- La tabla de fusibles del auto va en `TABLAS` (`herramientas/armar-datos.mjs`) y su asignación a mano en `circuitos-armados.js`.
 
 ## 3. Cara de los enchufes
 

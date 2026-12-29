@@ -76,7 +76,9 @@ const llave = { id: 'contacto', txt: 'Contacto' };
 const nucleo = (pines = {}, orden = {}) => ({ mod: { ecu: { alim: ['18'], masa: '3', pines } }, orden: { ecu: orden } });
 const D30 = { 30: ['masa', 'pin:18'] };
 
-export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, diag, notas = [] }) {
+// Arma un circuito. Lo que es de cada auto (a qué masa llega cada pieza, cables que cambian de color, relés soldados) entra por fuera: hay enchufes
+// con el mismo código en autos distintos. `lugares`: dónde está cada punto de masa, solo si no es el Grand i10.
+export const hacerCircuito = ({ masaDe, notaMasa = () => undefined, otroColor = () => undefined, porCuerpo = {}, releDe = () => null, lugares }) => function ({ id, base, nombre, desc, comps, cx, vivo, donde = {}, diag, notas = [] }) {
   const cuerpo = /motor|compresor|carrocería/i.exec(comps.find(k => k.tipo === 'masa')?.nombre || '')?.[0].toLowerCase(); // masa por el apoyo de la pieza, sin cable
   vivo = { contacto: ['f26'], ...vivo }; comps = comps.map(k => k.tipo === 'rele' && !k.placa && releDe(k.nombre) ? { ...k, placa: true } : k); // relés soldados a la placa de su caja: no se cambian por otro
   const sinLlave = vivo.controles?.some(k => k.id === 'contacto') || !comps.some(k => vivo.contacto.includes(k.id)); // ya la trae, o no depende de ella
@@ -85,12 +87,13 @@ export function circuito({ id, base, nombre, desc, comps, cx, vivo, donde = {}, 
   const lugar = x => x[1] === 'ecu.18' ? 2 : x[1] === 'ecu.30' ? 1 : 0;
   if (cx.some(x => x[1] === 'ecu.30')) cx = [...cx].sort((a, b) => lugar(a) - lugar(b));
   return {
-    id, base, nombre, desc, componentes: comps, real: true, variantes: notas, donde: { ecu: 'ecu', masa: 'motor', ...donde },
-    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)), suyo = POR_CUERPO[`${id.replace(/^g\dla_/, '')}/${desde.slice(0, desde.indexOf('.'))}`] || cuerpo, en = cod && [desde, hasta].find(r => otroColor(id, r, cod)), [c2, f2] = en ? colores(otroColor(id, en, cod)) : []; const varias = tierra && !cod && notaMasa(comps.find(k => k.id === desde.slice(0, desde.indexOf('.')))); return { desde, hasta, rol, ...(varias ? { nota: varias } : {}), ...(tierra ? { tierra } : hasta === 'masa.masa' && suyo && !cod && !desde.startsWith('bat.') ? { cuerpo: suyo } : {}), ...(cod ? { cod, color, franja } : {}), ...(en ? { otro: { ref: en, color: c2, franja: f2 } } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
+    id, base, nombre, desc, componentes: comps, real: true, ...(lugares ? { lugares } : {}), variantes: notas, donde: { ecu: 'ecu', masa: 'motor', ...donde },
+    conexiones: cx.map(([desde, hasta, rol, cod]) => { const [color, franja] = cod ? colores(cod) : [], tierra = hasta === 'masa.masa' && masaDe(id, comps, comps.find(k => k.id === desde.slice(0, desde.indexOf('.'))), desde.slice(desde.indexOf('.') + 1)), suyo = porCuerpo[`${id.replace(/^g\d[a-z]{2}_/, '')}/${desde.slice(0, desde.indexOf('.'))}`] || cuerpo, en = cod && [desde, hasta].find(r => otroColor(id, r, cod)), [c2, f2] = en ? colores(otroColor(id, en, cod)) : []; const varias = tierra && !cod && notaMasa(comps.find(k => k.id === desde.slice(0, desde.indexOf('.')))); return { desde, hasta, rol, ...(varias ? { nota: varias } : {}), ...(tierra ? { tierra } : hasta === 'masa.masa' && suyo && !cod && !desde.startsWith('bat.') ? { cuerpo: suyo } : {}), ...(cod ? { cod, color, franja } : {}), ...(en ? { otro: { ref: en, color: c2, franja: f2 } } : {}), pinDesde: punto(desde), pinHasta: punto(hasta) }; }),
     vivo: { ...vivo, controles: [...(sinLlave ? [] : [llave]), ...(vivo.controles || [])] },
     diagnostico: diag.map(([paso, prueba, punto2, condicion, esperado, siNo, ver]) => ({ paso, medir: { prueba, punto: punto2, condicion }, esperado, siNo, ver })),
   };
-}
+};
+export const circuito = hacerCircuito({ masaDe, notaMasa, otroColor, porCuerpo: POR_CUERPO, releDe });
 const V = 'voltaje', R = 'continuidad', CD = 'caida_voltaje', DADO = 'Contacto dado', CORTADO = 'Contacto cortado y conector desenchufado', SUELTO = 'Contacto dado y conector desenchufado';
 const MASA_ECU = ['Masa del computador.', CD, 'Pines 3 y 77 (negro) del computador a negativo de batería', DADO, 'Menos de 0,1 V', 'Limpia y aprieta la masa GE102.', 'ecu.3'];
 // lo que usa el otro motor de este auto (grand-i10-10.js)

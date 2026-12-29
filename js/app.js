@@ -318,7 +318,7 @@ function resumenDeAnios(m, a) {
 const conModuloEn = (c, n) => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q), id = !!c.modulo === !!n ? c.id : c.pareja; p.delete('ver'); p.set('modulo', n); return `${r.replace(/^(#\/(?:c|viaje)\/).*/, `$1${id}`)}?${p}`; };
 const POR_VER = { parte: ' · confirmado en parte', no: ' · por confirmar en estos años' };
 const conMotor = x => { const [r, q = ''] = location.hash.split('?'), p = new URLSearchParams(q); p.set('motor', x.id); return `${r}?${p}`; };
-const listaReal = (m, a) => `<h2 class="grande-2">Con los pines${a.sinColor ? '' : ' y colores'} de este auto</h2>${selectorAnio(a, true)}${resumenDeAnios(m, a)}${selectorMotor(a, conMotor, true)}${selectorModulo(a, n => conParam('modulo', n), true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
+const listaReal = (m, a) => `<h2 class="grande-2">${a.version ? `${esc(a.version)}, con sus pines y colores` : `Con los pines${a.sinColor ? '' : ' y colores'} de este auto`}</h2>${selectorAnio(a, true)}${resumenDeAnios(m, a)}${selectorMotor(a, conMotor, true)}${selectorModulo(a, n => conParam('modulo', n), true)}<p class="sub">Mueve los mandos, simula fallas y toca cualquier punto para ver su pin${a.sinColor ? '' : ' y su cable'}.</p>
   <div class="lista dos">${a.circuitos.filter(c => seVe(a, c)).map(c => itemCircuito(c, `#/c/${c.id}?auto=${slug(m)}&t=${a.tabla}`, (c.componentes.filter(k => k.conector && k.tipo !== 'computador').map(k => k.conector).filter((x, i, l) => l.indexOf(x) === i).join(' · ') || (a.sinColor ? 'Computador: pines ' + [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => /^ecu\.\d/.test(r) && !['ecu.3', 'ecu.18', 'ecu.30'].includes(r)).map(r => +r.slice(4)))].sort((x, y) => x - y).join(', ') : 'Fusibles, relé y masas')) + (c.respaldo?.no ? ` · ${c.respaldo.no} ${c.respaldo.no === 1 ? 'cable' : 'cables'} por comprobar` : c.respaldo ? '' : POR_VER[c.estado?.nivel] || ''))).join('')}</div><p class="aviso">${esc(a.aviso)}</p>`;
 const seccionConector = (m, a) => `<h2 class="grande-2">Conector del computador</h2><p class="sub">${a.conector ? esc(a.conector) + ', 94' : 'Son 94'} pines. Toca un pin para ver qué hace y a dónde va.</p>
   <section class="tarjeta cn-caja" data-auto="${slug(m)}"><div class="cn-scroll">${caraConector(a)}</div><div class="cn-det" aria-live="polite"><p class="sub">Los pines en gris no se usan o no figuran en el esquema.</p></div></section>
@@ -329,13 +329,16 @@ document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key =
 const cuantosCircuitos = m => { const a = autoReal(slug(m)); return Math.max(...armadosDe(m).map(t => esquemasDe(t).filter(e => !a?.reemplaza[e.id]).length)) + (a?.circuitos.filter(c => seVe(a, c)).length || 0); };
 function seccionArmados(m) {
   const ts = armadosDe(m), real = autoReal(slug(m)); if (!ts.length) return '';
+  const deTabla = (t, xs) => `<div class="lista dos">${xs.map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · '))).join('')}</div>`;
   if (real) {
-    const otros = ts.flatMap(t => esquemasDe(t).filter(e => !real.reemplaza[e.id]).map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · ')))).join('');
-    return listaReal(m, real) + seccionConector(m, real) + (otros && `<h2 class="grande-2">Otros circuitos, con sus fusibles</h2><p class="sub">Recorrido general con el fusible de este auto. Todavía sin pines ni colores: confírmalos en el auto.</p><div class="lista dos">${otros}</div>`);
+    // las tablas de otra generación van aparte: sus fusibles no son los de este auto
+    const suyas = ts.some(t => t.id === real.tabla) ? ts.filter(t => t.id === real.tabla) : ts, ajenas = ts.filter(t => !suyas.includes(t));
+    const otros = suyas.flatMap(t => esquemasDe(t).filter(e => !real.reemplaza[e.id]).map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · ')))).join('');
+    return listaReal(m, real) + seccionConector(m, real) + (otros && `<h2 class="grande-2">Otros circuitos, con sus fusibles</h2><p class="sub">Recorrido general con el fusible de este auto. Todavía sin pines ni colores: confírmalos en el auto.</p><div class="lista dos">${otros}</div>`) + (ajenas.length ? `<h2 class="grande-2">Otra generación</h2>${ajenas.map(t => `<details class="tarjeta"><summary>${esc(versionTabla(t))} · ${esquemasDe(t).length} circuitos</summary><p class="sub">Recorrido general con sus fusibles, sin pines ni colores.</p>${deTabla(t, esquemasDe(t))}</details>`).join('')}` : '');
   }
   return `<h2 class="grande-2">Circuitos con sus fusibles</h2>
     <p class="sub">Recorrido general con el número, el amperaje y la caja de cada fusible según la tabla de esa versión. No indican colores de cables ni pines: confírmalos en el auto.</p>
-    ${ts.map(t => { const xs = esquemasDe(t), lista = `<div class="lista dos">${xs.map(e => itemCircuito(e.tipo, `#/c/${e.id}?auto=${slug(m)}&t=${esc(t.id)}`, e.fusibles.slice(0, 2).map(textoFusible).join(' · '))).join('')}</div>`;
+    ${ts.map(t => { const xs = esquemasDe(t), lista = deTabla(t, xs);
       return ts.length > 1 ? `<details class="tarjeta"><summary>${esc(versionTabla(t))} · ${xs.length} circuitos</summary>${lista}</details>` : `<h3>${esc(versionTabla(t))}</h3>${lista}`; }).join('')}`;
 }
 const textoFusible = f => { const a = f.amp ?? f.ampTxt; return `${/^(\d|[A-Z]{1,3}\d)/.test(f.pos) ? 'Fusible ' : ''}${f.pos}${f.rotulo ? ' ' + f.rotulo : ''}${a !== undefined ? `, ${String(a).replace('.', ',')} A` : ''}`; };
@@ -750,7 +753,8 @@ function vistaModelo(s, sub, qs = new URLSearchParams()) {
       <h2 class="grande-2">Circuitos generales</h2>` : autoReal(s) ? '' : '<h2 class="grande-2">¿Qué sistema falla?</h2>'}${autoReal(s) ? listaReal(m, autoReal(s)) + '<h2 class="grande-2">Otros sistemas</h2>' : ''}
       ${(() => { // primero los que ya salen con los fusibles de este auto
         const con = new Set(armadosDe(m).flatMap(t => esquemasDe(t).map(e => e.id))), libres = CIRCUITOS.filter(c => !circuitos.some(x => x.base === c.id && x.diagnostico?.length) && !autoReal(s)?.reemplaza[c.id]);
-        const lista = cs => `<div class="lista dos">${cs.map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}`, c.diagnostico.length + ' pasos')).join('')}</div>`;
+        const suya = armadosDe(m).find(t => t.id === autoReal(s)?.tabla), conT = c => suya && esquemasDe(suya).some(e => e.id === c.id) ? '&t=' + esc(suya.id) : '';
+        const lista = cs => `<div class="lista dos">${cs.map(c => itemCircuito(c, `#/c/${esc(c.id)}?auto=${slug(m)}${conT(c)}`, c.diagnostico.length + ' pasos')).join('')}</div>`;
         const a = libres.filter(c => con.has(c.id)), b = libres.filter(c => !con.has(c.id));
         return (a.length ? `<p class="sub">Con los fusibles de este vehículo</p>${lista(a)}` : '') + (b.length ? `${a.length ? '<p class="sub">Circuito general, sin el número de fusible</p>' : ''}${lista(b)}` : ''); })()}`,
     diagramas: () => subidos.length > MUCHOS_DIAGRAMAS ? diagramasPorVersion(m, subidos, circuitos, qs)

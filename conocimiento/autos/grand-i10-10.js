@@ -9,6 +9,7 @@ import { carroceria } from './grand-i10-carroceria.js';
 import { luces } from './grand-i10-luces.js';
 import { mas } from './grand-i10-mas.js';
 import { puertas } from './grand-i10-puertas.js';
+import { opcional } from './grand-i10-opcional.js';
 
 const { BAT, F26, F16, F32, REL, ECU, NUCLEO, RELE, D30, MASA_ECU, V, R, CORTADO, SUELTO, fus, tierra, nucleo } = piezas;
 const GIRA = [{ id: 'orden', txt: 'Motor girando: el computador da los pulsos' }], MASA = tierra('Masas GE102 y GE101');
@@ -29,7 +30,7 @@ const PROPIOS = [
     comps: [BAT, F26, F16, REL, fus('f33', 'BOBINA ENCENDIDO', 15, 'Fusible de las bobinas'), ...[1, 2, 3].map(n => ({ id: 'b' + n, tipo: 'bobina', nombre: 'Bobina cilindro ' + n, conector: 'E118-' + n, pin: { '+': '2', '-': '1' } })), ECU, MASA],
     cx: [...NUCLEO, ...RELE, ['rel.87', 'f33.entrada', 'potencia'], ...[['1', '28', 'Y'], ['2', '27', 'W'], ['3', '50', 'B']].flatMap(([n, p, c]) => [['f33.salida', `b${n}.+`, 'potencia', 'P'], [`b${n}.-`, 'ecu.' + p, 'mando', c]])],
     vivo: { ...nucleo({}, { ...D30, 28: ['masa', 'orden'], 27: ['masa', 'orden'], 50: ['masa', 'orden'] }), controles: GIRA, pulso: ['b1', 'b2', 'b3'] }, donde: { b1: 'motor', b2: 'motor', b3: 'motor' },
-    notas: ['Prueba rápida: pasa la bobina del cilindro que falla a otro cilindro. Si la falla se va con ella, es la bobina. Si se queda, sigue con la bujía, el cable y el inyector.'],
+    notas: ['Prueba rápida: pasa la bobina del cilindro que falla a otro cilindro. Si la falla se va con ella, es la bobina. Si se queda, sigue con la bujía, el cable y el inyector.', 'Del mismo cable rosado cuelga el condensador de las bobinas: enchufe E119, pin 1. Quita el ruido de la radio. Si el fusible se quema apenas das contacto, desenchúfalo y prueba de nuevo.'],
     diag: [['Positivo de las bobinas.', V, 'Pin 2 (rosado) de cada bobina', SUELTO, '12 V', 'Falta en las tres: fusible BOBINA ENCENDIDO de 15 A o relé de control del motor. Falta en una: su cable rosado cortado.', 'b1.+'],
       ['Bobina.', R, 'Entre los pines 1 y 2 de la bobina', CORTADO, 'El mismo valor en las tres', 'Si una marca abierto o muy distinto, cámbiala.', 'b1.-'],
       ['Pulso del computador.', V, 'Pin 1 de la bobina, con lámpara de LED', 'Motor girando', 'Parpadea', 'Sin pulso en una: mide continuidad hasta el computador (1: amarillo al pin 28; 2: blanco al pin 27; 3: negro al pin 50).', 'b1.-'], MASA_ECU],
@@ -44,8 +45,8 @@ const adapta = c => ({
   ...c, id: id10(c.id), desc: txt(c.desc), variantes: [...c.variantes, ...(NOTAS[c.id] || [])], componentes: c.componentes.map(k => k.conector ? { ...k, conector: txt(k.conector) } : k), conexiones: c.conexiones.map(colorea),
   diagnostico: c.diagnostico.map(p => ({ ...p, medir: { ...p.medir, punto: txt(p.medir.punto) }, siNo: txt(p.siNo) })),
 });
-const DE_CARROCERIA = [...carroceria({ circuito, piezas, tres: true }), ...luces({ circuito, piezas, tres: true }), ...mas({ circuito, piezas, tres: true }), ...puertas({ circuito, piezas, tres: true })], propio = id => [...PROPIOS, ...DE_CARROCERIA].find(p => p.id === id10(id));
-const CIRCUITOS_10 = BASE.circuitos.map(c => propio(c.id) || adapta(c));
+const DE_CARROCERIA = [...carroceria({ circuito, piezas, tres: true }), ...luces({ circuito, piezas, tres: true }), ...mas({ circuito, piezas, tres: true }), ...puertas({ circuito, piezas, tres: true }), ...opcional({ circuito, piezas, tres: true })], propio = id => [...PROPIOS, ...DE_CARROCERIA].find(p => p.id === id10(id));
+const CIRCUITOS_10 = [...BASE.circuitos.map(c => propio(c.id) || adapta(c)), ...DE_CARROCERIA.filter(c => c.id === 'g3la_bomba_vacio')];
 
 // ---------- pines del computador ----------
 const PINES_10 = Object.fromEntries(Object.entries(BASE.pines).filter(([n]) => n !== '8' && n !== '84').map(([n, [col, f, va, circ, id]]) => [n, [col, f, txt(va), circ && id10(circ), id]]));
@@ -66,5 +67,5 @@ pon('P0350', 'b1', '+', 'a', 'Una bobina no recibe positivo o no responde. Mide 
 export default {
   ...BASE, id: '1.0', etiqueta: '1.0, tres cilindros', nombre: 'Grand i10 BA, motor 1.0 (G3LA)', motor: '1.0 (G3LA)',
   aviso: 'Corresponde al motor 1.0 de tres cilindros. Si el tuyo es el 1.2 de cuatro cilindros, cámbialo arriba.', fuente: 'Esquemas de Hyundai 2015 y 2019 (BA), G 1.0 MPI', pines: PINES_10, circuitos: CIRCUITOS_10, codigos: CODIGOS_10,
-  reemplaza: Object.fromEntries(Object.entries(BASE.reemplaza).map(([k, v]) => [k, id10(v)])),
+  reemplaza: Object.fromEntries(Object.entries(BASE.reemplaza).map(([k, v]) => [k, id10(v)]).concat([['bomba_vacio', 'g3la_bomba_vacio']])),
 };

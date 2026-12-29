@@ -8,6 +8,7 @@ import { carroceria, REEMPLAZA } from './grand-i10-carroceria.js';
 import { luces, REEMPLAZA_LUCES } from './grand-i10-luces.js';
 import { mas, REEMPLAZA_MAS } from './grand-i10-mas.js';
 import { puertas, REEMPLAZA_PUERTAS } from './grand-i10-puertas.js';
+import { opcional } from './grand-i10-opcional.js';
 import { ENCHUFES } from './grand-i10-enchufes.js';
 import { masaDe, notaMasa, otroColor, POR_CUERPO } from './grand-i10-masas.js';
 import { releDe } from './grand-i10-cajas.js';
@@ -29,7 +30,7 @@ export const PINES = {
   25: ['G', 'Señal de presión del A/C', 'E129 pin 2', 'g4la_presion_ac', 'apt'], 26: ['Br/B', 'Masa del sensor de levas de admisión', 'E113-1 pin 3', 'g4la_levas', 'adm'], 27: ['G', 'Bobina, cilindros 2 y 3', 'E148 pin 1', 'g4la_encendido', 'bob'],
   28: ['W', 'Bobina, cilindros 1 y 4', 'E148 pin 2', 'g4la_encendido', 'bob'], 29: ['P', 'Válvula de purga', 'E121 pin 2', 'g4la_valvulas', 'pur'], 30: ['L/O', 'Mando del relé de control del motor', 'Caja del motor', 'g4la_alimentacion', 'rel'],
   31: ['Gr', 'Mando del relé de baja del ventilador', 'Caja del motor', 'g4la_ventilador', 'relb'], 32: ['O', 'Control del alternador (COM)', 'E166 pin 1', 'g4la_regulacion', 'alt'], 33: ['Br/O', 'Interruptor de embrague', 'E136 pin 1', 'g4la_embrague', 'emb'], 34: ['R/B', 'Luces de freno', 'E109 pin 6', 'g4la_frenos', 'ssem'],
-  36: ['W', 'Aviso del limpiaparabrisas', 'Fusible LIMPIAPARABRISAS DELANTERO', 'g4la_limpia', 'mot'], 37: ['G/B', 'Interruptor de presión del A/C', 'Mando del aire (M07)', 'g4la_aire', 'mac'], 38: ['W/B', 'Interruptor de freno', 'E139 pin 2', 'g4la_frenos', 'int2'], 39: ['Br', 'Velocidad del vehículo (R en versiones sin Euro III)', 'ABS o sensor de velocidad', 'g4la_velocidad'],
+  36: ['W', 'Aviso del limpiaparabrisas', 'Fusible LIMPIAPARABRISAS DELANTERO', 'g4la_limpia', 'mot'], 37: ['G/B', 'Interruptor de presión del A/C', 'Mando del aire (M07)', 'g4la_aire', 'mac'], 38: ['W/B', 'Interruptor de freno', 'E139 pin 2, o E130 pin 3 sin ABS', 'g4la_frenos', 'int2'], 39: ['Br', 'Velocidad del vehículo (R en versiones sin Euro III)', 'ABS o sensor de velocidad', 'g4la_velocidad'],
   40: ['W', 'Masa del sensor de presión del A/C', 'E129 pin 1', 'g4la_presion_ac', 'apt'], 41: ['B', 'Masa del pedal, pista 1', 'E144 pin 5', 'g4la_pedal', 'ped'], 42: ['P', '5 V del MAP y de la presión del A/C', 'E125 pin 2 y E129 pin 3', 'g4la_map', 'map'],
   43: ['R', '3,3 V del pedal, pista 1', 'E144 pin 3', 'g4la_pedal', 'ped'], 44: ['W', 'Señal de temperatura del motor', 'E111 pin 1', 'g4la_temperatura', 'ntc'], 48: ['G', 'Masa del sensor de levas de escape', 'E113-2 pin 3', 'g4la_levas', 'esc'],
   51: ['Br', 'Inyector 3', 'E138-3 pin 2', 'g4la_inyectores', 'iny3'], 52: ['Y/O', 'Relé de la bomba de combustible (con inmovilizador o botón de partida: relé del A/C)', 'Caja del motor', 'g4la_bomba', 'relb'], 53: ['W', 'Mando del relé de alta del ventilador', 'Caja del motor', 'g4la_ventilador', 'rela'],
@@ -264,7 +265,7 @@ export const CIRCUITOS_AUTO = [
     diag: [['¿Tiene ABS?', V, 'Testigo de ABS en el tablero al dar contacto', DADO, 'Si enciende, tiene ABS', 'Con ABS: lee primero los códigos del módulo ABS y revisa el cable café del pin 39. Sin ABS: sigue con este sensor.', null], ['Bobina del sensor.', R, 'Entre los pines 1 y 2', CORTADO, 'Una resistencia estable', 'Abierto: cambia el sensor.', 'rue.señal'],
       ['Cables hasta el computador.', R, 'Pin 1 (blanco) al pin 82 y pin 2 (café) al pin 60', CORTADO, 'Suenan los dos', 'Cable cortado, muchas veces donde se dobla junto a la rueda.', 'ecu.82'], ['Señal.', V, 'Entre los dos pines, tester en voltaje alterno', 'Girando la rueda a mano', 'Aparece voltaje', 'Sin señal: revisa la distancia y la corona dentada.', 'rue.señal']].map(x => x[6] === null ? x.slice(0, 6) : x),
   }),
-  ...carroceria({ circuito, piezas }), ...luces({ circuito, piezas }), ...mas({ circuito, piezas }), ...puertas({ circuito, piezas }),
+  ...carroceria({ circuito, piezas }), ...luces({ circuito, piezas }), ...mas({ circuito, piezas }), ...puertas({ circuito, piezas }), ...opcional({ circuito, piezas }),
 ];
 
 // ---------- cables conocidos de los demás circuitos ----------

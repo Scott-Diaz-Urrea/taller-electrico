@@ -6,12 +6,15 @@
 // `estado` de cada circuito: nivel 'si' (hay lámina de esos años), 'parte' o 'no', y qué se le dice al mecánico.
 import { circuito, piezas, colores } from './grand-i10.js';
 import { RESTO } from './grand-i10-resto.js';
+import { ENCHUFES_13 } from './grand-i10-enchufes.js';
 import { CON_MODULO, PAREJA } from './grand-i10-2013-modulo.js';
 
 const { BAT, F26, V, R, CD, DADO, fus, tierra, PANEL } = piezas, MT = 'Manual de taller Hyundai 2013 a 2017';
 const foco = (id, nombre, conector, mas, menos) => ({ id, tipo: 'ampolleta', nombre, conector, pin: { '+': mas, '-': menos } }), llave = txt => ({ id: 'contacto', txt });
 const MEM = { ...fus('fme', 'LUZ INTERIOR', 10, 'Fusible de memoria', PANEL), delEsquema: true }, NEG = ['masa.masa', 'bat.-', 'masa'], IG2 = { id: 'ig2', tipo: 'interruptor', nombre: 'Chapa de contacto (IG2)' };
 const CONMOD = x => `Con módulo de carrocería ${x}. Ese auto trae el botón de emergencia con cuatro cables, y tiene su propio dibujo.`;
+
+const RUEDAS_ESP = [['di', 'delantero izquierdo', 'E135', '36', 'G', '37', 'O'], ['dd', 'delantero derecho', 'E134', '27', 'W', '26', 'Br'], ['ti', 'trasero izquierdo', 'F23', '29', 'W', '30', 'B'], ['td', 'trasero derecho', 'F24', '34', 'O', '33', 'L']];
 
 // ---------- circuitos que en estos años van armados de otra forma ----------
 const NUEVOS = [
@@ -24,6 +27,21 @@ const NUEVOS = [
       ['Voltaje en la toma.', V, 'Pin 1 (verde) del M25', 'Llave en accesorios', '12 V', 'Con 12 V y no carga: masa en el pin 2 o el casquillo de la toma.', 'tom.+'],
       ['Masa de la toma.', CD, 'Pin 2 (negro) del M25 a negativo de batería', 'Llave en accesorios, con algo conectado en la toma', 'Menos de 0,2 V', 'Limpia y aprieta la masa GM02. La toma trasera va a la GF04.', 'tom.-']],
     notas: ['La toma trasera depende de la versión.'],
+  }),
+  // lámina «Sin TACU & BCM, G3LA/G4LA», 1 a 4 de 4 (control de estabilidad)
+  circuito({
+    id: 'g4la_esp', base: 'abs', nombre: 'Control de estabilidad (ESP) y sensores de rueda', desc: 'En las versiones con control de estabilidad, su módulo hace también el trabajo del ABS. Recibe dos positivos de fuerza y uno de contacto, alimenta los cuatro sensores de rueda y lee el botón que lo apaga.',
+    comps: [BAT, MEM, fus('f6a', 'ABS (ESP1)', 40, 'Fusible de fuerza 1'), fus('f4e', 'ESP 2', 30, 'Fusible de fuerza 2'), fus('f36a', 'ABS', 7.5, 'Fusible de contacto', PANEL), { id: 'esp', tipo: 'modulo', nombre: 'Módulo del control de estabilidad', conector: 'E140' }, ...RUEDAS_ESP.map(([id, nombre, conector]) => ({ id, tipo: 'sensor_rueda', nombre: 'Sensor ' + nombre, conector, pin: { '+': '1', señal: '2' } })), { id: 'bot', tipo: 'interruptor', nombre: 'Botón que apaga el control', conector: 'M08', pin: { entrada: '3', salida: '6' } }, { id: 'r1', tipo: 'terminador', nombre: 'Unión y resistencia (caja del panel)' }, { id: 'obd', tipo: 'obd', nombre: 'Toma de diagnóstico', conector: 'M19' }, tierra('Masas GE106 y GM04')],
+    cx: [['bat.+', 'f6a.entrada', 'potencia'], ['f6a.salida', 'esp.1', 'potencia', 'G'], ['bat.+', 'f4e.entrada', 'potencia'], ['f4e.salida', 'esp.25', 'potencia', 'R'], ['bat.+', 'f36a.entrada', 'mando'], ['f36a.salida', 'esp.6', 'mando', 'Y/B'], ['esp.13', 'masa.masa', 'masa', 'B'], ...RUEDAS_ESP.flatMap(([id, , , p, cp, s, cs]) => [['esp.' + p, id + '.+', 'mando', cp], [id + '.señal', 'esp.' + s, 'mando', cs]]), ['esp.32', 'bot.entrada', 'mando', 'W'], ['bot.salida', 'masa.masa', 'masa', 'B'], ['esp.11', 'r1.a', 'mando', 'R'], ['esp.10', 'r1.b', 'mando', 'L'], ['r1.a', 'obd.6', 'mando', 'Br'], ['r1.b', 'obd.14', 'mando', 'W'], ['bat.+', 'fme.entrada', 'mando'], ['fme.salida', 'obd.16', 'mando', 'O'], ['obd.4', 'masa.masa', 'masa', 'B'], NEG],
+    vivo: { mod: { esp: { alim: ['6'], masa: '13', pines: { 1: 'carga', 25: 'carga', 37: 'lee', 26: 'lee', 30: 'lee', 33: 'lee', 32: 'lee', 11: 'canA', 10: 'canB' } } }, orden: { esp: { 36: ['+', 'siempre'], 27: ['+', 'siempre'], 29: ['+', 'siempre'], 34: ['+', 'siempre'] } }, contacto: ['f36a'], controles: [llave('Contacto'), { id: 'bot', txt: 'Botón apretado', comp: 'bot', ini: 0 }] }, donde: { esp: 'abs', bot: 'tablero', obd: 'obd', r1: 'cajas', di: 'di', dd: 'dd', ti: 'rueda_ti', td: 'rueda_td', masa: 'frente' },
+    diag: [['Leer los códigos.', V, 'Escáner que entre al módulo del control de estabilidad', DADO, 'Entra y nombra la falla', 'Entra: ve directo a la pieza que nombra. No entra: sigue con la alimentación.'],
+      ['Positivos de fuerza.', V, 'E140: pin 1 (verde, grueso) y pin 25 (rojo, grueso)', 'Cualquiera', '12 V en los dos', 'Falta el 1: fusible ABS (ESP1). Falta el 25: fusible ESP 2 de 30 A. Los dos están en la caja del motor.', 'esp.1'],
+      ['Positivo de contacto.', V, 'E140, pin 6 (amarillo con línea negra)', DADO, '12 V', 'Sin 12 V: fusible ABS de 7,5 A del panel.', 'esp.6'],
+      ['Masa.', CD, 'E140, pin 13 (negro, grueso), a negativo de batería', DADO, 'Menos de 0,1 V', 'Limpia y aprieta la masa GE106.', 'esp.13'],
+      ['Cables de los sensores de rueda.', R, 'Al E140: delantero izquierdo, pines 36 y 37; delantero derecho, 27 y 26; trasero izquierdo, 29 y 30; trasero derecho, 34 y 33', 'Batería desconectada, los dos conectores desenchufados', 'Suenan', 'Cable cortado. En las ruedas traseras revisa además la unión EF11.', 'esp.36'],
+      ['Botón de apagado.', R, 'M08, entre los pines 3 (blanco) y 6 (negro)', 'Botón desenchufado, apretando y soltando', 'Suena apretado y no suena suelto', 'Suena siempre: botón pegado, y el control queda apagado. Bueno el botón: sigue el cable blanco hasta el E140, pin 32.', 'bot.entrada'],
+      ['Red de datos.', R, 'E140, pines 11 (rojo, alta) y 10 (azul, baja), a los bornes 6 y 14 de la toma', 'Batería desconectada', 'Suenan los dos', 'Cable cortado: por eso el escáner no entra a este módulo.', 'esp.11']],
+    notas: ['Si el enchufe del módulo es el E117, tu auto tiene solo ABS: usa ese circuito.', 'La lámina del control de estabilidad anota el fusible de fuerza 1 con 50 A, y la tabla de la caja con 40 A. Respeta el valor que dice la tapa de tu auto.', 'Pedal de freno: le llega por el módulo de luces de freno (E109) al pin 2 (rojo con línea negra). De vuelta van el aviso de frenada fuerte, pin 28 (blanco con línea negra), y el de partida en pendiente, pin 12 (azul con línea negra).', 'Freno de mano: pin 35 (verde con línea naranja). Velocidad hacia el computador: pin 4 (café), al pin 39 del E100-K.', 'El sensor de giro va dentro del módulo del airbag. Llega por una red propia: pin 19 (naranjo) al F01 pin 24, y pin 18 (verde) al F01 pin 25.', 'Los sensores de rueda son electrónicos: no los midas en ohms.', 'La luz del botón recibe 12 V por el pin 2 (amarillo) del M08 y sale por el 5 (negro).'],
   }),
   circuito({
     id: 'g4la_faros', base: 'faros', nombre: 'Faros: luz baja y alta', desc: 'La palanca maneja los dos relés directo: pone a masa la bobina del relé de baja o la del relé de alta, y el relé manda la corriente a los dos faros. La baja tiene un fusible para cada lado; la alta, uno para los dos.',
@@ -96,17 +114,17 @@ const NUEVOS = [
 const pines = t => new Set(t.split(';').flatMap(g => { const [e, p] = g.trim().split(':'); return p.trim().split(' ').map(n => e + ':' + n); }));
 // láminas del manual de taller 2013-2017: SD200, SD313-9 y 14, SD360-4, SD878-3, SD925-4, SD941-1 a 3 y SD945-3
 const DEL_MANUAL = pines('E100-K:13 14 37 57 75 79; M01-A:1 20 32 33 36 39 40; M02-L:1 5; M02-R:8 9; M05-A:8 17; M07:10 20; M22:2 3; M25:1 2; F35:1 2; M39:8 11; D03L:4 18; D10:1 2 3 4; D20:1 2 3 4; M09-A:17 25 26; M09-B:5 9; M09-C:10 11 21 22; M04-A:1 2 13 15 18 19 20 24; M04-C:1 8; M11:1 7; E103:1; E139:3 4; D06:10');
-// mismo pin y color en el i10 de 2014 y en el Grand i10 de 2019 (M42, F37 y F38 llevan otro número en 2014)
-const EN_LOS_DOS = pines('E107:3 5; E158:2; E128:1; R03:4; M02-W:14; M16:5 6; M17:2; M20:2; D03L:14 15; D06:7; D07:7 8; D17:7 8; D11:6; M19:4 6 14; M09-A:1 3 4 5 6 7 14 18 19; M09-B:11; M09-C:5 16 20; R15:1; M13:2 4; E161:1 2; D18:5 6; D38:1 2; D48:5 6; M42:1 2 3 4 6; F37:1 2; F38:1 2; F19:2');
+// mismo pin y color en el i10 de 2014 y en el Grand i10 de 2019 (M42, F37 y F38 llevan otro número en 2014; ahí los pines 1 y 2 del M42 van al revés, así que no respaldan)
+const EN_LOS_DOS = pines('E107:3 5; E158:2; E128:1; R03:4; M02-W:14; M16:5 6; M17:2; M20:2; D03L:14 15; D06:7; D07:7 8; D17:7 8; D11:6; M19:4 6 14; M09-A:1 3 4 5 6 7 14 18 19; M09-B:11; M09-C:5 16 20; R15:1; M13:2 4; E161:1 2; D18:5 6; D38:1 2; D48:5 6; M42:3 4 6; F37:1 2; F38:1 2; F19:2');
 // lámina de 2014, en enchufes cuyos demás pines (o el otro extremo del cable) son iguales en el Grand i10
-const MISMO_ENCHUFE = pines('E107:1 2 4; E158:1 3; R03:1 2 3; M16:1 3 4; M17:1; M20:1 3 4; D03L:5 6 8 9 10 11 12 13 16 17; D11:1 3 4 8; D31:1 3 4 6 8; D41:1 3 4 6 8; D05:1 2; D15:1 2; D35:1 2; D45:1 2; D06:1 3 4 6 12; D07:1 2 3; D17:1 2 3; M01-A:14 16; F09:1 3');
+const MISMO_ENCHUFE = pines('E107:1 2 4; E158:1 3; R03:1 2 3; M16:1 3 4; M17:1; M20:1 3 4; D03L:5 6 8 9 10 11 12 13 16 17; D11:1 3 4 8; D31:1 3 4 6 8; D41:1 3 4 6 8; D05:1 2; D15:1 2; D35:1 2; D45:1 2; D06:1 3 4 6 12; D07:1 2 3; D17:1 2 3; M01-A:14 16; F09:1 3; M03:9 18; F14:1; F15:1; R07:1');
 // cables que llegan a un relé de la caja, sin enchufe propio en el dibujo: color visto en esas mismas láminas
 const A_RELE = { posicion_cm: { R: 'si', B: 'si' }, cierre_cm: { Y: 'si', B: 'si' }, calefaccion: { P: 'igual', 'B/O': 'igual' }, boton: { 'R/B': 'si' }, contacto_boton: { P: 'igual', L: 'igual', B: 'igual', Y: 'igual', G: 'igual' } };
 const RESPALDO = { si: 'Confirmado para 2013 a 2017.', igual: 'Respaldado: sale igual en las láminas de 2014 y en el Grand i10.', no: 'Por comprobar en 2013 a 2017: mira el color y mide antes de cortar.' };
 // extremo de un cable: [enchufe:pin, con qué se nombra]. Un tablero o módulo guarda el enchufe en la letra del pin (A39 = M01-A, pin 39)
 function extremo(c, r, pin) {
   const k = c.componentes.find(x => x.id === r.slice(0, r.indexOf('.'))); if (!k?.conector) return null;
-  const p = pin || (!/^(conmutador|interruptor)/.test(k.tipo) ? r.slice(r.indexOf('.') + 1) : ''), m = /^([A-Z])(\d+)$/.exec(p);
+  const p = pin || (!/^(conmutador|interruptor)/.test(k.tipo) ? r.slice(r.indexOf('.') + 1) : ''), m = /^([A-Z])(\d+)$/.exec(p), q = /^([A-Z]\d+)-(\d+)$/.exec(p); if (q) return [q[1] + ':' + q[2], q[1] + ' pin ' + q[2]]; // dos enchufes en una pieza: R07-1
   return !/\d/.test(p) ? [k.conector + ':', k.conector + ' (falta el número de pin)'] : m ? [`${k.conector}-${m[1]}:${m[2]}`, `${k.conector}-${m[1]} pin ${m[2]}`] : [`${k.conector}:${p}`, `${k.conector} pin ${p}`];
 }
 const lados = (c, x) => [extremo(c, x.desde, x.pinDesde), extremo(c, x.hasta, x.pinHasta)].filter(Boolean);
@@ -129,7 +147,7 @@ function conRespaldo(circuitos, tres) {
 // circuitos que no salen completos en el manual de 2013 a 2017: se mira cable por cable
 const SIN_LAMINA = new Set(['posicion_cm', 'cierre_cm', 'posicion_sb', 'iluminacion', 'aire', 'tablero', 'red_can', 'red_modulos', 'boton', 'llave_int', 'limpia', 'luneta', 'vidrios', 'vidrio_ac', 'vidrio_ti', 'vidrio_td', 'desempanador', 'calefaccion', 'cierre_sb', 'contacto_boton', 'camara', 'neumaticos', 'espejos', 'cinturon', 'bencina']);
 // dependen del módulo de carrocería de 2019, que en estos años tiene otros pines: van en grand-i10-2013-modulo.js, menos diurnas, sensores y portón, que no tienen lámina
-const FUERA = new Set(['posicion', 'posicion_sedan', 'posicion_sedan_sb', 'retroceso_sedan', 'cierre', 'diurnas', 'alarma', 'alarma_sedan', 'neblinero_tras_sedan', 'maletero_sedan', 'sensores', 'porton', 'porton_sedan', 'desempanador_sedan', 'frenos_sedan', 'modulo', 'regulacion', 'seguros', 'columna', 'red_carroceria', 'esp', 'clima_auto', 'radio_pantalla', 'cargador', 'viaje_volante', 'frenos_simple', 'bomba_vacio']);
+const FUERA = new Set(['posicion', 'posicion_sedan', 'posicion_sedan_sb', 'retroceso_sedan', 'cierre', 'diurnas', 'alarma', 'alarma_sedan', 'neblinero_tras_sedan', 'maletero_sedan', 'sensores', 'porton', 'porton_sedan', 'desempanador_sedan', 'frenos_sedan', 'modulo', 'regulacion', 'seguros', 'columna', 'red_carroceria', 'clima_auto', 'radio_pantalla', 'cargador', 'viaje_volante', 'frenos_simple', 'bomba_vacio']);
 const DE_MOTOR = new Set(['alimentacion', 'inyectores', 'encendido', 'sondas', 'levas', 'ciguenal', 'map', 'temperatura', 'picado', 'mariposa', 'pedal', 'valvulas', 'bomba', 'presion_ac', '5v', 'embrague', 'velocidad']);
 // color por punto, en todos los circuitos
 const COLOR = { 'ecu.18': 'W', 'ecu.19': 'P', 'ecu.13': 'L', 'rad.11': 'G', 'rad.B11': 'G' };
@@ -157,6 +175,7 @@ const AJUSTES = {
   calefaccion: { txt: [['avisa al computador (pin 89) y al mando del aire (M07, pin 15)', 'avisa al mando del aire (M07, pin 15)']] },
   luneta: { mas: ['En el i10 de 2014 la palanca saca el limpialuneta por el pin 13 (blanco) y el lavador por el 12 (naranjo) del M02-W; el retorno entra por el 11 (café). La entrada, pin 14, es la misma de este auto: parte por esos pines y confirma con el tester.'] },
   contacto_boton: { mas: ['Pines de la caja de relés en 2014, con estos mismos colores. M10-A: 7 entrada (rosado), 1 orden de accesorios, 10 orden de contacto 1, 4 orden de contacto 2, 3 masa, 6 salida de accesorios y 8 salida de contacto 1. M10-B: 2 entrada (azul) y 1 salida de contacto 2 (verde).'] },
+  neumaticos: { mas: ['En la lámina de 2014 los pines 1 y 2 del módulo van al revés: 1 (verde) contacto y 2 (naranjo) memoria. Guíate por el color y mide los dos.'] },
   limpia: { txt: [[' y además, por el fusible LIMPIAPARABRISAS DELANTERO, al pin 36 del computador', '']] },
   plegado: { txt: [['M04-C, pin 11 (rosado) para plegar y pin 10 (amarillo con línea negra) para abrir', 'M04-C, pin 5 (rosado) para plegar y pin 4 (amarillo con línea negra) para abrir']] },
   red_can: { txt: [['M04-B, pines 7 (naranjo) y 8 (verde)', 'M04-B, pines 5 (naranjo) y 6 (verde)']] },
@@ -194,7 +213,7 @@ export function de2013(base) {
   pines[86] = ['G/B', 'Masa de los sensores de oxígeno', 'E116-1 pin 2 y E116-2 pin 2', pre + 'sondas', 'sup'];
   const reemplaza = Object.fromEntries(Object.entries(base.reemplaza).map(([g, id]) => [g, { posicion: pre + 'posicion_sb', cierre: pre + 'cierre_sb' }[corto(id)] || id]).filter(([, id]) => circuitos.some(c => c.id === id)));
   return {
-    ...base, nombre: base.nombre.replace(',', ' 2013 a 2017,'), fuente: tres ? `Esquema de Hyundai 2015, G 1.0 MPI, y ${MT[0].toLowerCase() + MT.slice(1)}` : MT, pines, circuitos, reemplaza, enchufes: Object.fromEntries(Object.entries(base.enchufes).filter(([k]) => k !== 'M22')),
+    ...base, nombre: base.nombre.replace(',', ' 2013 a 2017,'), fuente: tres ? `Esquema de Hyundai 2015, G 1.0 MPI, y ${MT[0].toLowerCase() + MT.slice(1)}` : MT, pines, circuitos, reemplaza, enchufes: { ...Object.fromEntries(Object.entries(base.enchufes).filter(([k]) => k !== 'M22')), ...ENCHUFES_13 },
     dudaAnio: 'El frente nuevo llegó a Chile en julio de 2017. Si un 2017 lo trae, mira el cable del pin 18 del computador (E100-K): blanco es la lámina de 2013 a 2017, y rojo con línea naranja la de 2018 a 2019.', 
     anio: { id: '2013', desde: 2013, hasta: 2017, etiqueta: '2013 a 2017', foto: 'icons/grand-i10-2013.webp', sena: 'Parrilla con barras horizontales. Atrás, reflectores rojos alargados en el parachoques.', aviso: 'En estos años las luces y el cierre van armados de dos formas, según si el auto trae módulo de carrocería. Cuenta los cables del botón de emergencia y elígelo abajo.' },
   };

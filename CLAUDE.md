@@ -270,6 +270,12 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Forma de los enchufes y ESP de 2013 a 2017 (te-v113)
+- `grand-i10-enchufes.js`: entran las caras de las láminas de conectores de 2014 que nunca se habían cruzado con los circuitos nuevos (airbag, llave inteligente, botón de partida, USB, reloj, cinturones, guantera, manillas, ESP). Regla: calza número y color, o cada pin hace el mismo trabajo. `ENCHUFES_13` son solo de 2013 a 2017 (M04-A/B/C, M21, F05 a F08, E106).
+- Siguen sin cara porque NO calzan con 2014: M07, M02-L, M02-W, E117, E126, E127, E150, F11, F16, F35, M42 y D12. La página 578 del manual de taller muestra un enchufe de ABS de 38 pines que no es el E117 de 26.
+- `g4la_esp` de 2013 a 2017 sale de las páginas 618 a 621 del manual de taller: sensores de rueda, botón M08 y red. En 2018-2019 sigue el de `grand-i10-opcional.js`.
+- M42: en 2014 los pines 1 y 2 van al revés que en 2019; en 2013-2017 quedan por comprobar.
+
 ### Equipos opcionales del Grand i10 (te-v112)
 - `conocimiento/autos/grand-i10-opcional.js`: circuitos que solo están en las láminas de 2019, para 2018-2019: ESP (E140), aire automático (M06), radio con pantalla (M45-NB), cargador sin cable (M44), TRIP/RESET (M73) y luces de freno sin ABS (E130). Solo en el 1.0: bomba de vacío (E163), que reemplaza al circuito general y recibe sus códigos.
 - Con esto los 154 conectores nombrados en las láminas de 2019 están en la app: dibujados o citados en una nota. E120 es la bocina de los autos para India, no una segunda bocina.

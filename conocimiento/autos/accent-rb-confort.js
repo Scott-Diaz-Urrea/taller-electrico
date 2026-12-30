@@ -1,7 +1,7 @@
 // Hyundai Accent RB a bencina: parlantes, mandos del volante, micrófono, USB, espejos, sensores de retroceso y llave inteligente.
 // Transcrito a mano de las láminas de Hyundai de 2019 (SD961-1 y 2, SD876-1, SD957-1 y 2, SD954-3 a 6, SD360-3) y cruzado con el esquema
 // sin fecha que usa accent-rb.js (SD360-3, SD110-5, SD120-1 a 10, SD130-1 a 8). Los enchufes del tablero, las puertas y el piso se llaman
-// igual en los dos. Donde cambia un color va el del esquema sin fecha y el de 2019 se dice en una nota.
+// igual en los dos; los del techo (R01 a R08) no. Donde cambia un color va el del esquema sin fecha y el de 2019 se dice en una nota.
 // Las resistencias de los botones del volante y las caras de los enchufes salen del manual de taller del RB.
 const SENS = [['s1', 'Sensor izquierdo', 'L'], ['s2', 'Sensor centro izquierdo', 'CL'], ['s3', 'Sensor centro derecho', 'CR'], ['s4', 'Sensor derecho', 'R']];
 export const MASAS_CONFORT = 'M35=GM01 M37=GM03 M32=GM03 M62=GM03 D13=GF03 D33=GF02 E107:2=GE101 E146=GE101 D05=GF04 ' + ['R21', 'R22'].flatMap(b => SENS.map(s => `${b}-${s[2]}=GF01`)).join(' ');
@@ -12,7 +12,7 @@ export const ENCHUFES_CONFORT = Object.fromEntries([
   ['M11-A', '1 2 3 4 5 6 7 8 9/10 11 12 13 14 15 16 17 18'], ['M11-B', '1 2 3 4 5 6 7 8 9 10 11 12/13 14 15 16 17 18 19 20 21 22 23 24'],
   ['M04-A', '1 2 3 4 5 _ _ 6 7 8 9 10 11/12 13 14 15 16 17 18 19 20 21 22 23 24'], ['M04-B', '1 2 3 4 _ _ 5 6 7 8 9/10 11 12 13 14 15 16 17 18 19 20'],
   ['M01-A', '1 2 3 4 5 6 7 8 9 10/11 12 13 14 15 16 17 18 19 20'], ['M01-B', '1 2 3 4 5 6/7 8 9 10 11 12'], ['M01-C', BOTONERA],
-  ['M02-L', '1 2 3 _ _ 4 5 6/7 8 9 10 11 12 13 14'], ['M17', '1 2 3/4 5 6'], ['D01', BOTONERA], ['D02', BOTONERA], ['D05', '1 2 3 4 5 6/7 8 9 10 11 12'],
+  ['M02-L', '1 2 3 _ _ 4 5 6/7 8 9 10 11 12 13 14'], ['M17', '1 2 3/4 5 6'], ['M10', BOTONERA], ['D01', BOTONERA], ['D02', BOTONERA], ['D05', '1 2 3 4 5 6/7 8 9 10 11 12'],
   ['D04', ESPEJO], ['D24', ESPEJO], ['D21', PUERTA], ['D41', PUERTA], ['D51', PUERTA],
 ].map(([c, f]) => [c, { filas: f.split('/').map(x => x.split(' ')), redondo: false, macho: false }]));
 
@@ -85,7 +85,7 @@ export function confortRB({ id, circuito, fus, rele, piezas, ECU, NUCLEO, F26, p
         ['Corriente en la antena.', V, 'Pin 1 (rosado) del M39', 'Radio prendida', '12 V', 'Sin 12 V: cable cortado. Con 12 V: base de la antena, su apriete al techo o el cable coaxial.', 'ant.alimentación'],
         ['Cable coaxial.', R, 'Punta a punta: centro con centro y malla con malla. Después, centro con malla', 'Los dos extremos desenchufados', 'Suenan los dos primeros. Centro con malla no suena', 'Cambia el cable de antena.'],
         ['No te escuchan.', R, 'R03 pin 1 (rojo) al M11-B pin 10, y pin 2 (negro) al pin 22', CORTADO, 'Suenan los dos', 'Suenan: prueba con otro micrófono. No suena uno: cable cortado en el techo o el pilar.', 'mic.1']],
-      notas: ['La malla del micrófono es negra con línea naranja y va a la masa GM01.', 'La antena toma su masa del techo.', 'La radio recibe además la velocidad por el M11-B, pin 16 (rosado).', 'El voltaje del micrófono en el dibujo es un ejemplo.', RADIO, AMAR],
+      notas: ['El número R03 es de la lámina de 2019. En el esquema más antiguo el R03 es la luz de mapa: ahí guíate por los cables rojo y negro que vienen del M11-B.', 'La malla del micrófono es negra con línea naranja y va a la masa GM01.', 'La antena toma su masa del techo.', 'La radio recibe además la velocidad por el M11-B, pin 16 (rosado).', 'El voltaje del micrófono en el dibujo es un ejemplo.', RADIO, AMAR],
     }),
     circuito({
       id: id('usb'), base: 'radio', nombre: 'Toma USB y auxiliar', desc: 'La radio alimenta el USB con 5 V y recibe por él los datos. El enchufe auxiliar manda el sonido por dos cables, uno para cada lado.',

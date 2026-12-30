@@ -8,17 +8,21 @@ import { hacerCircuito, piezas } from './grand-i10.js';
 import { carroceriaRB, MASAS_CARROCERIA, OTRO_CARROCERIA, REEMPLAZA_CARROCERIA } from './accent-rb-carroceria.js';
 import { lucesRB, MASAS_LUCES, OTRO_LUCES, REEMPLAZA_LUCES_RB, ENCHUFES_RB } from './accent-rb-luces.js';
 import { confortRB, MASAS_CONFORT, REEMPLAZA_CONFORT, ENCHUFES_CONFORT } from './accent-rb-confort.js';
+import { interiorRB, MASAS_INTERIOR, REEMPLAZA_INTERIOR } from './accent-rb-interior.js';
 
 const { BAT, V, R, CD, DADO, CORTADO, SUELTO, PANEL, D30, tierra, nucleo } = piezas, MOTOR = 'Compartimento del motor';
 const lista = t => Object.fromEntries(t.split(' ').map(x => x.split('=')));
 // A qué masa llega cada pieza: hoja SD130. Clave: enchufe, o enchufe y pin.
-const MASA_DE = lista('E100-K:4=GE104 E100-K:3=GE105 E100-K:77=GE105 F09=GF06 E131=GE102 E126=GE105 E170=GE101 M08=GM02 M07=GM02 M09=GE104 E114=GE104 ' + MASAS_CARROCERIA + ' ' + MASAS_LUCES + ' ' + MASAS_CONFORT);
+const MASA_DE = lista('E100-K:4=GE104 E100-K:3=GE105 E100-K:77=GE105 F09=GF06 E131=GE102 E126=GE105 E170=GE101 M08=GM02 M07=GM02 M09=GE104 E114=GE104 ' + MASAS_CARROCERIA + ' ' + MASAS_LUCES + ' ' + MASAS_CONFORT + ' ' + MASAS_INTERIOR);
 const masaDe = (id, comps, k, pin) => { const p = comps.find(x => x.tipo === 'masa')?.nombre.match(/\bG[A-Z]\d+/g) || [], c = String(k.conector || '').split(' ')[0], g = MASA_DE[`${c}:${k.pin?.[pin] || pin}`] || MASA_DE[c]; return p.includes(g) ? g : undefined; };
 // Cables que cambian de color en una unión: circuito/pieza.pin y el color que se ve en ese extremo
 const OTRO = lista('encendido/b1.-=P/B encendido/b2.-=G/B encendido/b3.-=P encendido/b4.-=W encendido/f33.salida=Br frenos/int.salida=W calefaccion/relv.87=L encendido/b3.+=B/Y clima_auto/relv.87=L ' + OTRO_CARROCERIA + ' ' + OTRO_LUCES);
 const otroColor = (id, r, cod) => { const o = OTRO[`${id.slice(5)}/${r}`]; return o === cod ? undefined : o; };
 // La lámina solo dice el arnés de cada punto de masa (FRONT, MAIN, FLOOR, TAIL GATE), no el sitio exacto.
-const circuito = hacerCircuito({ masaDe, otroColor, porCuerpo: { 'direccion/dir': 'carrocería' }, lugares: Object.fromEntries([['GE101 GE102 GE103 GE104 GE105 GE106', 'vano motor o frente (arnés del frente)'], ['GM01 GM02 GM03 GM04', 'detrás del tablero (arnés del tablero)'], ['GF01 GF02 GF03 GF04 GF05 GF06 GF07', 'piso o maleta (arnés del piso)'], ['GR01', 'dentro del portón'], ['GR02', 'junto a la luneta']].flatMap(([g, t]) => g.split(' ').map(x => [x, t]))) });
+const dibujar = hacerCircuito({ masaDe, otroColor, porCuerpo: { 'direccion/dir': 'carrocería' }, lugares: Object.fromEntries([['GE101 GE102 GE103 GE104 GE105 GE106', 'vano motor o frente (arnés del frente)'], ['GM01 GM02 GM03 GM04 GM06', 'detrás del tablero (arnés del tablero)'], ['GF01 GF02 GF03 GF04 GF05 GF06 GF07', 'piso o maleta (arnés del piso)'], ['GR01', 'dentro del portón'], ['GR02', 'junto a la luneta']].flatMap(([g, t]) => g.split(' ').map(x => [x, t]))) });
+// Fusibles del panel que cambian de número entre el esquema sin fecha y las láminas de 2019 (SD100-2)
+const MOVIDOS = { 'F29 panel': 'Ojo con el año: en las láminas de 2019 el fusible F29 está libre y su trabajo lo hace el F21, también de 10 A. Mira la tapa de la caja.', 'F10 panel': 'Ojo con el año: en las láminas de 2019 el limpialuneta usa el fusible F9, también de 15 A, y el F10 está libre. Mira la tapa de la caja.' };
+const circuito = o => dibujar({ ...o, notas: [...(o.notas || []), ...new Set(o.comps.map(k => MOVIDOS[k.codigo]).filter(Boolean))] });
 
 // Las dos cajas repiten los números: el dibujo dice de cuál es. `usa` separa dos fusibles con el mismo número y amperaje.
 const fus = (id, n, amp, nombre, caja = MOTOR, usa) => ({ id, tipo: 'fusible', nombre, codigo: `${n} ${caja === PANEL ? 'panel' : 'motor'}`, amperes: amp, ubicacion: caja, reales: [{ pos: n, amp, caja, usa }] });
@@ -300,7 +304,7 @@ function motor(p) {
     }),
   ];
   const cuerpo = carroceriaRB({ id, circuito, fus, rele, MOTOR, piezas, ECU, NUCLEO, RELE, F26, F16, F23, REL, DE23 });
-  circuitos.push(...cuerpo.circuitos, ...lucesRB({ id, circuito, fus, piezas }), ...confortRB({ id, circuito, fus, rele, piezas, ECU, NUCLEO, F26, partida: p.partida }));
+  circuitos.push(...cuerpo.circuitos, ...lucesRB({ id, circuito, fus, piezas }), ...confortRB({ id, circuito, fus, rele, piezas, ECU, NUCLEO, F26, partida: p.partida }), ...interiorRB({ id, circuito, fus, piezas }));
 
   // ---------- del código del escáner a la pieza ----------
   const codigos = {}, pon = (cods, circ, comp, ref, falla, txt) => cods.split(' ').forEach(c => { codigos[c] = { circ: id(circ), comp, ref: comp + '.' + ref, falla, txt }; });
@@ -340,7 +344,7 @@ function motor(p) {
 
   for (const [cods, circ, comp, ref, falla, txt, paso, titulo] of cuerpo.codigos) { pon(cods, circ, comp, ref, falla, txt); for (const c of cods.split(' ')) Object.assign(codigos[c], paso === undefined ? {} : { paso }, titulo ? { titulo } : {}); }
 
-  const reemplaza = Object.fromEntries(('alimentacion_ecu:alimentacion inyectores:inyectores encendido:encendido sonda_oxigeno:sondas sensor_5v:5v sensor_temperatura:temperatura bomba_combustible:bomba partida:partida carga:carga electroventilador:ventilador aire_acondicionado:aire ventilador_interior:calefaccion ' + REEMPLAZA_CARROCERIA + ' ' + REEMPLAZA_LUCES_RB + ' ' + REEMPLAZA_CONFORT).split(' ').map(x => { const [a, b] = x.split(':'); return [a, id(b)]; }));
+  const reemplaza = Object.fromEntries(('alimentacion_ecu:alimentacion inyectores:inyectores encendido:encendido sonda_oxigeno:sondas sensor_5v:5v sensor_temperatura:temperatura bomba_combustible:bomba partida:partida carga:carga electroventilador:ventilador aire_acondicionado:aire ventilador_interior:calefaccion ' + REEMPLAZA_CARROCERIA + ' ' + REEMPLAZA_LUCES_RB + ' ' + REEMPLAZA_CONFORT + ' ' + REEMPLAZA_INTERIOR).split(' ').map(x => { const [a, b] = x.split(':'); return [a, id(b)]; }));
   return {
     slug: 'hyundai-accent-verna', id: p.id, etiqueta: p.etiqueta, niveles, tabla: 'hyundai-RB', version: 'Accent RB', nombre: `Accent RB, motor ${p.id} (${p.cod})`, motor: `${p.id} (${p.cod})`, conector: 'E100-K', enchufes: { ...ENCHUFES_RB, ...ENCHUFES_CONFORT },
     aviso: `Corresponde al Accent RB a bencina, motor ${p.id} (${p.cod}). El diésel y el All New Accent (desde 2024) son otros y no llevan estos pines.`, fuente: 'Esquema de Hyundai para el Accent RB, motores Gamma 1.4 y 1.6', pines: PINES, circuitos, cables: {}, codigos, reemplaza,

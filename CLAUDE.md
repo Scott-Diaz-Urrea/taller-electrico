@@ -270,6 +270,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Interior, techo y redes del Accent RB (te-v119)
+
+- `conocimiento/autos/accent-rb-interior.js`: luz interior (reemplaza la anterior), luz de maleta sedán y hatchback, techo corredizo, aviso de cinturón, luz del tablero y botones, altura de faros, red de carrocería, línea K y presión de neumáticos. El Accent queda en 88 sistemas.
+- Láminas de 2019 cruzadas con el esquema sin fecha. Techo, hebilla, línea K y neumáticos salen solo de 2019; sus fusibles llevan `delEsquema: true`.
+- El componente `obd` solo dibuja los bornes 4, 5, 6, 14 y 16: para el 12 (línea K) se usa tipo `modulo`.
+- En la luz de maleta los cables al tablero y al módulo salen de la luz y no del contacto: desde el contacto pasaban por encima de la masa.
+- El almacén de manuales (`manuales/almacen/`, privado) dice en qué página está cada circuito de cada auto: leer su `LEEME.md` antes de empezar un modelo.
+
 ### Radio, espejos, sensores y llave inteligente del Accent RB (te-v118)
 
 - `conocimiento/autos/accent-rb-confort.js`: once dibujos por motor (parlantes, mandos del volante, micrófono y antena, USB, espejos, sensores de retroceso sedán y hatchback, partida con botón, relés del botón, antenas y manillas, bloqueo de la dirección). El Accent queda en 79 sistemas.

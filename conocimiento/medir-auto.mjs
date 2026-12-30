@@ -22,7 +22,7 @@ for (const a of autos) {
     }
     for (const k of c.componentes) if (!PASIVA.test(k.tipo) && !/caja del panel/i.test(k.nombre)) {
       mide('Piezas con código de enchufe', !!k.conector, `${k.nombre} (${c.id})`);
-      if (M) mide('Piezas con su lugar en el auto 3D', M.sitioDe(c, k).exacto, `${k.nombre} (${c.id})`);
+      if (M) mide('Piezas con su lugar en el auto 3D', (M.para?.(c) || M).sitioDe(c, k).exacto, `${k.nombre} (${c.id})`);
       if (k.conector) for (const e of new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => partir(r)[0] === k.id).map(r => k.pin?.[partir(r)[1]] || partir(r)[1]).filter(n => /\d$/.test(n)).map(n => enchufeDe(k, n)))) mide('Enchufes con su forma', k.tipo === 'computador' || !!a.enchufes?.[e], e);
     }
     mide('Sistemas con pruebas paso a paso', c.diagnostico.length >= 3, c.id);

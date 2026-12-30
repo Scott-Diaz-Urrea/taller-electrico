@@ -270,6 +270,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Luces, limpiaparabrisas y vidrios del Accent RB (te-v117)
+- `conocimiento/autos/accent-rb-luces.js`: `lucesRB(...)` devuelve nueve circuitos por motor: `viraje`, `viraje3` (unidad de tres destellos), `freno_luces`, `limpia`, `luneta` (hatchback) y un alzavidrios por puerta. El RB pasa de 59 a 68 sistemas. `faros` y `cierre` se completaron en `accent-rb-carroceria.js` con pines y colores.
+- Los conectores M, F, D y R se llaman igual en las láminas viejas y en las de 2019. Los del frente cambian de nombre y los faros también de pines: se dibuja la lámina vieja y el cambio va en una nota.
+- `ENCHUFES_RB`: caras de E106, E158, M02-W y M18, del manual de taller. Las demás faltan (12 % con forma).
+- `fus(..., usa)`: el RB tiene dos F23 de 15 A, uno en cada caja. `usa` es una palabra de su lista de consumos y los distingue.
+- `js/vivo.js`: el contacto interno de un conmutador sin pin propio ya no muestra «1» o «2», que se leían como número de pin.
+- `medir-auto.mjs` mide el lugar en 3D con la carrocería de cada circuito (`para`).
+
 ### Accent RB en 3D (te-v116)
 - `conocimiento/autos/accent-rb-3d.js`: sedán (4,370 m) por defecto y hatchback (4,115 m) en `posicion5`, `neblinero_tras` y `porton`. Las posiciones salen de las vistas de ubicación del manual de taller del RB; el archivo dice cuáles no tienen vista propia. `volDel` es estimado.
 - El molde acepta datos por auto: `vano` (cuánto se corren batería, caja, computador, filtro y torres respecto del i10), `rotulo`, `refs` (marcas para calzar fotos), `propio` (lugar en palabras) y `fuente` (de dónde salen las posiciones).

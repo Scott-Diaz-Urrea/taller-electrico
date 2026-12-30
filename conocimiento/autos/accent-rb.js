@@ -6,14 +6,15 @@
 // El dibujo es propio de la app. Lo que la lámina no da no se inventa.
 import { hacerCircuito, piezas } from './grand-i10.js';
 import { carroceriaRB, MASAS_CARROCERIA, OTRO_CARROCERIA, REEMPLAZA_CARROCERIA } from './accent-rb-carroceria.js';
+import { lucesRB, MASAS_LUCES, OTRO_LUCES, REEMPLAZA_LUCES_RB, ENCHUFES_RB } from './accent-rb-luces.js';
 
 const { BAT, V, R, CD, DADO, CORTADO, SUELTO, PANEL, D30, tierra, nucleo } = piezas, MOTOR = 'Compartimento del motor';
 const lista = t => Object.fromEntries(t.split(' ').map(x => x.split('=')));
 // A qué masa llega cada pieza: hoja SD130. Clave: enchufe, o enchufe y pin.
-const MASA_DE = lista('E100-K:4=GE104 E100-K:3=GE105 E100-K:77=GE105 F09=GF06 E131=GE102 E126=GE105 E170=GE101 M08=GM02 M07=GM02 M09=GE104 E114=GE104 ' + MASAS_CARROCERIA);
+const MASA_DE = lista('E100-K:4=GE104 E100-K:3=GE105 E100-K:77=GE105 F09=GF06 E131=GE102 E126=GE105 E170=GE101 M08=GM02 M07=GM02 M09=GE104 E114=GE104 ' + MASAS_CARROCERIA + ' ' + MASAS_LUCES);
 const masaDe = (id, comps, k, pin) => { const p = comps.find(x => x.tipo === 'masa')?.nombre.match(/\bG[A-Z]\d+/g) || [], c = String(k.conector || '').split(' ')[0], g = MASA_DE[`${c}:${k.pin?.[pin] || pin}`] || MASA_DE[c]; return p.includes(g) ? g : undefined; };
 // Cables que cambian de color en una unión: circuito/pieza.pin y el color que se ve en ese extremo
-const OTRO = lista('encendido/b1.-=P/B encendido/b2.-=G/B encendido/b3.-=P encendido/b4.-=W encendido/f33.salida=Br frenos/int.salida=W calefaccion/relv.87=L encendido/b3.+=B/Y clima_auto/relv.87=L ' + OTRO_CARROCERIA);
+const OTRO = lista('encendido/b1.-=P/B encendido/b2.-=G/B encendido/b3.-=P encendido/b4.-=W encendido/f33.salida=Br frenos/int.salida=W calefaccion/relv.87=L encendido/b3.+=B/Y clima_auto/relv.87=L ' + OTRO_CARROCERIA + ' ' + OTRO_LUCES);
 const otroColor = (id, r, cod) => { const o = OTRO[`${id.slice(5)}/${r}`]; return o === cod ? undefined : o; };
 // La lámina solo dice el arnés de cada punto de masa (FRONT, MAIN, FLOOR, TAIL GATE), no el sitio exacto.
 const circuito = hacerCircuito({ masaDe, otroColor, porCuerpo: { 'direccion/dir': 'carrocería' }, lugares: Object.fromEntries([['GE101 GE102 GE103 GE104 GE105 GE106', 'vano motor o frente (arnés del frente)'], ['GM01 GM02 GM03 GM04', 'detrás del tablero (arnés del tablero)'], ['GF01 GF02 GF03 GF04 GF05 GF06 GF07', 'piso o maleta (arnés del piso)'], ['GR01', 'dentro del portón'], ['GR02', 'junto a la luneta']].flatMap(([g, t]) => g.split(' ').map(x => [x, t]))) });
@@ -286,7 +287,7 @@ function motor(p) {
       vivo: { ...nucleo({ 34: 'carga', 38: 'carga' }), contacto: ['f26', 'f17i'], controles: [{ id: 'pie', txt: 'Pisar el freno', comp: 'int', abre: 'int2' }] }, donde: { int: 'pedales', int2: 'pedales' },
       diag: [['Fusibles.', V, 'F15 de 15 A y F17 de 10 A del panel, los dos lados', DADO, '12 V en ambos lados', 'F15 quemado: tampoco prenden las luces de freno. Busca un portalámparas derretido o un cable a masa atrás.', 'f15.salida'], ['Contacto de las luces.', V, 'Pin 4 (blanco) del E128', 'Pisando el freno', '12 V', 'Llega al pin 3 (amarillo) y no sale por el 4: interruptor desajustado o malo.', 'int.salida'],
         ['Señales al computador.', V, 'Pin 34 (rojo) y pin 38 (azul)', 'Contacto dado, pisando y soltando', 'Pisado: 12 V en el 34 y 0 V en el 38. Suelto: al revés', 'Uno no cambia: ese contacto, su fusible o su cable. Es la causa del P0504.', 'ecu.38'], ['Paso por el módulo de luces de freno.', R, 'M43, del pin 5 al pin 6, y del pin 6 al pin 34 del computador', CORTADO, 'Suena', 'Si no suena, el corte está en el módulo de luces de freno o en su enchufe.', 'ecu.34']],
-      notas: ['El cable del pin 34 cambia de color en el camino: sale blanco del interruptor, pasa por el módulo de luces de freno (M43, entra por el 5 y sale por el 6, rosado) y llega rojo al computador.', 'El cable azul del segundo contacto sale del E128 por el pin que queda libre: los otros tres son amarillo (3), blanco (4) y rosado (1).', 'Si falla una sola luz de freno, revisa su ampolleta y su masa: esa parte está en el diagrama general de luces de freno.'],
+      notas: ['El cable del pin 34 cambia de color en el camino: sale blanco del interruptor, pasa por el módulo de luces de freno (M43, entra por el 5 y sale por el 6, rosado) y llega rojo al computador.', 'El cable azul del segundo contacto sale del E128 por el pin que queda libre: los otros tres son amarillo (3), blanco (4) y rosado (1).', 'Las luces de atrás tienen su propio dibujo: Luces de freno.'],
     }),
     circuito({
       id: id('inmovilizador'), base: 'alarma', nombre: 'Inmovilizador', desc: 'El módulo lee el chip de la llave y se lo pasa al computador por un solo cable. Si no lo reconoce, el motor no parte o se apaga al par de segundos.',
@@ -298,7 +299,7 @@ function motor(p) {
     }),
   ];
   const cuerpo = carroceriaRB({ id, circuito, fus, rele, MOTOR, piezas, ECU, NUCLEO, RELE, F26, F16, F23, REL, DE23 });
-  circuitos.push(...cuerpo.circuitos);
+  circuitos.push(...cuerpo.circuitos, ...lucesRB({ id, circuito, fus, piezas }));
 
   // ---------- del código del escáner a la pieza ----------
   const codigos = {}, pon = (cods, circ, comp, ref, falla, txt) => cods.split(' ').forEach(c => { codigos[c] = { circ: id(circ), comp, ref: comp + '.' + ref, falla, txt }; });
@@ -338,9 +339,9 @@ function motor(p) {
 
   for (const [cods, circ, comp, ref, falla, txt, paso, titulo] of cuerpo.codigos) { pon(cods, circ, comp, ref, falla, txt); for (const c of cods.split(' ')) Object.assign(codigos[c], paso === undefined ? {} : { paso }, titulo ? { titulo } : {}); }
 
-  const reemplaza = Object.fromEntries(('alimentacion_ecu:alimentacion inyectores:inyectores encendido:encendido sonda_oxigeno:sondas sensor_5v:5v sensor_temperatura:temperatura bomba_combustible:bomba partida:partida carga:carga electroventilador:ventilador aire_acondicionado:aire ventilador_interior:calefaccion ' + REEMPLAZA_CARROCERIA).split(' ').map(x => { const [a, b] = x.split(':'); return [a, id(b)]; }));
+  const reemplaza = Object.fromEntries(('alimentacion_ecu:alimentacion inyectores:inyectores encendido:encendido sonda_oxigeno:sondas sensor_5v:5v sensor_temperatura:temperatura bomba_combustible:bomba partida:partida carga:carga electroventilador:ventilador aire_acondicionado:aire ventilador_interior:calefaccion ' + REEMPLAZA_CARROCERIA + ' ' + REEMPLAZA_LUCES_RB).split(' ').map(x => { const [a, b] = x.split(':'); return [a, id(b)]; }));
   return {
-    slug: 'hyundai-accent-verna', id: p.id, etiqueta: p.etiqueta, niveles, tabla: 'hyundai-RB', version: 'Accent RB', nombre: `Accent RB, motor ${p.id} (${p.cod})`, motor: `${p.id} (${p.cod})`, conector: 'E100-K',
+    slug: 'hyundai-accent-verna', id: p.id, etiqueta: p.etiqueta, niveles, tabla: 'hyundai-RB', version: 'Accent RB', nombre: `Accent RB, motor ${p.id} (${p.cod})`, motor: `${p.id} (${p.cod})`, conector: 'E100-K', enchufes: ENCHUFES_RB,
     aviso: `Corresponde al Accent RB a bencina, motor ${p.id} (${p.cod}). El diésel y el All New Accent (desde 2024) son otros y no llevan estos pines.`, fuente: 'Esquema de Hyundai para el Accent RB, motores Gamma 1.4 y 1.6', pines: PINES, circuitos, cables: {}, codigos, reemplaza,
     cualTengo: 'Mira el código estampado en el block o en el padrón: G4FA es el 1.4 y G4FC es el 1.6. Cambian seis pines del computador; los colores son los mismos.',
   };

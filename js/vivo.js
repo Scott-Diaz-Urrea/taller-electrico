@@ -137,7 +137,8 @@ function caja(g, k, cid, dentro) {
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
     if (k.pin?.[p] && k.tipo === 'conmutador') txt(g, k.pin[p], x + 7, arriba ? 24 : H - 15, 'v-pin num');
     else if (k.pin?.[p] && k.tipo === 'rele') { txt(g, k.pin[p], x + 7, arriba ? 1 : H + 5, 'v-pin num'); txt(g, p, x + 6, arriba ? 22 : H - 14, 'v-pin'); } // el pin de la base afuera, el borne adentro
-    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl + (k.pin[p].length > 4 && k.cols > 1 ? ' largo' : '')); if (!dentro) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${mod && k.cols > 1 && corto(k, p).length > 5 ? ' largo' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
+    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl + (k.pin[p].length > 4 && k.cols > 1 ? ' largo' : '')); if (!dentro) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (k.tipo === 'conmutador' && k.conector && Object.values(k.pin || {}).length && /^[12]$/.test(p)) ; // contacto interno sin pin: un 1 suelto se leería como pin 1
+    else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${mod && k.cols > 1 && corto(k, p).length > 5 ? ' largo' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
     const a = px(0), b = px(1);

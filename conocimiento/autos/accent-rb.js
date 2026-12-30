@@ -7,11 +7,12 @@
 import { hacerCircuito, piezas } from './grand-i10.js';
 import { carroceriaRB, MASAS_CARROCERIA, OTRO_CARROCERIA, REEMPLAZA_CARROCERIA } from './accent-rb-carroceria.js';
 import { lucesRB, MASAS_LUCES, OTRO_LUCES, REEMPLAZA_LUCES_RB, ENCHUFES_RB } from './accent-rb-luces.js';
+import { confortRB, MASAS_CONFORT, REEMPLAZA_CONFORT, ENCHUFES_CONFORT } from './accent-rb-confort.js';
 
 const { BAT, V, R, CD, DADO, CORTADO, SUELTO, PANEL, D30, tierra, nucleo } = piezas, MOTOR = 'Compartimento del motor';
 const lista = t => Object.fromEntries(t.split(' ').map(x => x.split('=')));
 // A qué masa llega cada pieza: hoja SD130. Clave: enchufe, o enchufe y pin.
-const MASA_DE = lista('E100-K:4=GE104 E100-K:3=GE105 E100-K:77=GE105 F09=GF06 E131=GE102 E126=GE105 E170=GE101 M08=GM02 M07=GM02 M09=GE104 E114=GE104 ' + MASAS_CARROCERIA + ' ' + MASAS_LUCES);
+const MASA_DE = lista('E100-K:4=GE104 E100-K:3=GE105 E100-K:77=GE105 F09=GF06 E131=GE102 E126=GE105 E170=GE101 M08=GM02 M07=GM02 M09=GE104 E114=GE104 ' + MASAS_CARROCERIA + ' ' + MASAS_LUCES + ' ' + MASAS_CONFORT);
 const masaDe = (id, comps, k, pin) => { const p = comps.find(x => x.tipo === 'masa')?.nombre.match(/\bG[A-Z]\d+/g) || [], c = String(k.conector || '').split(' ')[0], g = MASA_DE[`${c}:${k.pin?.[pin] || pin}`] || MASA_DE[c]; return p.includes(g) ? g : undefined; };
 // Cables que cambian de color en una unión: circuito/pieza.pin y el color que se ve en ese extremo
 const OTRO = lista('encendido/b1.-=P/B encendido/b2.-=G/B encendido/b3.-=P encendido/b4.-=W encendido/f33.salida=Br frenos/int.salida=W calefaccion/relv.87=L encendido/b3.+=B/Y clima_auto/relv.87=L ' + OTRO_CARROCERIA + ' ' + OTRO_LUCES);
@@ -231,7 +232,7 @@ function motor(p) {
         ['Señal de partida.', V, 'Pin 12 (rosado) del computador', 'Dando partida, embrague pisado', '12 V', 'Sin 12 V: sigue con el interruptor del embrague y el fusible.', 'ecu.12'], ['Interruptor del embrague.', V, 'Pin 1 (amarillo) y pin 2 (rosado) del E107', 'Dando partida, embrague pisado', '12 V en los dos', 'Solo en el 1: interruptor malo o desajustado. En ninguno: fusible F39.', 'lock.salida'],
         ['Fusible de la señal.', V, 'Fusible F39 de 10 A del panel, los dos lados', 'Dando partida', '12 V en ambos lados', 'Sin voltaje en ninguno: chapa, pin 3 (blanco) del M17, o fusible F10 de la caja del motor.', 'f39.salida'], ['Orden del computador.', V, `Cable negro del pin ${p.partida}`, 'Dando partida', 'Baja a casi 0 V', 'Se queda en 12 V: el computador no autoriza. Revisa el inmovilizador y la señal del pin 12.', 'ecu.' + p.partida],
         ['Relé.', V, 'Base E167: pin 1 (verde) siempre, y pin 2 (rojo) dando partida', 'Dando partida', '12 V en los dos', PRUEBA_RELE('E167', 'el motor gira'), 'rel.87'], ['Caída en la masa del motor.', CD, 'Carcasa del motor de partida a negativo de batería', 'Dando partida', 'Menos de 0,5 V', 'Limpia y aprieta la masa entre motor y carrocería.', 'mp.masa']],
-      notas: ['Caja automática: en lugar del interruptor del embrague va el selector de marchas. De cuatro marchas: E101, entra por el pin 10 (amarillo) y sale por el 9 (rosado). De seis marchas: E155, entra por el 1 (amarillo) y sale por el 2 (rosado). Solo parte en P o N.', 'Con botón de partida la señal sale de la caja de relés de la llave inteligente y no de la chapa.', 'El fusible F10 figura de 50 A en la tabla y de 40 A en el dibujo de la caja: pon el que diga la tapa.', ...nota16('el mando del relé de partida sale por el pin 52.')],
+      notas: ['Caja automática: en lugar del interruptor del embrague va el selector de marchas. De cuatro marchas: E101, entra por el pin 10 (amarillo) y sale por el 9 (rosado). De seis marchas: E155, entra por el 1 (amarillo) y sale por el 2 (rosado). Solo parte en P o N.', 'Con botón de partida la señal sale del módulo de llave inteligente y no de la chapa. Mira el dibujo Partida con botón.', 'El fusible F10 figura de 50 A en la tabla y de 40 A en el dibujo de la caja: pon el que diga la tapa.', ...nota16('el mando del relé de partida sale por el pin 52.')],
     }),
     circuito({
       id: id('carga'), base: 'carga', nombre: 'Carga (alternador)', desc: 'El cable grueso lleva la corriente del alternador a la batería por el fusible F6 de 125 A. El cable del borne L prende el testigo del tablero y activa el alternador.',
@@ -299,7 +300,7 @@ function motor(p) {
     }),
   ];
   const cuerpo = carroceriaRB({ id, circuito, fus, rele, MOTOR, piezas, ECU, NUCLEO, RELE, F26, F16, F23, REL, DE23 });
-  circuitos.push(...cuerpo.circuitos, ...lucesRB({ id, circuito, fus, piezas }));
+  circuitos.push(...cuerpo.circuitos, ...lucesRB({ id, circuito, fus, piezas }), ...confortRB({ id, circuito, fus, rele, piezas, ECU, NUCLEO, F26, partida: p.partida }));
 
   // ---------- del código del escáner a la pieza ----------
   const codigos = {}, pon = (cods, circ, comp, ref, falla, txt) => cods.split(' ').forEach(c => { codigos[c] = { circ: id(circ), comp, ref: comp + '.' + ref, falla, txt }; });
@@ -339,9 +340,9 @@ function motor(p) {
 
   for (const [cods, circ, comp, ref, falla, txt, paso, titulo] of cuerpo.codigos) { pon(cods, circ, comp, ref, falla, txt); for (const c of cods.split(' ')) Object.assign(codigos[c], paso === undefined ? {} : { paso }, titulo ? { titulo } : {}); }
 
-  const reemplaza = Object.fromEntries(('alimentacion_ecu:alimentacion inyectores:inyectores encendido:encendido sonda_oxigeno:sondas sensor_5v:5v sensor_temperatura:temperatura bomba_combustible:bomba partida:partida carga:carga electroventilador:ventilador aire_acondicionado:aire ventilador_interior:calefaccion ' + REEMPLAZA_CARROCERIA + ' ' + REEMPLAZA_LUCES_RB).split(' ').map(x => { const [a, b] = x.split(':'); return [a, id(b)]; }));
+  const reemplaza = Object.fromEntries(('alimentacion_ecu:alimentacion inyectores:inyectores encendido:encendido sonda_oxigeno:sondas sensor_5v:5v sensor_temperatura:temperatura bomba_combustible:bomba partida:partida carga:carga electroventilador:ventilador aire_acondicionado:aire ventilador_interior:calefaccion ' + REEMPLAZA_CARROCERIA + ' ' + REEMPLAZA_LUCES_RB + ' ' + REEMPLAZA_CONFORT).split(' ').map(x => { const [a, b] = x.split(':'); return [a, id(b)]; }));
   return {
-    slug: 'hyundai-accent-verna', id: p.id, etiqueta: p.etiqueta, niveles, tabla: 'hyundai-RB', version: 'Accent RB', nombre: `Accent RB, motor ${p.id} (${p.cod})`, motor: `${p.id} (${p.cod})`, conector: 'E100-K', enchufes: ENCHUFES_RB,
+    slug: 'hyundai-accent-verna', id: p.id, etiqueta: p.etiqueta, niveles, tabla: 'hyundai-RB', version: 'Accent RB', nombre: `Accent RB, motor ${p.id} (${p.cod})`, motor: `${p.id} (${p.cod})`, conector: 'E100-K', enchufes: { ...ENCHUFES_RB, ...ENCHUFES_CONFORT },
     aviso: `Corresponde al Accent RB a bencina, motor ${p.id} (${p.cod}). El diésel y el All New Accent (desde 2024) son otros y no llevan estos pines.`, fuente: 'Esquema de Hyundai para el Accent RB, motores Gamma 1.4 y 1.6', pines: PINES, circuitos, cables: {}, codigos, reemplaza,
     cualTengo: 'Mira el código estampado en el block o en el padrón: G4FA es el 1.4 y G4FC es el 1.6. Cambian seis pines del computador; los colores son los mismos.',
   };

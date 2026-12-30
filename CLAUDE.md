@@ -270,6 +270,15 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Radio, espejos, sensores y llave inteligente del Accent RB (te-v118)
+
+- `conocimiento/autos/accent-rb-confort.js`: once dibujos por motor (parlantes, mandos del volante, micrófono y antena, USB, espejos, sensores de retroceso sedán y hatchback, partida con botón, relés del botón, antenas y manillas, bloqueo de la dirección). El Accent queda en 79 sistemas.
+- Láminas de 2019 (SD961, SD876, SD957, SD954-3 a 6, SD360-3) cruzadas con el esquema sin fecha. Si un color cambia, va el del esquema sin fecha y el de 2019 en una nota.
+- Las resistencias de los botones del volante y 17 caras de enchufe (`ENCHUFES_CONFORT`) salen del manual de taller. En el tablero, M01-B y M01-C de la lámina son C y D de la figura del manual; el M01-D no se pudo identificar y queda sin cara.
+- Los sensores van en dos dibujos: R21 en el sedán, R22 en el hatchback (`para` elige el cuerpo 3D por `sensores5`).
+- Corregido en Partida: con botón, la señal sale del módulo de llave inteligente (M32-A pin 17), no de la caja de relés.
+- No se agregó la cámara de retroceso: la lámina la marca solo para Australia.
+
 ### Luces, limpiaparabrisas y vidrios del Accent RB (te-v117)
 - `conocimiento/autos/accent-rb-luces.js`: `lucesRB(...)` devuelve nueve circuitos por motor: `viraje`, `viraje3` (unidad de tres destellos), `freno_luces`, `limpia`, `luneta` (hatchback) y un alzavidrios por puerta. El RB pasa de 59 a 68 sistemas. `faros` y `cierre` se completaron en `accent-rb-carroceria.js` con pines y colores.
 - Los conectores M, F, D y R se llaman igual en las láminas viejas y en las de 2019. Los del frente cambian de nombre y los faros también de pines: se dibuja la lámina vieja y el cambio va en una nota.

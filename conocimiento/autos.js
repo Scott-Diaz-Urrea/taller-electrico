@@ -1,12 +1,13 @@
 // Autos con circuitos propios: pin, color de cable y conector reales (conocimiento/autos/<modelo>.js).
-import GRAND_I10 from './autos/grand-i10.js';
+import GRAND_I10, { COL as N } from './autos/grand-i10.js';
 import GRAND_I10_10 from './autos/grand-i10-10.js';
 import ACCENT_RB from './autos/accent-rb.js';
+import SAIL from './autos/sail.js';
 import { de2013, de2018 } from './autos/grand-i10-2013.js';
 import { CIRCUITOS } from './circuitos.js';
 
 // Un auto con varios motores tiene una entrada por motor y por grupo de años, con el mismo slug. La primera es la que se muestra si no se ha elegido.
-export const AUTOS = [...[GRAND_I10, GRAND_I10_10].flatMap(a => [de2018(a), de2013(a)]), ...ACCENT_RB];
+export const AUTOS = [...[GRAND_I10, GRAND_I10_10].flatMap(a => [de2018(a), de2013(a)]), ...ACCENT_RB, ...SAIL];
 const guarda = {}; // lo elegido en este equipo, por auto
 const leer = (k, s) => { const n = k + s; if (!(n in guarda)) { try { guarda[n] = localStorage.getItem(n); } catch { guarda[n] = null; } } return guarda[n]; };
 const poner = (k, s, v) => { if (leer(k, s) === v) return; guarda[k + s] = v; try { localStorage.setItem(k + s, v); } catch { /* sin almacenamiento: vale mientras la app esté abierta */ } };
@@ -37,7 +38,6 @@ export function conCables(auto, c) {
   const x = auto?.cables[c.id]; if (!x) return c;
   return { ...c, conexiones: c.conexiones.map(w => { const d = x[w.desde + '>' + w.hasta]; if (!d) return w; const [color, franja] = colorDe(d[0]); return { ...w, ...(d[0] ? { cod: d[0], color, franja } : {}), nota: d[1] }; }) };
 }
-const N = { B: 'negro', W: 'blanco', R: 'rojo', G: 'verde', L: 'azul', Y: 'amarillo', Br: 'café', Gr: 'gris', O: 'naranjo', P: 'rosado' };
 export const colorDe = cod => (cod || '').split('/').map(c => N[c]);
 
 // La falla que se dibuja para un código: el mismo formato que usa conocimiento/simular.js.

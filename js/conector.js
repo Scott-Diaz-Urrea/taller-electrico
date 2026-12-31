@@ -3,16 +3,17 @@ import { COLORES_CABLE } from '../conocimiento/normas.js';
 import { autoDeCircuito, colorDe } from '../conocimiento/autos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const HEX = Object.fromEntries(COLORES_CABLE.map(c => [c.id, c.hex]));
+export const HEX = { ...Object.fromEntries(COLORES_CABLE.map(c => [c.id, c.hex])), morado: '#6a1b9a', 'verde oscuro': '#1b5e20', 'azul claro': '#64b5f6', 'azul oscuro': '#0d2c6b' }; // los cuatro últimos, de Chevrolet
 // color de un cable en uno de sus extremos: algunos cambian en el camino (x.otro)
 export const colorEn = (x, r) => x.otro && x.otro.ref === r ? [x.otro.color, x.otro.franja] : [x.color, x.franja];
-export const nombreColor = (color, franja) => color ? color + (franja ? ' con línea ' + ({ negro: 'negra', blanco: 'blanca', rojo: 'roja', amarillo: 'amarilla', naranjo: 'naranja', rosado: 'rosada' }[franja] || franja) : '') : '';
+export const nombreColor = (color, franja) => color ? color + (franja ? ' con línea ' + ({ negro: 'negra', blanco: 'blanca', rojo: 'roja', amarillo: 'amarilla', naranjo: 'naranja', rosado: 'rosada', morado: 'morada' }[franja] || franja) : '') : '';
 export const muestra = (color, franja) => `<i class="cable-m" style="--c:${HEX[color] || '#999'};--f:${HEX[franja] || HEX[color] || '#999'}" aria-hidden="true"></i>`;
 export const cable = cod => { const [c, f] = colorDe(cod); return `${muestra(c, f)}${esc(nombreColor(c, f))}`; };
 
 // Orden del conector E100-K visto en el esquema: cuatro filas de 22 y un bloque de seis pines gruesos.
 const FILAS = [[94, 73], [72, 51], [50, 29], [28, 7]], GRUESOS = [[6, 5], [4, 3], [2, 1]];
 export function caraConector(auto, activos = []) {
+  if (auto.sinCara) return ''; // no se conoce la forma del enchufe: queda la lista de pines
   const act = new Set(activos.map(String)), casilla = (n, x, y, w, h) => {
     const p = auto.pines[n], [c, f] = p ? colorDe(p[0]) : [];
     return `<g class="cn-p${p ? c ? '' : ' liso' : ' vacio'}${act.has(String(n)) ? ' si' : ''}" ${p ? `data-pin="${n}" role="button" tabindex="0" aria-label="Pin ${n}: ${esc(p[1])}"` : ''}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${c ? `style="fill:${HEX[c]}"` : ''}/>${f ? `<rect class="fr" x="${x + 2}" y="${y + h - 7}" width="${w - 4}" height="5" style="fill:${HEX[f]}"/>` : ''}<text x="${x + w / 2}" y="${y + h / 2 + (f ? 1 : 4)}" ${c ? `style="fill:${claro(HEX[c]) ? '#161614' : '#fff'}"` : ''}>${n}</text></g>`;
@@ -65,7 +66,7 @@ export function formaPieza(c, k, pin) {
 // Lista de los pines de una pieza dentro del circuito: número, color y a dónde va cada uno.
 export function tablaPines(c, k, pin) {
   const auto = autoDeCircuito(c.id), nom = id => c.componentes.find(x => x.id === id), filas = [];
-  if (k.tipo === 'computador') return auto ? `<div class="cn-mini">${caraConector(auto, c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)).filter(n => !pin || n === pin))}</div>${pin && auto.niveles?.[pin] ? `<p class="cn-n"><strong>El pin ${esc(pin)} debe marcar</strong> ${esc(auto.niveles[pin])}.</p>` : ''}<p class="fuente">${auto.conector ? `Conector ${esc(auto.conector)}. ` : ''}Cuenta los pines por el número marcado en el enchufe.</p>` : '';
+  if (k.tipo === 'computador') return auto ? `<div class="cn-mini"${auto.sinCara ? ' hidden' : ''}>${caraConector(auto, c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)).filter(n => !pin || n === pin))}</div>${pin && auto.niveles?.[pin] ? `<p class="cn-n"><strong>El pin ${esc(pin)} debe marcar</strong> ${esc(auto.niveles[pin])}.</p>` : ''}<p class="fuente">${auto.conector ? `Conector ${esc(auto.conector)}. ` : ''}Cuenta los pines por el número marcado en el enchufe.</p>` : '';
   const num = c.vivo?.mod?.[k.id] && [...new Set(c.conexiones.flatMap(x => [x.desde, x.hasta]).filter(r => r.startsWith(k.id + '.')).map(r => r.slice(k.id.length + 1)))];
   if (!k.pin && !num) return '';
   // módulo con pines numerados: la letra es el enchufe (C17 = M04-C, pin 17)

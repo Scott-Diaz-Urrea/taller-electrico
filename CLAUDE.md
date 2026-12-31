@@ -270,6 +270,18 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Chevrolet Sail 2010 a 2014, motor 1.4 (te-v120)
+
+- `conocimiento/autos/sail.js` (motor y códigos) y `sail-carroceria.js` (luces, vidrios, cierre, tablero, ABS, radio…): 48 sistemas y 203 códigos. Tercer auto con pines propios, todavía sin 3D.
+- Fuente: láminas de fábrica de 2010 y mediciones de un Sail 1.4 de 2012 (`manuales/chevrolet/sail-esquemas/`, privado). El 1.4 tiene dos órdenes del enchufe del computador: se dibuja el comprobado en el auto y la nota de cada circuito da el otro.
+- El Sail desde 2015 comparte el slug `chevrolet-sail` pero es otro auto: el campo `limite` pone el aviso arriba de la lista y de cada circuito.
+- `sinCara: true`: no se conoce la cara del enchufe del computador ni los códigos de enchufe. Queda la lista de pines abierta, y la lista de circuitos muestra pines o fusibles.
+- Colores de GM (`COLORES_GM` en `grand-i10.js`): se dejan como vienen en la lámina (BK, D-GN…). La tabla de colores vive solo ahí; `autos.js` la importa.
+- En `cx`, la quinta y sexta columnas son el color visto en cada extremo cuando el cable cambia en una unión. La masa va en cada pieza (`g`), por pin si tiene varias.
+- `hacerCircuito` acepta `ultimos`: los pines del computador que van al final del dibujo. Un relé que recibe corriente por el 87 y por el 87a (`llega` en `diagrama.js`) los dibuja arriba.
+- Contradicciones de la lámina, dichas en la app: espejo derecho (pines 1 y 2 cruzados), sensor de temperatura del aire (pines 7 y 12), fusibles F6, EF8 y JEF4 (amperaje distinto al de la tapa).
+- Fuera, por falta de lámina: airbag, sensor de levas, motor 1.2 (no se vendió en Chile) y caja automatizada.
+
 ### Interior, techo y redes del Accent RB (te-v119)
 
 - `conocimiento/autos/accent-rb-interior.js`: luz interior (reemplaza la anterior), luz de maleta sedán y hatchback, techo corredizo, aviso de cinturón, luz del tablero y botones, altura de faros, red de carrocería, línea K y presión de neumáticos. El Accent queda en 88 sistemas.

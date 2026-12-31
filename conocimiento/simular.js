@@ -129,7 +129,7 @@ export function resolver(c, estado = {}, falla = null, op = {}) {
         case 'sensor_map': if (!mal) { const g = estado.giro ?? 0.5; res(p('5V'), p('señal'), 5000 * (1 - g)); res(p('señal'), p('masa'), 5000 * g); res(p('temp'), p('masa'), 2000); } break;
         case 'mariposa': if (!mal) { const g = estado.giro ?? 0.5, q = 0.16 + 0.38 * g; res(p('5V'), p('señal 1'), 5000 * (1 - q)); res(p('señal 1'), p('masa'), 5000 * q); res(p('5V'), p('señal 2'), 2e4); if ((V[p('5V')] ?? 0) - (V[p('masa')] ?? 0) > 2) S.push([p('señal 2'), p('masa'), 4.65 - 1.1 * g, 500]); res(p('motor +'), p('motor -'), 3); } break;
         case 'pedal': if (!mal) { const g = estado.giro ?? 0.5; for (const [n, q] of [[1, g], [2, g]]) { res(p('5V ' + n), p('señal ' + n), 5000 * (1 - q)); res(p('señal ' + n), p('masa ' + n), 5000 * q); } } break;
-        case 'sensor_hall': if (!mal) { res(p('+'), p('masa'), 1500); if (estado.diente && (V[p('+')] ?? 0) - (V[p('masa')] ?? 0) > 6) res(p('señal'), p('masa'), 20); } break;
+        case 'sensor_hall': if (!mal) { res(p('+'), p('masa'), 1500); if (estado.diente && (V[p('+')] ?? 0) - (V[p('masa')] ?? 0) > 4) res(p('señal'), p('masa'), 20); } break;
         case 'sensor_inductivo': if (!mal) S.push([p('señal'), p('masa'), estado.gira ? 0.6 : 0, 800]); break;
         case 'sensor_picado': if (!mal) S.push([p('señal'), p('masa'), estado.golpe ? 0.3 : 0, 5e4]); break;
         case 'bobina_doble': if (!mal) { res(p('+'), p('1-4'), 1); res(p('+'), p('2-3'), 1); } break;

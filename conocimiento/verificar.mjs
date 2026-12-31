@@ -84,7 +84,7 @@ for (const cir of [...CIRCUITOS, ...AUTOS.flatMap(a => a.circuitos)]) {
       if (!comp) { err(`${cir.id}: componente inexistente en ${extremo}`); continue; }
       usados.add(cid);
       const pines = catalogo[comp.tipo]?.pines || [];
-      if (comp.corto && pin !== 'masa' ? !comp.corto[pin] : cir.vivo?.mod?.[cid] && !comp.corto ? !/^(?:[A-D]|[A-Z]\d+-)?\d+$/.test(pin) && ![...cir.vivo.mod[cid].alim, cir.vivo.mod[cid].masa].includes(pin) : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[3-6P]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
+      if (comp.corto && pin !== 'masa' ? !comp.corto[pin] : cir.vivo?.mod?.[cid] && !comp.corto ? !/^(?:[A-D]|[A-Z]\d+-)?\d+$/.test(pin) && ![...cir.vivo.mod[cid].alim, cir.vivo.mod[cid].masa].includes(pin) && !comp.pin?.[pin] : !pines.includes(pin) && !(cir.real && comp.tipo === 'conmutador' && /^[3-6P]$/.test(pin))) err(`${cir.id}: pin "${pin}" no existe en ${comp.tipo} (${extremo})`);
     }
     if (!['potencia', 'mando', 'masa'].includes(cx.rol)) err(`${cir.id}: rol ${cx.rol}`);
   }

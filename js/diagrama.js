@@ -149,8 +149,8 @@ export function armar(circuitos, pinesDe, op = {}) {
   const rangoDe = g => g === BAT ? 0 : g === MASA ? maxR + 1 : porGid[g].rango;
 
   // relé que recibe la corriente por el 87 y la entrega por el 30 (inversor de dos relés): en vivo se dibuja dado vuelta
-  if (op.vivo) for (const w of cables) if (w.pb === '87' && porGid[w.b]?.tipo === 'rele') porGid[w.b].vuelta = true;
-  const pinRele = (c, p) => c.vuelta ? { ...PIN_RELE, 30: ['abajo', 1], 87: ['arriba', 1] }[p] : PIN_RELE[p];
+  if (op.vivo) for (const w of cables) if (w.pb === '87' && porGid[w.b]?.tipo === 'rele') { porGid[w.b].vuelta = true; if (cables.some(z => z.b === w.b && z.pb === '87a')) porGid[w.b].llega = true; } // llega: la corriente también entra por el 87a
+  const pinRele = (c, p) => c.vuelta ? { ...PIN_RELE, 30: ['abajo', 1], 87: ['arriba', 1], ...(c.llega ? { '87a': ['arriba', 2] } : {}) }[p] : PIN_RELE[p];
 
   // ---- lado de cada pin ----
   for (const w of cables) for (const [g, p, otro] of [[w.a, w.pa, w.b], [w.b, w.pb, w.a]]) {

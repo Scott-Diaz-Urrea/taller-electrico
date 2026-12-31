@@ -137,7 +137,7 @@ function caja(g, k, cid, dentro) {
     pata(g, k, p, x, arriba ? 0 : H - 8, x, arriba ? 8 : H);
     if (k.pin?.[p] && k.tipo === 'conmutador') txt(g, k.pin[p], x + 7, arriba ? 24 : H - 15, 'v-pin num');
     else if (k.pin?.[p] && k.tipo === 'rele') { txt(g, k.pin[p], x + 7, arriba ? 1 : H + 5, 'v-pin num'); txt(g, p, x + 6, arriba ? 22 : H - 14, 'v-pin'); } // el pin de la base afuera, el borne adentro
-    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl + (k.pin[p].length > 4 && k.cols > 1 ? ' largo' : '')); if (!dentro) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (k.tipo === 'conmutador' && k.conector && Object.values(k.pin || {}).length && /^[12]$/.test(p)) ; // contacto interno sin pin: un 1 suelto se leería como pin 1
+    else if (k.pin?.[p]) { const cl = mod ? ' claro' : ''; txt(g, k.pin[p], x, arriba ? 24 : H - 13, 'v-pin medio num' + cl + (k.pin[p].length > 4 && k.cols > 1 ? ' largo' : '')); if (!dentro && corto(k, p) !== k.pin[p]) txt(g, corto(k, p), x, arriba ? 36 : H - 26, 'v-pin medio' + cl); } else if (k.tipo === 'conmutador' && k.conector && Object.values(k.pin || {}).length && /^[12]$/.test(p)) ; // contacto interno sin pin: un 1 suelto se leería como pin 1
     else if (!(k.tipo === 'motor_limpia' || k.tipo === 'motor_partida') || p !== 'masa') txt(g, corto(k, p), k.tipo === 'rele' || k.tipo === 'conmutador' ? x + 6 : x, arriba ? 22 : H - 14, `v-pin${mod ? ' claro' : ''}${mod && k.cols > 1 && corto(k, p).length > 5 ? ' largo' : ''}${k.tipo === 'rele' || k.tipo === 'conmutador' ? '' : ' medio'}`);
   }
   if (k.tipo === 'rele') {
@@ -146,7 +146,7 @@ function caja(g, k, cid, dentro) {
     const v = k.pines['30']?.lado === 'abajo'; pata(g, k, v ? '87' : '30', b, 8, b, 34); pata(g, k, v ? '30' : '87', b, 62, b, H - 8); el('circle', { cx: b, cy: 34, r: 3.200, class: 'lleno' }, g); el('circle', { cx: b, cy: 62, r: 3.200, class: 'lleno' }, g);
     const pal = L(g, b, 62, b, 36, v ? 'v-selector' : 'v-palanca'); L(g, a + 11, 48, b - 10, 48, 'v-punteada');
     if (v && k.pines['87a']) { // en reposo el 30 queda unido al 87a
-      const c = px(2); pata(g, k, '87a', c, H - 8, c, 38); pata(g, k, '87a', c, 38, b + 25, 38); el('circle', { cx: b + 23, cy: 38, r: 3.200, class: 'lleno' }, g);
+      const c = px(2); pata(g, k, '87a', c, k.pines['87a'].lado === 'arriba' ? 8 : H - 8, c, 38); pata(g, k, '87a', c, 38, b + 25, 38); el('circle', { cx: b + 23, cy: 38, r: 3.200, class: 'lleno' }, g);
       pal.setAttribute('style', 'stroke:#1d1d1b'); k.selector = on => { pal.setAttribute('x2', on ? b : b + 21); pal.setAttribute('y2', on ? 36 : 40); };
     }
   } else if (k.tipo === 'conmutador') {
@@ -276,7 +276,7 @@ export function crearVivo(cont, c, op = {}) {
 
   // componentes
   // el color de cada cable, donde llega a la pieza. Si dos llegan al mismo pin, el segundo lo lleva donde sale.
-  const etiquetaColor = (cod, color, franja, x, y, duda) => { const g = el('g', { class: 'v-tag' + (duda ? ' duda' : ''), transform: `translate(${x},${y})` }, capaT), an = cod.length > 3 ? 42 : cod.length > 1 ? 37 : 28; el('rect', { x: -an / 2, y: -8, width: an, height: 16, rx: 3, class: 'fondo' }, g); el('rect', { x: -an / 2 + 1, y: -7, width: 9, height: 14, style: `fill:${HEX[color]}` }, g); if (franja) el('rect', { x: -an / 2 + 4, y: -7, width: 3, height: 14, style: `fill:${HEX[franja]}` }, g); txt(g, cod, 5, 4, ''); };
+  const etiquetaColor = (cod, color, franja, x, y, duda) => { const g = el('g', { class: 'v-tag' + (duda ? ' duda' : ''), transform: `translate(${x},${y})` }, capaT), an = cod.length > 5 ? 54 : cod.length > 4 ? 45 : cod.length > 3 ? 42 : cod.length > 1 ? 37 : 28; el('rect', { x: -an / 2, y: -8, width: an, height: 16, rx: 3, class: 'fondo' }, g); el('rect', { x: -an / 2 + 1, y: -7, width: 9, height: 14, style: `fill:${HEX[color]}` }, g); if (franja) el('rect', { x: -an / 2 + 4, y: -7, width: 3, height: 14, style: `fill:${HEX[franja]}` }, g); const t = txt(g, cod, 5, 4, ''); if (cod.length > 4) { t.setAttribute('textLength', cod.length > 5 ? 38 : 31); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } };
   if (conColor) { const ya = new Set(); for (const h of hilos) { const w = h?.w, q = w?.datos; if (!q?.cod) continue; const f = w.pts[w.pts.length - 1], k = f.join(), i = w.pts[0], sube = w.pts.length > 1 && f[1] < w.pts[w.pts.length - 2][1]; const en = w.tierra ? [i[0], i[1] + 34] : ya.has(k) ? [i[0], i[1] + 11] : [f[0], f[1] + (sube ? 13 : comps.some(k => k.tipo === 'rele' && k.pin && k.id === w.f.a[0].slice(2)) ? -21 : -12)]; ya.add(k); etiquetaColor(q.cod, q.color, q.franja, ...en, q.resp === 'no'); } }
   const nodos = { [bat]: { g: gb } }, puntos = { [bat + '.+']: [xBat, yBat - 31], [bat + '.-']: [xN, yBat + 30] };
   for (const k of comps) {

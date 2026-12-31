@@ -270,6 +270,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Frente y cola propios del Sail en 3D (te-v123)
+
+- `js/auto3d-sail.js`: `frenteSail` (dos parrillas de panal, insignia en la franja, faro que sube al tapabarro, neblinero redondo, patente en el parachoques) y `colaSail` (sedán: farol entero en la carrocería y corte de la tapa inclinado; 5 puertas: farol alto junto a la luneta, tercera luz dentro del vidrio, sin alerón). Lo pide `rostro: 'sail'` en el modelo; los demás autos usan el frente y la cola del molde.
+- Cada luz tiene su sección que enciende, también freno y viraje del sedán, que antes no tenían (`zonas`).
+- Referencia: unas 30 fotos de Wikimedia Commons (categoría Chevrolet Sail), varias tomadas en Chile; no se publican. El manual de 2012 confirma los dos redondos y las casillas del farol, y las ampolletas separadas del faro.
+- Aproximado, y la app lo dice: qué casilla del farol trasero es viraje y cuál retroceso.
+- Para dar rostro propio a otro auto: un archivo igual a este, otro valor de `rostro` y su línea en CORE.
+
 ### Cajas de fusibles y árbol de levas del Sail (te-v122)
 
 - `conocimiento/autos/sail-cajas.js`: las dos tapas del manual de 2012, puesto por puesto, con lo que alimenta cada fusible y de cuál cuelga. `cajas.js` reúne los planos de todos los autos: `js/caja.js`, `js/viaje.js` y el verificador importan de ahí, no de `grand-i10-cajas.js`.
@@ -285,7 +293,6 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - El voladizo delantero del sedán en ese manual no suma con su largo; se usa el del 5 puertas.
 - El motor va al revés que en el i10 (`vano.admision: 'atras'`): admisión, mariposa y alternador hacia el parabrisas; escape hacia el radiador.
 - Lugar probable, dicho en la app: computador, ABS, botón del neblinero trasero y perilla de altura. De las masas solo se sabe la zona.
-- El frente y los faroles son los del molde; no copian los del Sail.
 - Corrección a te-v120: la botonera de los vidrios va en la consola, no en la puerta del conductor, y las luces se prenden en la palanca.
 
 ### Chevrolet Sail 2010 a 2014, motor 1.4 (te-v120)

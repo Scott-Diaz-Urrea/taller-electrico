@@ -31,7 +31,11 @@ Muestra el porcentaje de cada punto y nombra lo que falta. Hay que correrlo por 
 
 - Un archivo como `grand-i10-3d.js`, con tres cosas: la posición de cada enchufe en metros, las piezas sin enchufe propio (`sin`) y las medidas del auto (`medidas`: largo, ancho, alto, distancia entre ejes y del eje delantero a la punta).
 - Se registra en `MODELOS_3D` (`conocimiento/autos-3d.js`) y en CORE de `sw.js`. Los botones aparecen solos.
-- El molde (`molde-3d.js`) estira la carrocería, el arnés y las vistas. Es un hatchback de cinco puertas: sirve para autos parecidos. Un sedán, un SUV o una camioneta necesita primero su propia carrocería en `js/auto3d.js`.
+- El molde (`molde-3d.js`) estira la carrocería, el arnés y las vistas. Sirve para hatchback de cinco puertas y, con `cuerpo: 'sedan'`, para sedanes chicos. Un SUV o una camioneta necesita primero su propia carrocería en `js/auto3d.js`.
+- Sin código de enchufe en las láminas, el sitio sale del nombre de la pieza: `sin: [[expresión, sitio, circuito]]`; el tercer valor solo hace falta si el mismo nombre está en varios sitios.
+- Dos carrocerías del mismo auto: `cuerpos` (ver `sail-3d.js`). El botón para elegir aparece solo.
+- Frente y cola propios: un archivo como `js/auto3d-sail.js` y `rostro` en el modelo. Cada luz necesita su sección (`zona`), o no se ve encendida.
+- Las cajas de fusibles van en un plano por auto, reunidos en `conocimiento/autos/cajas.js`.
 
 ## 5. Antes de publicar
 

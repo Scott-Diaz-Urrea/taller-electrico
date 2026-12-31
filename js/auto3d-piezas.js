@@ -11,7 +11,10 @@ const metal = { metalness: .75, roughness: .35 };
 export function formaDe(k) {
   const n = k.nombre, t = k.tipo, c = k.conector || '';
   if (/^(fusible|rele|masa|obd|bateria|alternador|motor_partida|motor_limpia|mariposa|toma|bobina_doble|pedal)$/.test(t)) return t;
+  if (!c && t === 'ampolleta') return /techo|patente|tercera/i.test(n) ? 'plafon' : 'ampolleta';
   if (/^(ampolleta|led)$/.test(t)) return /^(F02|F03|F10|F14|F15|F16|F11|F13|F17|F36|R05|E1\d\d|M26)/.test(c) ? /^(F02|F03|F10|F17|F16|F13|M26|R05)/.test(c) ? 'plafon' : 'ampolleta' : 'testigo';
+  // autos cuyas láminas no traen código de enchufe: se reconoce por el nombre
+  if (!c) for (const [r, f] of [[/^palanca|^mando de luces/i, 'palanca'], [/^botón de la bocina/i, 'botonvol'], [/^botón de emergencia|^botón del techo|^mando de los espejos|^perilla de altura|^botón del neblinero trasero$/i, 'boton'], [/^botonera|^consola:|^su puerta:/i, 'botonera'], [/^puerta (conductor|copiloto|trasera)|^freno de mano/i, 'contacto'], [/pedal de freno/i, 'interpedal'], [/^motor puerta|^llave en la puerta/i, 'cerradura'], [/reversa/i, 'rosca'], [/^sensor MAP|nivel del líquido/i, 'map'], [/^pedal, pista/i, 'pedal'], [/^sensor de mariposa/i, 'mariposa'], [/EGR/, 'valvula'], [/cigüeñal/i, 'captor'], [/^aforador/i, 'bomba'], [/^(tablero|radio|mando del aire|faro (izquierdo|derecho))$/i, 'enchufe'], [/^bobina cilindro/i, 'bobina'], [/^computador/i, 'computador'], [/^perilla del ventilador/i, 'boton'], [/^enchufe del escáner/i, 'obd']]) if (r.test(n)) return f;
   if (/^M02-[LW]/.test(c)) return 'palanca';
   if (/^M02-R/.test(c)) return 'botonvol';
   if (/^M1[45]/.test(c) || /chapa de contacto|chapa \(pos/i.test(n)) return 'chapa';
@@ -64,11 +67,11 @@ export function pieza3d(k) {
     case 'plafon': { const b = caja(.010, .018, .040, '#ffe9a8', .004, 0, 0, .004, { emissive: '#ffb300', emissiveIntensity: .9 }); b.name = 'luz'; caja(.010, .024, .050, NEGRO, -.005, 0, 0, .004); break; }
     case 'testigo': { const b = en(new T.Mesh(new T.SphereGeometry(.007, 14, 10), M('#ffe9a8', { emissive: '#ffb300', emissiveIntensity: .9 }))); b.name = 'luz'; break; }
     case 'palanca': { // la palanca sale de la columna hacia afuera; su enchufe queda bajo la tapa
-      const s = /-L/.test(k.conector) ? -1 : 1; cil(.0065, .0085, .105, '#1a1b1d', .004, .004, s * .070, 'z'); cil(.0115, .0115, .034, '#26282b', .004, .004, s * .128, 'z'); cil(.0118, .0118, .003, '#d9dbd8', .004, .004, s * .116, 'z'); caja(.045, .036, .036, NEGRO, 0, 0, 0, .006); enchufe(-.010, -.024, 0); break; }
+      const s = k.conector ? /-L/.test(k.conector) ? -1 : 1 : /limpia|intermitente|lavador/i.test(k.nombre) ? 1 : -1; cil(.0065, .0085, .105, '#1a1b1d', .004, .004, s * .070, 'z'); cil(.0115, .0115, .034, '#26282b', .004, .004, s * .128, 'z'); cil(.0118, .0118, .003, '#d9dbd8', .004, .004, s * .116, 'z'); caja(.045, .036, .036, NEGRO, 0, 0, 0, .006); enchufe(-.010, -.024, 0); break; }
     case 'botonvol': caja(.010, .030, .040, NEGRO, 0, 0, 0, .004); for (const y of [-.007, .007]) for (const z of [-.010, .010]) caja(.004, .010, .015, GRIS, .006, y, z, .002); break;
     case 'chapa': cil(.017, .017, .040, GRIS, -.012, 0, 0, 'x', metal); cil(.014, .014, .004, PIN, .010, 0, 0, 'x', metal); caja(.002, .013, .003, '#101113', .0125); enchufe(-.030, -.012, 0); break;
-    case 'boton': if (/^M2[12]/.test(k.conector)) { caja(.012, .016, .028, NEGRO, -.034, -.006, 0, .004); break; } caja(.012, .026, .032, NEGRO, 0, 0, 0, .004); cil(.010, .010, .008, GRIS, .008, 0, 0, 'x'); break;
-    case 'botonera': caja(.026, .012, .090, NEGRO, 0, 0, 0, .004); for (let i = 0, n = /^D0/.test(k.conector) ? 4 : 1; i < n; i++) { const b = caja(.017, .009, .015, GRIS, .002, .008, n > 1 ? -.030 + i * .020 : 0, .003); b.rotation.z = .25; } enchufe(-.004, -.015, .020); break;
+    case 'boton': if (/^M2[12]/.test(k.conector || '')) { caja(.012, .016, .028, NEGRO, -.034, -.006, 0, .004); break; } caja(.012, .026, .032, NEGRO, 0, 0, 0, .004); cil(.010, .010, .008, GRIS, .008, 0, 0, 'x'); break;
+    case 'botonera': caja(.026, .012, .090, NEGRO, 0, 0, 0, .004); for (let i = 0, n = /^D0/.test(k.conector || '') || /^(botonera|consola:)/i.test(k.nombre) ? 4 : 1; i < n; i++) { const b = caja(.017, .009, .015, GRIS, .002, .008, n > 1 ? -.030 + i * .020 : 0, .003); b.rotation.z = .25; } enchufe(-.004, -.015, .020); break;
     case 'contacto': caja(.008, .026, .020, GRIS, -.004, 0, 0, .003); cil(.0055, .0055, .016, '#17181a', .007, 0, 0, 'x'); cil(.0035, .0035, .008, PIN, .018, 0, 0, 'x', metal); break;
     case 'hebilla': caja(.022, .048, .030, NEGRO, 0, .010, 0, .005); caja(.018, .006, .022, '#c62828', 0, .036, 0, .002); cil(.004, .004, .040, '#17181a', 0, -.030, 0); break;
     case 'interpedal': cil(.010, .010, .030, NEGRO, 0, 0, 0, 'x'); cil(.0035, .0035, .016, '#d9dbd8', -.022, 0, 0, 'x'); toro(.0115, .002, METAL, -.008, 0, 0, 'x', metal); enchufe(.024, 0, 0); break;
@@ -98,6 +101,7 @@ export function pieza3d(k) {
     case 'motor_limpia': cil(.024, .024, .075, NEGRO, 0, 0, .046, 'z'); caja(.050, .050, .044, METAL, 0, 0, -.012, .010, metal); cil(.006, .006, .030, METAL, .030, 0, -.012, 'x', metal); enchufe(.010, .036, -.010); break;
     case 'alternador': cil(.056, .056, .050, METAL, 0, 0, 0, 'z', metal); for (const z of [-.014, 0, .014]) toro(.0565, .0022, GRIS, 0, 0, z, 'z'); cil(.024, .024, .024, GRIS, 0, 0, .040, 'z', metal); cil(.005, .005, .020, '#b08a4a', .030, .030, -.032, 'z', metal, 6); enchufe(.020, .050, -.016); break;
     case 'motor_partida': cil(.034, .034, .100, NEGRO, 0, 0, 0, 'z'); cil(.030, .026, .040, METAL, 0, 0, .068, 'z', metal); cil(.018, .018, .064, METAL, .012, .050, .010, 'z', metal); for (const x of [.004, .020]) cil(.0045, .0045, .014, '#b08a4a', x, .050, -.028, 'z', metal, 6); break; // con su solenoide arriba
+    case 'bobina': caja(.030, .026, .034, NEGRO, 0, 0, 0, .005); cil(.010, .012, .060, '#17181a', 0, -.040, 0); cil(.0055, .0055, .008, METAL, -.020, .004, 0, 'y', metal, 6); enchufe(.024, .002, 0, NEGRO, .022); break; // una por cilindro, metida en la bujía
     case 'bobina_doble': caja(.034, .044, .110, NEGRO, 0, 0, 0, .006); for (const z of [-.040, -.014, .014, .040]) cil(.008, .010, .018, GRIS, .006, .030, z); caja(.020, .034, .116, METAL, -.010, -.004, 0, .002, metal); enchufe(.028, -.004, 0); break;
     case 'toma': cil(.016, .016, .006, NEGRO, .004, 0, 0, 'x'); cil(.0115, .0115, .034, METAL, -.010, 0, 0, 'x', metal); cil(.0100, .0100, .002, '#101113', .0075, 0, 0, 'x'); toro(.014, .002, GRIS, .007, 0, 0, 'x'); break;
     case 'bateria': break; // ya está dibujada en el auto

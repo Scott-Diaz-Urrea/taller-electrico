@@ -21,7 +21,7 @@ const MIRA = {
   puertas: { d: [.18, .28, 1.05], fuera: [0, 1.3, 3.1], lado: 1, ver: .14 }, atras: { d: [-1.0, .32, 0], fuera: [-3.2, 1.5, 0], ver: .3 },
 };
 
-// sitios: { zona: 'E100 x y z;E101 …' } en metros de ese auto. sin: [[expresión, enchufe]] para piezas sin enchufe propio.
+// sitios: { zona: 'E100 x y z;E101 …' } en metros de ese auto. sin: [[expresión, enchufe, circuito]] para piezas sin enchufe propio; circuito, solo si el mismo nombre va en varios sitios.
 // enMolde: true si esas posiciones se tomaron sobre el molde sin estirar.
 // nudos: puntos del arnés que ese auto lleva en otra parte. cuerpo: 'sedan' si lleva maletero con tapa.
 // mas: vano (qué se corre del vano motor), rotulo (nombre atrás), refs (marcas para las fotos), propio (lugar en palabras de un enchufe) y fuente.
@@ -33,10 +33,10 @@ export function modelo3d({ sitios, sin = [], zonas = {}, medidas = BASE, enMolde
   function sitioDe(c, k, texto = '') {
     let cod, exacto = true;
     if (k.tipo === 'bateria') cod = 'bat';
-    else if (k.tipo === 'fusible') cod = /^Sobre la batería/.test(k.ubicacion || '') && SITIO.has('AMS') ? 'AMS' : /panel/i.test(k.ubicacion || '') ? 'cajap' : 'cajam';
-    else if (k.tipo === 'masa') { const de = t => (t.match(/G[EFMR]\d+/g) || []).map(busca).find(Boolean); cod = de(texto) || de(k.nombre) || busca(zonas[c.donde?.masa] || 'GE102'); }
+    else if (k.tipo === 'fusible') cod = /^Sobre la batería/.test(k.ubicacion || '') && SITIO.has('AMS') ? 'AMS' : /panel|cabina/i.test(k.ubicacion || '') ? 'cajap' : 'cajam';
+    else if (k.tipo === 'masa') { const de = t => (t.match(/G[EFMR]?\d+/g) || []).map(busca).find(Boolean); cod = de(texto) || de(k.nombre) || sin.find(([r]) => r.test(k.nombre))?.[1] || busca(zonas[c.donde?.masa] || 'GE102'); }
     else if (k.conector) cod = (k.conector.match(/[A-Z]\d{2,3}[A-Z]?(-[A-Z0-9]+)?/g) || []).map(busca).find(Boolean);
-    cod ||= sin.find(([r]) => r.test(k.nombre))?.[1]; if (!cod) { exacto = false; cod = busca(zonas[c.donde?.[k.id]] || 'M01'); }
+    cod ||= sin.find(([r, , cual]) => r.test(k.nombre) && (!cual || cual.test(c.id)))?.[1]; if (!cod) { exacto = false; cod = busca(zonas[c.donde?.[k.id]] || 'M01'); }
     return { ...SITIO.get(cod), cod, exacto };
   }
   return { ...mas, SITIO, sitioDe, medidas, W, cuerpo, NUDOS: Object.fromEntries(Object.entries({ ...NUDOS, ...nudos }).map(([k, p]) => [k, W(p)])), TRAMOS, MIRA };

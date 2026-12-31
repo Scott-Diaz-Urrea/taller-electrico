@@ -270,9 +270,20 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Sail 2010 a 2014 en 3D (te-v121)
+
+- `conocimiento/autos/sail-3d.js`: 176 piezas de 48 sistemas, todas con su lugar. Dos carrocerías, sedán y 5 puertas: `cuerpos` en el modelo, el selector lo pone `vistaViaje` y la elección queda en `taller_cuerpo`.
+- Las láminas no traen código de enchufe: el sitio sale del nombre de la pieza. `sin` acepta un tercer valor, el circuito, cuando el mismo nombre va en varios sitios (motor del vidrio). `formaDe` también elige por nombre si no hay código.
+- Fuentes: manual del propietario de 2012 (`sail-ec.pdf`: medidas, vano motor, tablero, cajas, mandos) y fotos del motor LCU en `sail-esquemas/2012-LCU-banco-UIDE.pdf`. `cl-sail*.pdf` son de los Sail nuevos: no sirven para este.
+- El voladizo delantero del sedán en ese manual no suma con su largo; se usa el del 5 puertas.
+- El motor va al revés que en el i10 (`vano.admision: 'atras'`): admisión, mariposa y alternador hacia el parabrisas; escape hacia el radiador.
+- Lugar probable, dicho en la app: computador, ABS, botón del neblinero trasero y perilla de altura. De las masas solo se sabe la zona.
+- El frente y los faroles son los del molde; no copian los del Sail.
+- Corrección a te-v120: la botonera de los vidrios va en la consola, no en la puerta del conductor, y las luces se prenden en la palanca.
+
 ### Chevrolet Sail 2010 a 2014, motor 1.4 (te-v120)
 
-- `conocimiento/autos/sail.js` (motor y códigos) y `sail-carroceria.js` (luces, vidrios, cierre, tablero, ABS, radio…): 48 sistemas y 203 códigos. Tercer auto con pines propios, todavía sin 3D.
+- `conocimiento/autos/sail.js` (motor y códigos) y `sail-carroceria.js` (luces, vidrios, cierre, tablero, ABS, radio…): 48 sistemas y 203 códigos. Tercer auto con pines propios.
 - Fuente: láminas de fábrica de 2010 y mediciones de un Sail 1.4 de 2012 (`manuales/chevrolet/sail-esquemas/`, privado). El 1.4 tiene dos órdenes del enchufe del computador: se dibuja el comprobado en el auto y la nota de cada circuito da el otro.
 - El Sail desde 2015 comparte el slug `chevrolet-sail` pero es otro auto: el campo `limite` pone el aviso arriba de la lista y de cada circuito.
 - `sinCara: true`: no se conoce la cara del enchufe del computador ni los códigos de enchufe. Queda la lista de pines abierta, y la lista de circuitos muestra pines o fusibles.

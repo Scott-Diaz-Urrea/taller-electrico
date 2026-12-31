@@ -885,7 +885,7 @@ function vistaTabla(id) {
         ${amps.map(a => `<button data-amp="${a}" class="${estadoTabla.amp === a ? 'si' : ''}">${colorFusible(a) ? `<i class="muestra" style="width:12px;height:12px;background:${colorFusible(a)}"></i>` : ''}${numCL(a)} A</button>`).join('')}
       </div>` : ''}
     </div>
-    ${conCajas ? `<h2>Lista completa</h2>${conCajas.anio.id === '2013' ? '<p class="sub">Esta lista es la de la tapa de 2018 a 2019. Para tu auto usa el dibujo de arriba.</p>' : ''}` : ''}<div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
+    ${conCajas ? `<h2>Lista completa</h2>${conCajas.anio?.id === '2013' ? '<p class="sub">Esta lista es la de la tapa de 2018 a 2019. Para tu auto usa el dibujo de arriba.</p>' : ''}` : ''}<div id="cajas" class="${t.cajas.length > 1 ? 'dos' : ''}"></div>
     <p class="aviso"><b>Ante cualquier diferencia, vale la tapa de la caja.</b> Nunca pongas un fusible de más amperaje: si se vuelve a cortar, hay un corto o un consumo que buscar.${t.sinAmperajes ? ' Este manual no da los amperajes: se leen en la tapa o en el mismo fusible.' : ''}${hayIngles ? (tercero(t) ? ' Algunos nombres de circuito están en inglés, como en la página.' : ' Los nombres de circuito están en inglés, como en el manual.') : ''}</p>
     <p class="fuente">Fuente: ${tercero(t) ? esc(tercero(t)) : 'manual del propietario oficial'}${t.fuente.edicion ? ' — ' + esc(t.fuente.edicion) : ''}${t.fuente.mercado ? ' (' + esc(t.fuente.mercado) + ')' : ''}.
       ${t.fuente.url ? `<a href="${esc(t.fuente.url)}" target="_blank" rel="noopener">${tercero(t) ? 'Ver la página' : 'Ver el manual'} ↗</a>` : ''}</p>

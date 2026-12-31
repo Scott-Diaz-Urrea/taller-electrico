@@ -270,6 +270,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Cajas de fusibles y árbol de levas del Sail (te-v122)
+
+- `conocimiento/autos/sail-cajas.js`: las dos tapas del manual de 2012, puesto por puesto, con lo que alimenta cada fusible y de cuál cuelga. `cajas.js` reúne los planos de todos los autos: `js/caja.js`, `js/viaje.js` y el verificador importan de ahí, no de `grand-i10-cajas.js`.
+- Un plano con `fijos` (relés, repuestos y diodos de la tapa) no se pone en el 3D: el manual no dice hacia qué lado del auto queda cada borde. El puesto se marca en el dibujo de la caja. Los relés de la bocina y de los neblineros no llevan puesto, porque la tapa no los rotula.
+- `lcu_levas`: pines A, B y C del sensor a 46, 45 y 5 del computador. Los colores de esos cables no se conocen: van en blanco y el circuito lo avisa con «no da los colores»; con esa frase el verificador acepta un cable sin color. Tampoco se conoce el pin de la señal en el otro orden del enchufe, ni en qué punta de la culata va el sensor.
+- `verificar.mjs` compara el amperaje de cada fusible del Sail con el de su puesto.
+
 ### Sail 2010 a 2014 en 3D (te-v121)
 
 - `conocimiento/autos/sail-3d.js`: 176 piezas de 48 sistemas, todas con su lugar. Dos carrocerías, sedán y 5 puertas: `cuerpos` en el modelo, el selector lo pone `vistaViaje` y la elección queda en `taller_cuerpo`.

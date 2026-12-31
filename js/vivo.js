@@ -45,7 +45,7 @@ function rotulo(k, angosto) {
   const real = k.tipo === 'fusible' && k.codigo && (k.reales?.length || !/^F\d+$/.test(k.codigo)), sinDato = /no lo identifica/.test(k.ubicacion || '');
   const rs = k.reales?.length > 1 ? k.reales.slice(0, 4).map(f => `${/^\d+$/.test(f.pos) ? 'N.º ' : ''}${f.pos}`.slice(0, 13) + (f.amp ? ` · ${String(f.amp).replace('.', ',')} A` : '')) : null;
   const amp = String(k.amperes).replace('.', ','), corto = angosto && k.puesto && !rs; // en el teléfono el puesto y los amperes van en su propia línea
-  const cods = corto ? [`${k.puesto.n} · ${amp} A`, ...renglones(k.codigo, 16, 2)] : rs || renglones(k.puesto ? `${k.puesto.n} · ${k.codigo}` : k.codigo, 18, 2);
+  const cods = corto ? [`${k.puesto.n} · ${amp} A`, ...(k.puesto.mismo ? [] : renglones(k.codigo, 16, 2))] : rs || renglones(k.puesto && !k.puesto.mismo ? `${k.puesto.n} · ${k.codigo}` : k.codigo, 18, 2);
   if (!rs && !corto && k.amperes) cods[cods.length - 1] += ` · ${amp} A`;
   const w = 56 + (k.cols - 1) * MED.COL, dentro = angosto && MODULOS.includes(k.tipo) && k.cols > 1, bajo = angosto && !dentro && k.bajo;
   const max = angosto ? (dentro ? Math.floor((w - 12) / 6.6) : 11) : k.tipo === 'conmutador' ? 14 : k.caja ? 19 : 17;
@@ -384,7 +384,7 @@ export function crearVivo(cont, c, op = {}) {
     if (f.tipo === 'descargada') return 'Cárgala y pruébala antes de seguir: con la batería baja todas las mediciones engañan.';
     if (f.tipo === 'corto') return 'No pongas otro fusible para probar. Saca el quemado y conecta una lámpara de prueba entre sus dos contactos: mientras haya corto, enciende. Desconecta piezas de a una y mueve el arnés; cuando se apaga, encontraste el tramo.';
     if (f.cable !== undefined) return /^Masa/.test(f.txt) ? 'Limpia y aprieta el punto de masa. Con el circuito funcionando, la caída a negativo de batería debe ser casi 0 V.' : 'Mide continuidad del cable con la batería desconectada y revisa conectores, empalmes y zonas donde el arnés roza o se dobla.';
-    if (k?.tipo === 'fusible') return `${k.codigo ? `Es el ${/^\d|^N/.test(k.codigo) ? 'fusible ' : ''}${k.puesto ? k.puesto.n + ', ' : ''}${k.codigo}${k.amperes ? ` de ${String(k.amperes).replace('.', ',')} A` : ''}${k.ubicacion ? ` (${k.ubicacion})` : ''}. ` : ''}Si se vuelve a cortar, hay un corto o un consumo que buscar: no pongas uno de más amperaje.`;
+    if (k?.tipo === 'fusible') return `${k.codigo ? `Es el ${/^\d|^N/.test(k.codigo) ? 'fusible ' : ''}${k.puesto && !k.puesto.mismo ? k.puesto.n + ', ' : ''}${k.codigo}${k.amperes ? ` de ${String(k.amperes).replace('.', ',')} A` : ''}${k.ubicacion ? ` (${k.ubicacion})` : ''}. ` : ''}Si se vuelve a cortar, hay un corto o un consumo que buscar: no pongas uno de más amperaje.`;
     if (k?.placa) return 'Este relé va fijo en la placa de su caja: no se saca ni se cambia por otro. Mide que le lleguen la orden y la alimentación. Si están bien y no entrega voltaje, se repara o se cambia la caja.';
     if (k?.tipo === 'rele') return 'Cámbialo por otro igual de la misma caja para confirmar.';
     return COMPONENTES.find(t => t.id === k?.tipo)?.comoProbar[0] || '';

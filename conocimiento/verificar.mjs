@@ -1,6 +1,6 @@
 // Valida la base de conocimiento y genera CONOCIMIENTO.md para revisarla.
 // Uso: node taller-electrico/conocimiento/verificar.mjs
-import { puestoDe, PLANOS } from './autos/grand-i10-cajas.js';
+import { puestoDe, PLANOS } from './autos/cajas.js';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { NIVELES, CONFIANZAS } from './formato.js';
 import * as N from './normas.js';
@@ -102,11 +102,13 @@ for (const a of AUTOS) {
   if (a.anio && a.circuitos.some(c => !c.estado?.txt)) err(`${a.slug} ${a.id} ${a.anio.id}: un circuito no dice si está confirmado para esos años`);
   // cada fusible de un circuito tiene su puesto en la caja de su versión, con los mismos amperes
   for (const mod of [false, true]) for (const c of a.circuitos) if (a.slug === 'hyundai-grand-i10') for (const k of c.componentes) if (k.tipo === 'fusible' && !/^Sobre la batería/.test(k.ubicacion) || k.placa) { const p = puestoDe(a, c, k, mod); if (!p) err(`${c.id}: ${k.nombre} no tiene puesto en la caja`); else if (!p.rele && p.amp !== k.amperes && p.nombre !== 'PDM 2') err(`${c.id}: ${k.nombre} dice ${k.amperes} A y el puesto ${p.n} es de ${p.amp} A`); }
+  if (a.slug === 'chevrolet-sail') for (const c of a.circuitos) for (const k of c.componentes) if (k.tipo === 'fusible') { const p = puestoDe(a, c, k); if (!p) err(`${c.id}: el fusible ${k.codigo} no está en el dibujo de la caja`); else if (p.amp !== k.amperes) err(`${c.id}: ${k.codigo} es de ${k.amperes} A en el circuito y de ${p.amp} A en la caja`); }
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
       const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);
       if (!p) err(`${c.id}: el pin ${r} no está en la lista`);
       else if (a.sinColor) { const n = k.pin?.[otro.slice(otro.indexOf('.') + 1)]; if (x.cod || p[0]) err(`${c.id}: ${r} lleva color y en este motor no se conoce`); if (n && !/dos sensores/.test(p[2]) && !p[2].toLowerCase().includes(`${k.nombre.toLowerCase().replace(', pista', '')}, pin ${n}`) && !['g3la_5v'].includes(c.id)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.nombre} pin ${n} en el circuito`); }
+      else if (!x.cod && JSON.stringify(c).includes('no da los colores')); // el circuito mismo avisa que ese color no se conoce
       else if (p[0] !== x.cod && !((a.id === '1.0' || a.anio?.id === '2013') && r === 'ecu.86' && x.cod === 'Br/B')) err(`${c.id}: ${r} es ${p[0]} en la lista y ${x.cod} en el cable`);
       else if (k.conector) { const n = otro.slice(otro.indexOf('.') + 1), pin = c.vivo.mod?.[k.id] ? n : k.pin[n]; if (!p[2].includes(k.conector) || pin && !p[2].includes(`${k.conector} pin ${pin}`)) err(`${c.id}: ${r} va a "${p[2]}" en la lista y a ${k.conector} pin ${pin} en el circuito`); }
     }

@@ -1,6 +1,7 @@
 // Valida la base de conocimiento y genera CONOCIMIENTO.md para revisarla.
 // Uso: node taller-electrico/conocimiento/verificar.mjs
 import { puestoDe, PLANOS } from './autos/cajas.js';
+import ONDAS_SAIL from './autos/sail-ondas.js';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { NIVELES, CONFIANZAS } from './formato.js';
 import * as N from './normas.js';
@@ -103,6 +104,10 @@ for (const a of AUTOS) {
   // cada fusible de un circuito tiene su puesto en la caja de su versión, con los mismos amperes
   for (const mod of [false, true]) for (const c of a.circuitos) if (a.slug === 'hyundai-grand-i10') for (const k of c.componentes) if (k.tipo === 'fusible' && !/^Sobre la batería/.test(k.ubicacion) || k.placa) { const p = puestoDe(a, c, k, mod); if (!p) err(`${c.id}: ${k.nombre} no tiene puesto en la caja`); else if (!p.rele && p.amp !== k.amperes && p.nombre !== 'PDM 2') err(`${c.id}: ${k.nombre} dice ${k.amperes} A y el puesto ${p.n} es de ${p.amp} A`); }
   if (a.slug === 'chevrolet-sail') for (const c of a.circuitos) for (const k of c.componentes) if (k.tipo === 'fusible') { const p = puestoDe(a, c, k); if (!p) err(`${c.id}: el fusible ${k.codigo} no está en el dibujo de la caja`); else if (p.amp !== k.amperes) err(`${c.id}: ${k.codigo} es de ${k.amperes} A en el circuito y de ${p.amp} A en la caja`); }
+  // osciloscopio: la punta existe y va a ese pin del computador, y el dibujo no se sale de lo medido ni de la pantalla
+  if (a.slug === 'chevrolet-sail') for (const [cid, { señales }] of Object.entries(ONDAS_SAIL)) { const c = a.circuitos.find(x => x.id === 'lcu_' + cid); if (!c) { err(`onda ${cid}: no hay circuito`); continue; }
+    for (const s of señales) { const cx = c.conexiones.find(x => x.desde === s.ref || x.hasta === s.ref); if (!cx) err(`onda ${cid}: ${s.ref} no está en el circuito`); else if (!s.donde && !s.pin.split(' y ').some(p => [cx.desde, cx.hasta].includes('ecu.' + p))) err(`onda ${cid}: ${s.ref} no llega al pin ${s.pin}`);
+      for (const e of s.estados) for (let i = 0; i <= 2000; i++) { const x = i / 2001, v = s.f(x * (e.ms || 1000), e, x); if (!(v >= Math.max(s.v[0], (e.min ?? 0) - 30 * (cid === 'encendido')) - .01 && v <= e.max + .01)) { err(`onda ${cid}, ${e.txt}: ${v} V fuera de lo medido`); break; } } } }
   for (const c of a.circuitos) {
     for (const x of c.conexiones) for (const r of [x.desde, x.hasta]) if (r.startsWith('ecu.')) {
       const p = a.pines[r.slice(4)], otro = r === x.desde ? x.hasta : x.desde, k = c.componentes.find(q => q.id === otro.split('.')[0]);

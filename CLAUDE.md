@@ -270,6 +270,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Osciloscopio en los circuitos del Sail (te-v124)
+
+- `js/onda.js` dibuja la señal buena en movimiento y cómo cambia con cada falla; se puede detener y leer un punto. Datos en `conocimiento/autos/sail-ondas.js`: 15 señales de 12 circuitos. Se carga aparte, solo si el auto está en `ONDAS` (`js/app.js`).
+- Fuente: mediciones de un Sail 1.4 de 2012 (`sail-esquemas/2012-LCU-686205224.pdf`). Los voltajes y las frecuencias son los medidos; la forma se copió de las pantallas. Sin tiempo medido no se pone escala, y la app lo dice.
+- Quedan fuera porque el documento se contradice: pedal del acelerador, árbol de levas sobre ralentí y las dos válvulas de admisión variable.
+- Las formas de falla son deducción eléctrica, no mediciones.
+- `verificar.mjs` revisa que cada punta exista, que llegue al pin que dice y que el dibujo no pase del voltaje medido.
+
 ### Frente y cola propios del Sail en 3D (te-v123)
 
 - `js/auto3d-sail.js`: `frenteSail` (dos parrillas de panal, insignia en la franja, faro que sube al tapabarro, neblinero redondo, patente en el parachoques) y `colaSail` (sedán: farol entero en la carrocería y corte de la tapa inclinado; 5 puertas: farol alto junto a la luneta, tercera luz dentro del vidrio, sin alerón). Lo pide `rostro: 'sail'` en el modelo; los demás autos usan el frente y la cola del molde.

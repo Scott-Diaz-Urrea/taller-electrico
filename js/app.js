@@ -1250,6 +1250,7 @@ const verRef = (c, k) => { const x = k && c.conexiones.find(w => (w.color || w.p
 const accionImprimir = `<button type="button" class="boton" id="imprimir-c">Imprimir hoja de trabajo</button>`;
 // Un circuito con dos cableados se abre en el elegido. Si el enlace trae un código o un punto, se respeta el que dice.
 function segunModulo(id, q) { const a = autoDeCircuito(id), c = a?.circuitos.find(x => x.id === id); if (!c?.pareja || q.get('cod') || q.get('ver') || !!c.modulo === conModulo(a.slug)) return id; return c.pareja; }
+const ONDAS = { 'chevrolet-sail': () => import('../conocimiento/autos/sail-ondas.js') };
 function vistaCircuito(id, q) {
   const a = autoDeCircuito(id) || autoReal(q.get('auto')); if (a && !circuitoPorId(id)) id = generalDe(id) || id; id = a?.reemplaza[id] || id; // este auto tiene su propia versión de ese circuito
   id = segunModulo(id, q);
@@ -1277,6 +1278,7 @@ function vistaCircuito(id, q) {
     ${c.real && EN_3D.has(propio.slug) ? `<div class="grandes">${grande(url3d(c, cod ? 'cod=' + cod : ''), ICONO_3D, 'Recorrerlo en el auto en 3D', 'La cámara te lleva pieza por pieza, o practica con una falla escondida', 'principal')}</div>` : ''}<div id="vivo"></div>${tambienAlim(c, propio, cod)}
     ${fusReal ? `<h2>Fusibles de este circuito</h2>${filasFusibles(fusReal)}<div class="cf-circ">${cajasDeCircuito(propio, c, conModulo(propio.slug))}</div>` : ''}${arm ? `<h2>Fusibles en ${esc(versionTabla(arm.t))}</h2>${filasFusibles(arm.e.fusibles)}
     ${arm.e.nota ? `<p class="aviso">${esc(arm.e.nota)}</p>` : ''}<p class="fuente">Fuente: ${esc(arm.t.etiqueta.split(' · ').slice(1).join(' · '))}. Compara el año y la versión, y confirma con la tapa de la caja. <a href="#/t/${esc(arm.t.id)}">Ver la tabla completa ›</a></p>` : ''}
+    <div id="onda-c"></div>
     <h2>Paso a paso con el tester</h2>
     <div id="diag"></div>
     <div class="grandes">${accionImprimir}</div>
@@ -1296,6 +1298,11 @@ function vistaCircuito(id, q) {
     const l = c.real ? Object.keys(propio.codigos).filter(x => propio.codigos[x].circ === id) : codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
   visor = crearVivo(document.getElementById('vivo'), c.real ? conPuestos(propio, dib, conModulo(propio.slug)) : dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')), en3d: c.real && EN_3D.has(propio.slug) ? r => url3d(c, 'ver=' + encodeURIComponent(r)) : null });
+  if (c.real) ONDAS[propio.slug]?.().then(async ({ default: o }) => { // señales medidas con osciloscopio
+    const w = o[id.slice(4)], d = document.getElementById('onda-c'); if (!w || !d || estadoCircuito.id !== id) return;
+    const { crearOnda } = await import('./onda.js'); if (!d.isConnected) return; d.innerHTML = '<h2>La señal en el osciloscopio</h2><div></div><p class="fuente">Medido en un Sail 1.4 de 2012 en buen estado. En otro auto igual puede cambiar un poco.</p>';
+    crearOnda(d.children[1], { ...w, cable: r => { const q = dib.conexiones.find(y => (y.desde === r || y.hasta === r) && y.color); return q ? 'cable ' + nombreColor(q.color, q.franja).toLowerCase() : ''; }, ver: r => { document.getElementById('vivo').scrollIntoView({ block: 'start', behavior: 'smooth' }); visor.ir(r); } });
+  }).catch(() => {});
   if (c.real) MODELOS_3D[propio.slug]?.().then(x => { const d = document.getElementById('donde-c'); if (d && estadoCircuito.id === id) d.innerHTML = dondeEsta(c, x.default); }).catch(() => {});
   document.getElementById('imprimir-c').addEventListener('click', () => esperar(import('./imprimir.js').then(x => x.imprimirCircuito(c.real ? conPuestos(propio, c, conModulo(propio.slug)) : c, { arm, auto: m, version: c.real ? propio.nombre : arm ? versionTabla(arm.t) : '' })), 'Preparando la hoja'));
   app.querySelectorAll('.entre-anios [data-ir]').forEach(b => b.addEventListener('click', () => { document.getElementById('vivo').scrollIntoView({ block: 'start', behavior: 'smooth' }); visor.ir(b.dataset.ir); }));

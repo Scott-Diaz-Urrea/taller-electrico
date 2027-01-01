@@ -270,6 +270,11 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Interior del Sail según foto oficial (te-v128)
+
+- `js/auto3d-sail-cabina.js` rehecho con la foto oficial del tablero del lanzamiento de 2013 (la publicó Autoblog Uruguay; es referencia privada, no se publica): panel central gris en ceja sobre las salidas de aire y sin bandeja arriba, radio gris con pantalla verde agua y hueco abajo, arco azul en el velocímetro, volante de un tono con brazo ancho abajo e insignia en relieve, repisa sobre la guantera. Los mandos no cambiaron de lugar: la foto confirma los que daba el manual.
+- Sigue aproximado el tono de los plásticos (la foto tiene poco color). Sin foto: puertas, asientos y consola del piso, que salen del manual.
+
 ### Frente, cola e interior propios del Accent RB en 3D (te-v127)
 
 - `js/auto3d-accent.js` (frente, y cola del sedán y del 5 puertas) y `js/auto3d-accent-cabina.js` (interior). `PROPIOS` en `js/auto3d.js` reparte por `rostro`: funciones, antena, corte de la tapa y tercera luz. Un auto nuevo agrega ahí su renglón.

@@ -270,6 +270,15 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Frente, cola e interior propios del Accent RB en 3D (te-v127)
+
+- `js/auto3d-accent.js` (frente, y cola del sedán y del 5 puertas) y `js/auto3d-accent-cabina.js` (interior). `PROPIOS` en `js/auto3d.js` reparte por `rostro`: funciones, antena, corte de la tapa y tercera luz. Un auto nuevo agrega ahí su renglón.
+- Fuentes: fotos de autos en Chile para las formas, y el manual de taller para lo demás. El dibujo de ubicación de luces (`srbbe1015n.gif`) da el lugar de cada ampolleta: adelante, viraje en la cuña de adentro y posición dentro del foco principal; atrás en el sedán, cola y freno en el redondo, viraje afuera y retroceso adentro en la franja clara. En el 5 puertas esa repartición es aproximada.
+- Mandos: temperatura a la izquierda y ventilador a la derecha (`srbbd1051l.gif`). El M08 estaba marcado al lado contrario. Encendedor, USB y toma de 12 V en el panel de abajo (`srbbd1037l.gif`).
+- Aproximados: color de los plásticos y botones de la radio.
+- Corregido: desde la te-v122 el recorrido 3D del Accent no pasaba de "Partir" (`fp` quedaba en `false` en los autos sin plano de cajas, `js/viaje.js`). Al tocar código compartido hay que recorrer los tres autos, no solo el que se está haciendo.
+- Corregido en el molde: las luces delanteras del lado del conductor encendían, pero la sección del foco no se veía, porque se dibujaba por una sola cara. Afectaba a los tres autos.
+
 ### Osciloscopio en los circuitos del Accent RB (te-v126)
 
 - `conocimiento/autos/accent-rb-ondas.js`: 11 señales de 8 circuitos, para el 1.4 y el 1.6. `ONDAS` (`js/app.js`) lleva ahora, por auto, los datos y el texto de la fuente.

@@ -270,6 +270,14 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Osciloscopio en los circuitos del Accent RB (te-v126)
+
+- `conocimiento/autos/accent-rb-ondas.js`: 11 señales de 8 circuitos, para el 1.4 y el 1.6. `ONDAS` (`js/app.js`) lleva ahora, por auto, los datos y el texto de la fuente.
+- Voltajes: columna de resultados de la tabla del computador del 1.6 MPI de 2012 (`accent-rb-esquemas/394421044-...Pinout-2.pdf`, páginas 5 a 10). Forma y tiempo de cigüeñal y levas: pantallas `spbf19520l` y `spbf19521l` de `accent-rb-manual-web`, que calzan con esa tabla.
+- No usar las otras pantallas de ese manual (`self110xx`): son del motor de inyección directa, con levas a 5 V, otro sensor de oxígeno e inyectores de alta presión.
+- Fuera por falta de medición: detonación y velocidad. MAP y temperaturas dan un solo valor quieto.
+- El Grand i10 no tiene osciloscopio: sus documentos no traen señales medidas. La tabla de `i10-antiguo-2008-2013` es de otra generación.
+
 ### Interior propio del Sail en 3D (te-v125)
 
 - `js/auto3d-sail-cabina.js` (`cabinaSail`): tablero con consola alta al centro, cuadro con velocímetro grande y una pantalla a cada lado, tres perillas del aire con sus botones en arco, volante con la bocina en los brazos, consola del piso con botonera, palanca, freno de mano, cenicero y portavasos. Entra con `rostro: 'sail'`; los demás autos usan el interior del molde.

@@ -1250,7 +1250,10 @@ const verRef = (c, k) => { const x = k && c.conexiones.find(w => (w.color || w.p
 const accionImprimir = `<button type="button" class="boton" id="imprimir-c">Imprimir hoja de trabajo</button>`;
 // Un circuito con dos cableados se abre en el elegido. Si el enlace trae un código o un punto, se respeta el que dice.
 function segunModulo(id, q) { const a = autoDeCircuito(id), c = a?.circuitos.find(x => x.id === id); if (!c?.pareja || q.get('cod') || q.get('ver') || !!c.modulo === conModulo(a.slug)) return id; return c.pareja; }
-const ONDAS = { 'chevrolet-sail': () => import('../conocimiento/autos/sail-ondas.js') };
+const ONDAS = { // señales para el osciloscopio de cada auto, y de dónde salen
+  'chevrolet-sail': [() => import('../conocimiento/autos/sail-ondas.js'), 'Medido en un Sail 1.4 de 2012 en buen estado. En otro auto igual puede cambiar un poco.'],
+  'hyundai-accent-verna': [() => import('../conocimiento/autos/accent-rb-ondas.js'), 'Voltajes medidos por Hyundai en un Accent 1.6 de 2012; el 1.4 usa los mismos pines. Las formas del cigüeñal y de las levas salen de su manual. Las otras son la forma típica de cada pieza.'],
+};
 function vistaCircuito(id, q) {
   const a = autoDeCircuito(id) || autoReal(q.get('auto')); if (a && !circuitoPorId(id)) id = generalDe(id) || id; id = a?.reemplaza[id] || id; // este auto tiene su propia versión de ese circuito
   id = segunModulo(id, q);
@@ -1298,9 +1301,9 @@ function vistaCircuito(id, q) {
     const l = c.real ? Object.keys(propio.codigos).filter(x => propio.codigos[x].circ === id) : codigosDeCircuito(id); d.innerHTML = l.length ? `<div class="lista">${l.slice(0, 30).map(x => itemCodigo(x, m)).join('')}</div>` : '<p class="sub">Este circuito no suele dejar códigos en el escáner.</p>';
   });
   visor = crearVivo(document.getElementById('vivo'), c.real ? conPuestos(propio, dib, conModulo(propio.slug)) : dib, { modo: q.get('buscar') ? 'guia' : '', culpa, ver: verRef(dib, q.get('ver')), en3d: c.real && EN_3D.has(propio.slug) ? r => url3d(c, 'ver=' + encodeURIComponent(r)) : null });
-  if (c.real) ONDAS[propio.slug]?.().then(async ({ default: o }) => { // señales medidas con osciloscopio
-    const w = o[id.slice(4)], d = document.getElementById('onda-c'); if (!w || !d || estadoCircuito.id !== id) return;
-    const { crearOnda } = await import('./onda.js'); if (!d.isConnected) return; d.innerHTML = '<h2>La señal en el osciloscopio</h2><div></div><p class="fuente">Medido en un Sail 1.4 de 2012 en buen estado. En otro auto igual puede cambiar un poco.</p>';
+  if (c.real) ONDAS[propio.slug]?.[0]().then(async ({ default: o }) => { // señales medidas con osciloscopio
+    const w = o[id.replace(/^[^_]+_/, '')], d = document.getElementById('onda-c'); if (!w || !d || estadoCircuito.id !== id) return;
+    const { crearOnda } = await import('./onda.js'); if (!d.isConnected) return; d.innerHTML = '<h2>La señal en el osciloscopio</h2><div></div><p class="fuente">' + ONDAS[propio.slug][1] + '</p>';
     crearOnda(d.children[1], { ...w, cable: r => { const q = dib.conexiones.find(y => (y.desde === r || y.hasta === r) && y.color); return q ? 'cable ' + nombreColor(q.color, q.franja).toLowerCase() : ''; }, ver: r => { document.getElementById('vivo').scrollIntoView({ block: 'start', behavior: 'smooth' }); visor.ir(r); } });
   }).catch(() => {});
   if (c.real) MODELOS_3D[propio.slug]?.().then(x => { const d = document.getElementById('donde-c'); if (d && estadoCircuito.id === id) d.innerHTML = dondeEsta(c, x.default); }).catch(() => {});

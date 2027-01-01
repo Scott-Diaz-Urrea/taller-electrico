@@ -270,6 +270,13 @@ Pedido del usuario: que el código del escáner diga qué revisar y dónde, inte
 - Los cables se juntan en mazos por los nodos de `conocimiento/molde-3d.js`. El tramo dentro de la caja solo se ve al elegir la pieza.
 - La posición y la forma de las piezas son aproximadas. Al copiar a otro auto: el rótulo «GRAND i10», «HYUNDAI» en el motor y el frente y la parte trasera siguen fijos en `js/auto3d.js`.
 
+### Interior propio del Sail en 3D (te-v125)
+
+- `js/auto3d-sail-cabina.js` (`cabinaSail`): tablero con consola alta al centro, cuadro con velocímetro grande y una pantalla a cada lado, tres perillas del aire con sus botones en arco, volante con la bocina en los brazos, consola del piso con botonera, palanca, freno de mano, cenicero y portavasos. Entra con `rostro: 'sail'`; los demás autos usan el interior del molde.
+- Fuente: dibujos del manual del propietario de 2012 (vista general del tablero, testigos, ventanas, transmisión, freno de mano, aire). Sin fotos: los colores de los plásticos y la tela, y los botones de la radio, son aproximados.
+- Corregido con esa fuente: la botonera de los vidrios va delante de la palanca, no entre los asientos; el botón de emergencia, bajo la radio; la bocina, en los brazos del volante; el botón del desempañador, a la derecha bajo la perilla del ventilador.
+- `trasTablero` en el modelo: piezas que obligan a transparentar el tablero aunque el molde las muestre a la vista (la caja de fusibles del Sail va detrás de la caja de almacenamiento).
+
 ### Osciloscopio en los circuitos del Sail (te-v124)
 
 - `js/onda.js` dibuja la señal buena en movimiento y cómo cambia con cada falla; se puede detener y leer un punto. Datos en `conocimiento/autos/sail-ondas.js`: 15 señales de 12 circuitos. Se carga aparte, solo si el auto está en `ONDAS` (`js/app.js`).
